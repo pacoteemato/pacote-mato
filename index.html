@@ -46,6 +46,7 @@
     <link rel="stylesheet" href="css/navegacao.css?v=20261113-v84-fluxo-rota-2">
     <link rel="stylesheet" href="css/operacoes-pacotes.css?v=20261017-v81-enderecos-navegacao-final">
     <link rel="stylesheet" href="css/pemato-polish.css?v=20261127-polish-1">
+    <link rel="stylesheet" href="css/pemato-layout-v85.css?v=20261205-layout-1">
   <style>#modalAdmin,#modalSenhaAdmin,#modalEmailAdmin{display:none!important}</style>
 </head>
 <body>
@@ -1056,8 +1057,8 @@
   </main>
 
   <main id="moduloHistorico" class="pemato-module" style="display:none;">
-    <div class="module-head pemato-module-head-actions"><div><div class="module-kicker">Consulta</div><h1 class="module-title">Histórico de rotas</h1><p class="module-copy">Rotas salvas no armazenamento persistente da nova arquitetura, com espelhamento no Firestore quando permitido.</p></div><button class="pemato-secondary pemato-back-route" type="button" data-pemato-nav="roteirizacao">← Voltar à rota</button></div>
-    <div class="routing-toolbar"><select id="historyFilter" class="pemato-field" style="max-width:180px"><option value="semana">Esta semana</option><option value="data">Uma data</option><option value="periodo">Período</option><option value="todos">Todas</option></select><input id="historyDate" class="pemato-field" type="date" style="max-width:170px"><input id="historyStart" class="pemato-field" type="date" style="max-width:170px"><input id="historyEnd" class="pemato-field" type="date" style="max-width:170px"><button id="historyRefreshBtn" class="pemato-secondary" type="button">Atualizar</button><button id="historyLegacyBtn" class="pemato-secondary" type="button">Histórico anterior</button></div>
+    <div class="module-head pemato-module-head-actions"><div><div class="module-kicker">Consulta</div><h1 class="module-title">Histórico de rotas</h1><p class="module-copy">Suas rotas salvas, para consultar quando precisar.</p></div><button class="pemato-secondary pemato-back-route" type="button" data-pemato-nav="roteirizacao">← Voltar à rota</button></div>
+    <div class="routing-toolbar"><select id="historyFilter" aria-label="Período" class="pemato-field" style="max-width:180px"><option value="semana">Esta semana</option><option value="data">Uma data</option><option value="periodo">Período</option><option value="todos">Todas</option></select><input id="historyDate" aria-label="Data" class="pemato-field" type="date" style="max-width:170px"><input id="historyStart" aria-label="De" class="pemato-field" type="date" style="max-width:170px"><input id="historyEnd" aria-label="Até" class="pemato-field" type="date" style="max-width:170px"><button id="historyRefreshBtn" class="pemato-secondary" type="button">Atualizar</button><button id="historyLegacyBtn" class="pemato-secondary" type="button">Histórico anterior</button></div>
     <div id="historyRoutesList" class="history-routes-list"></div>
   </main>
 

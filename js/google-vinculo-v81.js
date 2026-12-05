@@ -167,9 +167,9 @@
     if (!modulo || document.getElementById('pemato-google-vinculo')) return;
     const sec = document.createElement('section');
     sec.id = 'pemato-google-vinculo';
-    sec.style.cssText = 'padding:16px;margin:16px 0;background:#f3faf5;border:1px solid #a7e0be;border-radius:14px;';
-    sec.innerHTML = '<strong style="color:#155e44">Conta Google (migração segura)</strong>' +
-      '<p style="margin:8px 0;color:#22543d">Entre primeiro na conta antiga. Depois vincule o Google sem trocar seu UID, WhatsApp, assinatura ou histórico.</p>' +
+    sec.style.cssText = 'padding:14px 16px;margin:12px 0;background:#f3faf5;border:1px solid #a7e0be;border-radius:14px;font-size:.88rem;';
+    sec.innerHTML = '<strong style="color:#155e44">Conta Google</strong>' +
+      '<p style="margin:8px 0;color:#22543d">Entre na sua conta de sempre e vincule o Google. Você mantém seu WhatsApp, assinatura e histórico.</p>' +
       '<button id="pemato-btn-vincular-google" type="button" style="background:#319767;color:white;padding:12px 16px;border:0;border-radius:9px;font-weight:700">Vincular minha conta Google</button>' +
       '<button id="pemato-btn-confirmar-google" type="button" style="display:none;margin:10px 0 0;background:#155e44;color:white;padding:12px 16px;border:0;border-radius:9px;font-weight:700">Confirmar Google neste aparelho</button>' +
       '<p id="pemato-google-vinculo-status" role="status" aria-live="polite" style="margin-top:8px"></p>';

@@ -1,0 +1,61 @@
+/* V85 — melhorias de layout mobile (legibilidade, toque, contraste). Carregado por último. */
+
+/* Selo "Acesso Ativo": contraste ~6:1 */
+.top-nav .access-badge, #diasRestantes {
+  color: #0b5d41 !important;
+  background: #dff3e8 !important;
+  border-color: #9fd6b8 !important;
+  font-size: .78rem !important;
+  font-weight: 800 !important;
+}
+
+/* Lista de paradas: textos legíveis */
+.routing-stop-card .routing-stop-body strong { font-size: .95rem; line-height: 1.3; }
+.routing-stop-card .routing-stop-complement { font-size: .82rem !important; color: #475569 !important; }
+.routing-stop-card .routing-stop-meta { font-size: .78rem !important; color: #475569 !important; line-height: 1.35; }
+
+/* Botões Editar / Duplicar / Remover: alvo de toque confortável e alinhado ao texto */
+.routing-stop-card .routing-stop-actions {
+  display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 0 !important; padding: 0 !important;
+  width: 100%; justify-content: flex-start;
+}
+.routing-stop-card .routing-stop-actions .route-list-action {
+  min-height: 44px; padding: 0 16px; font-size: .84rem !important; font-weight: 700;
+}
+.routing-stop-card .routing-stop-actions .route-list-action.danger { margin-left: auto; color: #b91c1c !important; }
+
+/* Status visível na parada: faixa + selo (entregue = verde, não entregue = vermelho) */
+.routing-stop-card.is-delivered, .routing-stop-card.is-failed { position: relative; }
+.routing-stop-card.is-delivered { border-left: 5px solid #16a34a !important; }
+.routing-stop-card.is-failed { border-left: 5px solid #dc2626 !important; background: #fef2f2 !important; }
+.routing-stop-card.is-delivered .routing-stop-body strong,
+.routing-stop-card.is-delivered .routing-stop-complement { opacity: .85; }
+.routing-stop-card.is-delivered::after, .routing-stop-card.is-failed::after {
+  position: absolute; top: 10px; right: 12px; padding: 3px 9px; border-radius: 999px;
+  font-size: .72rem; font-weight: 800; letter-spacing: .02em;
+}
+.routing-stop-card.is-delivered::after { content: "Entregue"; color: #14532d; background: #dcfce7; }
+.routing-stop-card.is-failed::after { content: "Não entregue"; color: #991b1b; background: #fee2e2; }
+.routing-stop-card.is-delivered .routing-stop-body, .routing-stop-card.is-failed .routing-stop-body { padding-right: 96px; }
+
+/* Histórico: fundo contínuo, campos com largura total quando visíveis */
+body[data-pemato-module="historico"], body[data-pemato-module="configuracoes"] { background: #F7FAF8 !important; }
+html:has(body[data-pemato-module="historico"]), html:has(body[data-pemato-module="configuracoes"]) { background: #F7FAF8; }
+.routing-toolbar:has(#historyFilter) { display: grid !important; grid-template-columns: 1fr 1fr; gap: 10px; }
+.routing-toolbar:has(#historyFilter) #historyFilter { grid-column: 1 / -1; max-width: none !important; }
+.routing-toolbar:has(#historyFilter) input[type="date"] { max-width: none !important; width: 100%; }
+.routing-toolbar:has(#historyFilter) #historyDate { grid-column: 1 / -1; }
+.routing-toolbar:has(#historyFilter) #historyRefreshBtn { background: #16a06a !important; color: #fff !important; border-color: #16a06a !important; }
+.routing-toolbar:has(#historyFilter) #historyLegacyBtn, .routing-toolbar:has(#historyFilter) #historyRefreshBtn { grid-column: 1 / -1; }
+
+/* Configurações: cards com respiro entre si e "Voltar" compacto */
+#moduloConfiguracoes .settings-card { margin-bottom: 14px !important; }
+#moduloConfiguracoes .pemato-back-route, #moduloHistorico .pemato-back-route {
+  width: auto !important; align-self: flex-start; min-height: 44px; padding: 0 16px;
+}
+#moduloConfiguracoes .pemato-module-head-actions, #moduloHistorico .pemato-module-head-actions { flex-wrap: wrap; gap: 10px; }
+#pemato-google-vinculo { line-height: 1.4; }
+#pemato-google-vinculo p { font-size: .88rem; }
+
+/* Módulos com pouco conteúdo não podem encolher e centralizar (ficava com margem lateral) */
+#moduloHistorico, #moduloConfiguracoes { width: 100%; box-sizing: border-box; }

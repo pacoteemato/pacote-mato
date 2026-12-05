@@ -146,6 +146,19 @@
   }
 
 
+  // Só para exibição na lista: tira cidade/UF repetidos ao fim ("- Bairro, São Paulo, SP" -> "- Bairro").
+  function enderecoCurto(p) {
+    const completo = enderecoExibicao(p);
+    const cidade = String(p?.cidade || '').trim();
+    const uf = String(p?.estado || '').trim();
+    let t = completo;
+    if (cidade) {
+      const esc = cidade.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      t = t.replace(new RegExp(',\\s*' + esc + '(,\\s*' + (uf ? uf.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : '[A-Z]{2}') + ')?\\s*$', 'i'), '');
+    }
+    return t || completo;
+  }
+
   function chaveEnderecoMultiplo(p) {
     const texto = String(p?.logradouro || p?.enderecoFonte || p?.enderecoOriginal || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const numero = String(p?.numero || (texto.match(/\b\d+[a-z]?\b/i) || [''])[0] || '').toLowerCase();
@@ -1062,7 +1075,7 @@
       const body = document.createElement('div');
       body.className = 'routing-stop-body';
       const address = document.createElement('strong');
-      address.textContent = enderecoExibicao(p) || 'Endereço não informado';
+      address.textContent = enderecoCurto(p) || 'Endereço não informado';
       const complement = document.createElement('span');
       complement.className = 'routing-stop-complement';
       complement.textContent = detalheComplemento(p) || p.observacao || '';
