@@ -59,3 +59,30 @@ html:has(body[data-pemato-module="historico"]), html:has(body[data-pemato-module
 
 /* Módulos com pouco conteúdo não podem encolher e centralizar (ficava com margem lateral) */
 #moduloHistorico, #moduloConfiguracoes { width: 100%; box-sizing: border-box; }
+
+/* ===== Rodada 2: Bipagem, Adicionar pacotes, Configurações ===== */
+
+/* Abas da Bipagem: texto legível e alvo de toque grande */
+.bipagem-tabs button { min-height: 48px; font-size: .95rem !important; font-weight: 700; }
+.bipagem-tabs button:not(.active) { color: #334155 !important; }
+
+/* Botão principal da Bipagem em largura total */
+#activeRouteBipagemUseBtn { width: 100%; min-height: 48px; font-size: 1rem; }
+
+/* Adicionar/remover pacotes: não encolher, câmera mais baixa e rótulo legível */
+#moduloOperacoesPacotes { width: 100%; box-sizing: border-box; }
+.pkg-op-camera-viewport { max-height: 46vh; min-height: 260px; }
+#moduloOperacoesPacotes label, #moduloOperacoesPacotes .pkg-op-manual label { font-size: .9rem !important; color: #1e293b; font-weight: 700; }
+#moduloOperacoesPacotes input[type="text"], #moduloOperacoesPacotes input:not([type]) { min-height: 52px; font-size: 1rem; }
+
+/* Configurações: controles com a cor do app e toque confortável */
+#moduloConfiguracoes input[type="range"] { accent-color: #16a06a; width: 100%; height: 32px; }
+#moduloConfiguracoes input[type="checkbox"] { width: 24px; height: 24px; accent-color: #16a06a; flex: none; }
+#moduloConfiguracoes .segmented-btn { min-height: 48px; font-size: .92rem !important; font-weight: 700; }
+#moduloConfiguracoes .segmented-btn:not(.active) { color: #334155 !important; }
+#moduloConfiguracoes .settings-card-head span { font-size: .82rem !important; color: #475569 !important; }
+#moduloConfiguracoes label { font-size: .78rem !important; }
+#settingsAutosaveStatus { font-size: .88rem !important; font-weight: 700; color: #0f7a52 !important; display: block; padding: 4px 4px 0; }
+#moduloConfiguracoes .legal-links button, #moduloConfiguracoes .settings-legal-card button, #moduloConfiguracoes .settings-legal-card a { min-height: 50px; font-size: .95rem; }
+#moduloConfiguracoes a[href$=".html"] { display: flex; align-items: center; justify-content: center; min-height: 50px; font-size: .95rem !important; font-weight: 700; }
+.pkg-op-camera-viewport { aspect-ratio: auto; height: 46vh !important; min-height: 260px !important; max-height: 420px; }
