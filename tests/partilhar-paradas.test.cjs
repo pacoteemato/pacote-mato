@@ -63,7 +63,7 @@ assert.match(regras,/allow list: if false/);
 assert.match(regras,/allow get: if request.auth != null/);
 assert.match(regras,/request\.resource\.data\.diff\(resource\.data\)\.affectedKeys\(\)\.hasOnly/);
 assert.ok(html.includes('Partilhar paradas'));
-assert.ok(html.includes('Receber paradas'));
+assert.ok(!html.includes('Receber paradas'), 'opção Receber paradas removida do seletor');
 assert.ok(html.includes('js/partilhas/partilhar-paradas.js'));
 assert.ok(html.includes('css/partilhar-paradas.css'));
 assert.match(mapa,/mapa\.on\('dblclick', layerId, aoDuplo\)/);

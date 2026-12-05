@@ -24,10 +24,10 @@ assert.match(nav,/navPerspectiveBtn/);
 assert.match(nav,/navVoiceVolume/);
 const voice=ler('js/navegacao/voz-navegacao.js');
 assert.match(voice,/definirVolume/);
-assert.match(html,/id="routingAddPackagesBtn"/);
-assert.match(html,/id="routingRemovePackagesBtn"/);
+assert.doesNotMatch(html,/id="routingAddPackagesBtn"/); // removido: Partilhar paradas substitui
+assert.doesNotMatch(html,/id="routingRemovePackagesBtn"/);
 assert.match(html,/id="routingShareSendBtn"/);
-assert.match(html,/id="routingShareReceiveBtn"/);
+assert.doesNotMatch(html,/id="routingShareReceiveBtn"/);
 assert.match(html,/id="navPerspectiveBtn"/);
 assert.match(html,/id="navVoiceVolume"/);
 assert.match(html,/js\/partilhas\/partilhar-paradas\.js/);
