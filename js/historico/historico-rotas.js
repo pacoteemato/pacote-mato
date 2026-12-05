@@ -390,6 +390,14 @@
 
   function bind() {
     ['historyFilter','historyDate','historyStart','historyEnd'].forEach(id => $(id)?.addEventListener('change', renderizar));
+    // Mostra só os campos de data que o filtro escolhido usa.
+    const ajustarCamposData = () => {
+      const tipo = $('historyFilter')?.value || 'semana';
+      const mostrar = { historyDate: tipo === 'data', historyStart: tipo === 'periodo', historyEnd: tipo === 'periodo' };
+      Object.entries(mostrar).forEach(([id, ver]) => { const el = $(id); if (el) el.style.display = ver ? '' : 'none'; });
+    };
+    $('historyFilter')?.addEventListener('change', ajustarCamposData);
+    ajustarCamposData();
     $('historyRefreshBtn')?.addEventListener('click', renderizar);
     $('historyLegacyBtn')?.addEventListener('click', () => {
       if (typeof global.abrirModalHistorico === 'function') global.abrirModalHistorico();

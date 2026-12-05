@@ -1,0 +1,128 @@
+/* V85 — melhorias de layout mobile (legibilidade, toque, contraste). Carregado por último. */
+
+/* Selo "Acesso Ativo": contraste ~6:1 */
+.top-nav .access-badge, #diasRestantes {
+  color: #0b5d41 !important;
+  background: #dff3e8 !important;
+  border-color: #9fd6b8 !important;
+  font-size: .78rem !important;
+  font-weight: 800 !important;
+}
+
+/* Lista de paradas: textos legíveis */
+.routing-stop-card .routing-stop-body strong { font-size: .95rem; line-height: 1.3; }
+.routing-stop-card .routing-stop-complement { font-size: .82rem !important; color: #475569 !important; }
+.routing-stop-card .routing-stop-meta { font-size: .78rem !important; color: #475569 !important; line-height: 1.35; }
+
+/* Botões Editar / Duplicar / Remover: alvo de toque confortável e alinhado ao texto */
+.routing-stop-card .routing-stop-actions {
+  display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 0 !important; padding: 0 !important;
+  width: 100%; justify-content: flex-start;
+}
+.routing-stop-card .routing-stop-actions .route-list-action {
+  min-height: 44px; padding: 0 16px; font-size: .84rem !important; font-weight: 700;
+}
+.routing-stop-card .routing-stop-actions .route-list-action.danger { margin-left: auto; color: #b91c1c !important; }
+
+/* Status visível na parada: faixa + selo (entregue = verde, não entregue = vermelho) */
+.routing-stop-card.is-delivered, .routing-stop-card.is-failed { position: relative; }
+.routing-stop-card.is-delivered { border-left: 5px solid #16a34a !important; }
+.routing-stop-card.is-failed { border-left: 5px solid #dc2626 !important; background: #fef2f2 !important; }
+.routing-stop-card.is-delivered .routing-stop-body strong,
+.routing-stop-card.is-delivered .routing-stop-complement { opacity: .85; }
+.routing-stop-card.is-delivered::after, .routing-stop-card.is-failed::after {
+  position: absolute; top: 10px; right: 12px; padding: 3px 9px; border-radius: 999px;
+  font-size: .72rem; font-weight: 800; letter-spacing: .02em;
+}
+.routing-stop-card.is-delivered::after { content: "Entregue"; color: #14532d; background: #dcfce7; }
+.routing-stop-card.is-failed::after { content: "Não entregue"; color: #991b1b; background: #fee2e2; }
+.routing-stop-card.is-delivered .routing-stop-body, .routing-stop-card.is-failed .routing-stop-body { padding-right: 96px; }
+
+/* Histórico: fundo contínuo, campos com largura total quando visíveis */
+body[data-pemato-module="historico"], body[data-pemato-module="configuracoes"] { background: #F7FAF8 !important; }
+html:has(body[data-pemato-module="historico"]), html:has(body[data-pemato-module="configuracoes"]) { background: #F7FAF8; }
+.routing-toolbar:has(#historyFilter) { display: grid !important; grid-template-columns: 1fr 1fr; gap: 10px; }
+.routing-toolbar:has(#historyFilter) #historyFilter { grid-column: 1 / -1; max-width: none !important; }
+.routing-toolbar:has(#historyFilter) input[type="date"] { max-width: none !important; width: 100%; }
+.routing-toolbar:has(#historyFilter) #historyDate { grid-column: 1 / -1; }
+.routing-toolbar:has(#historyFilter) #historyRefreshBtn { background: #16a06a !important; color: #fff !important; border-color: #16a06a !important; }
+.routing-toolbar:has(#historyFilter) #historyLegacyBtn, .routing-toolbar:has(#historyFilter) #historyRefreshBtn { grid-column: 1 / -1; }
+
+/* Configurações: cards com respiro entre si e "Voltar" compacto */
+#moduloConfiguracoes .settings-card { margin-bottom: 14px !important; }
+#moduloConfiguracoes .pemato-back-route, #moduloHistorico .pemato-back-route {
+  width: auto !important; align-self: flex-start; min-height: 44px; padding: 0 16px;
+}
+#moduloConfiguracoes .pemato-module-head-actions, #moduloHistorico .pemato-module-head-actions { flex-wrap: wrap; gap: 10px; }
+#pemato-google-vinculo { line-height: 1.4; }
+#pemato-google-vinculo p { font-size: .88rem; }
+
+/* Módulos com pouco conteúdo não podem encolher e centralizar (ficava com margem lateral) */
+#moduloHistorico, #moduloConfiguracoes { width: 100%; box-sizing: border-box; }
+
+/* ===== Rodada 2: Bipagem, Adicionar pacotes, Configurações ===== */
+
+/* Abas da Bipagem: texto legível e alvo de toque grande */
+.bipagem-tabs button { min-height: 48px; font-size: .95rem !important; font-weight: 700; }
+.bipagem-tabs button:not(.active) { color: #334155 !important; }
+
+/* Botão principal da Bipagem em largura total */
+#activeRouteBipagemUseBtn { width: 100%; min-height: 48px; font-size: 1rem; }
+
+/* Adicionar/remover pacotes: não encolher, câmera mais baixa e rótulo legível */
+#moduloOperacoesPacotes { width: 100%; box-sizing: border-box; }
+.pkg-op-camera-viewport { max-height: 46vh; min-height: 260px; }
+#moduloOperacoesPacotes label, #moduloOperacoesPacotes .pkg-op-manual label { font-size: .9rem !important; color: #1e293b; font-weight: 700; }
+#moduloOperacoesPacotes input[type="text"], #moduloOperacoesPacotes input:not([type]) { min-height: 52px; font-size: 1rem; }
+
+/* Configurações: controles com a cor do app e toque confortável */
+#moduloConfiguracoes input[type="range"] { accent-color: #16a06a; width: 100%; height: 32px; }
+#moduloConfiguracoes input[type="checkbox"] { width: 24px; height: 24px; accent-color: #16a06a; flex: none; }
+#moduloConfiguracoes .segmented-btn { min-height: 48px; font-size: .92rem !important; font-weight: 700; }
+#moduloConfiguracoes .segmented-btn:not(.active) { color: #334155 !important; }
+#moduloConfiguracoes .settings-card-head span { font-size: .82rem !important; color: #475569 !important; }
+#moduloConfiguracoes label { font-size: .78rem !important; }
+#settingsAutosaveStatus { font-size: .88rem !important; font-weight: 700; color: #0f7a52 !important; display: block; padding: 4px 4px 0; }
+#moduloConfiguracoes .legal-links button, #moduloConfiguracoes .settings-legal-card button, #moduloConfiguracoes .settings-legal-card a { min-height: 50px; font-size: .95rem; }
+#moduloConfiguracoes a[href$=".html"] { display: flex; align-items: center; justify-content: center; min-height: 50px; font-size: .95rem !important; font-weight: 700; }
+.pkg-op-camera-viewport { aspect-ratio: auto; height: 46vh !important; min-height: 260px !important; max-height: 420px; }
+
+/* ===== Rodada 4: menus e modais (legibilidade ao sol, toque) ===== */
+
+/* Menu "Ações da rota": subtítulo legível */
+.routing-action-row small, .routing-actions-menu small { font-size: .74rem !important; color: #475569 !important; line-height: 1.3; }
+.routing-action-row { min-height: 60px; }
+.routing-actions-head span, .routing-review-head span:not(.module-kicker) { font-size: .78rem !important; color: #475569 !important; }
+
+/* Botões de fechar (×) com alvo de toque de 44px */
+.routing-actions-close, #routingBipagemChooserClose, #routingPackagesChooserClose, #routingReviewCloseBtn, #routingRefineCloseBtn,
+#pkgOpReviewClose, #pematoShareClose, .route-editor-close, #routeHistoryDetailClose, #navRouteActionsClose {
+  min-width: 44px !important; min-height: 44px !important; display: inline-flex; align-items: center; justify-content: center; font-size: 1.4rem;
+}
+
+/* "Confira antes de iniciar": rótulos e kickers legíveis */
+.routing-review-summary span, .routing-review-start span { font-size: .72rem !important; color: #475569 !important; letter-spacing: .02em; }
+.routing-refine-copy { font-size: .85rem !important; }
+.routing-refine-option small, .routing-refine-card small { font-size: .74rem !important; }
+
+/* Resumo final da rota e abas do modal de paradas */
+.final-summary-label { font-size: .75rem !important; color: #475569 !important; }
+#filtroTabTodos, #filtroTabDuplos { font-size: .82rem !important; min-height: 44px; }
+#rotaModalContagem { font-size: .8rem !important; }
+
+/* Pix / indicação: textos de apoio */
+#modalPix small, #modalPix p, #modalIndicacao small, #modalIndicacao p { font-size: .8rem !important; color: #475569 !important; }
+
+/* Botões principais verdes (branco sobre verde): um tom mais escuro p/ contraste >= 4,5:1 nos botões dos modais e da rota */
+#routingReviewConfirmBtn, #routeStopEditorSave, #routeReoptBtn, #routingEndPointSaveBtn, #pkgOpConfirmBtn,
+.btn-action-primary, #routeImportModeModal .routing-action-row, .routing-bottom-actions .pemato-primary, #routingOptimizeBtn {
+  background: #0b7f53 !important; border-color: #096f49 !important; color: #fff !important;
+}
+.route-import-choice, #routeImportReplaceBtn, #routeImportAppendBtn { background: #0b7f53 !important; border-color: #096f49 !important; color: #fff !important; }
+.route-decision-card .module-kicker, .routing-review-card .module-kicker, .routing-refine-card .module-kicker, .final-summary-card .module-kicker { font-size: .72rem !important; }
+.optional-label { color: #475569 !important; }
+#modalResumoFinalRota [style*="#34d399"], #modalPix [style*="#34d399"], #modalIndicacao [style*="#34d399"] { color: #0b7f53 !important; font-size: .72rem !important; }
+.routing-refine-panel small, .routing-refine-panel button span:not(:first-child) { font-size: .76rem !important; color: #475569 !important; }
+.routing-refine-panel .module-kicker { font-size: .72rem !important; }
+#modalEscolhaGps [class*="cancel"], #modalPix button.btn-text, .modal-card button[onclick*="fechar"]:not(.btn-action-primary) { min-height: 44px; }
+#pematoShareAll, #pematoShareNone { min-height: 44px; }
