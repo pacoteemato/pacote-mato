@@ -72,3 +72,10 @@ if (!g.includes('apk/debug.keystore')) {
   fs.writeFileSync(gradle, g);
   console.log('build.gradle: assinatura fixa de teste aplicada.');
 }
+
+// --- As bibliotecas do login Google exigem compilar contra a API 36 ---
+const variaveis = path.resolve(__dirname, '..', 'android', 'variables.gradle');
+let v = fs.readFileSync(variaveis, 'utf8');
+v = v.replace(/compileSdkVersion\s*=\s*\d+/, 'compileSdkVersion = 36');
+fs.writeFileSync(variaveis, v);
+console.log('variables.gradle: compileSdkVersion = 36.');
