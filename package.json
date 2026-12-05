@@ -1,0 +1,19 @@
+{
+  "name": "pacote-e-mato-apk",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Empacotamento Android (APK) do Pacote É Mato com Capacitor. O app web continua sendo o mesmo código da raiz.",
+  "scripts": {
+    "build:www": "node scripts/build-www.js",
+    "apk:sync": "npm run build:www && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/app": "^7.0.0",
+    "@capacitor/filesystem": "^7.0.0",
+    "@capacitor/share": "^7.0.0",
+    "@capgo/capacitor-social-login": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  }
+}

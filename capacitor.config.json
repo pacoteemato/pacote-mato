@@ -1,0 +1,13 @@
+{
+  "appId": "br.com.pacoteemato.app",
+  "appName": "Pacote É Mato",
+  "webDir": "www",
+  "backgroundColor": "#F6FAF8",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
