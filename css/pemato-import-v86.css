@@ -1,0 +1,61 @@
+/* V86 — tela de importação da planilha: visual único (claro), legível e com passos. */
+.route-import-flow--light { background: rgba(15, 23, 42, .55); }
+.route-import-flow--light .route-import-loading,
+.route-import-flow--light .route-import-error { display: none; place-items: center; width: 100%; min-height: 0; }
+.route-import-loading-card, .route-import-error-card {
+  box-sizing: border-box; width: 100%; padding: 26px 22px 22px; text-align: center;
+  background: #fff; color: #0f172a; border-radius: 22px; box-shadow: 0 18px 50px rgba(2, 6, 23, .28);
+}
+.route-import-flow--light .route-import-flow-shell--light { background: transparent; border: 0; box-shadow: none; min-height: 0; }
+.route-import-icon {
+  width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 20px; display: grid; place-items: center;
+  background: #e3f5ec; color: #0b7f53;
+}
+.route-import-icon svg { width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.route-import-icon--erro { background: #fee2e2; color: #b91c1c; }
+.route-import-kicker { font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #0b7f53; }
+.route-import-kicker--erro { color: #b91c1c; }
+.route-import-loading-card h2, .route-import-error-card h2 { margin: 4px 0 8px; font-size: 1.2rem; color: #0f172a !important; line-height: 1.25; }
+.route-import-file {
+  display: inline-block; max-width: 100%; margin: 0 0 14px; padding: 5px 12px; border-radius: 999px; background: #f1f5f9;
+  color: #334155 !important; font-size: .82rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.route-import-file:empty { display: none; }
+
+/* Passos da importação */
+.route-import-steps { list-style: none; margin: 4px 0 12px; padding: 0; text-align: left; display: grid; gap: 10px; }
+.route-import-steps li { display: flex; align-items: center; gap: 12px; font-size: .92rem; color: #64748b; font-weight: 600; }
+.route-import-steps li i { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #cbd5e1; box-sizing: border-box; position: relative; }
+.route-import-steps li.is-active { color: #0f172a; font-weight: 800; }
+.route-import-steps li.is-active i { border-color: #0b7f53; border-top-color: transparent; animation: route-import-spin .8s linear infinite; }
+.route-import-steps li.is-done { color: #0b7f53; }
+.route-import-steps li.is-done i { background: #0b7f53; border-color: #0b7f53; }
+.route-import-steps li.is-done i::after { content: ""; position: absolute; left: 7px; top: 3px; width: 6px; height: 11px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+@keyframes route-import-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .route-import-steps li.is-active i { animation: none; } }
+.route-import-stage { margin: 0; font-size: .84rem; color: #475569 !important; min-height: 1.2em; }
+
+/* Erro: mensagem legível + dicas */
+.route-import-error-text { margin: 0 0 12px; font-size: .92rem; font-weight: 700; color: #991b1b !important; line-height: 1.4; }
+.route-import-tips { text-align: left; margin: 0 0 16px; padding: 12px 14px; border-radius: 14px; background: #f8fafc; border: 1px solid #e2e8f0; }
+.route-import-tips strong { display: block; margin-bottom: 6px; font-size: .82rem; color: #0f172a; }
+.route-import-tips ul { margin: 0; padding-left: 18px; font-size: .84rem; color: #334155; line-height: 1.5; }
+.route-import-error-actions { display: grid; gap: 10px; }
+.route-import-error-actions button { width: 100%; min-height: 50px; font-size: 1rem; }
+
+/* Tela inicial vazia: convite claro para importar */
+.routing-map-empty-state { padding: 20px 18px !important; border-radius: 20px !important; }
+.routing-map-empty-state strong { font-size: 1.05rem !important; }
+.routing-map-empty-state span { font-size: .85rem !important; color: #475569 !important; margin: 6px 0 14px !important; text-align: center; }
+.routing-map-empty-state button { min-height: 52px; font-size: 1rem; }
+.routing-empty-hint { margin-top: 10px; font-size: .76rem; color: #64748b; text-align: center; }
+
+/* Linha de status da importação */
+.routing-import-status { font-size: .88rem !important; line-height: 1.4; }
+
+/* Escolha "Nova rota / Adicionar": 2 opções claras */
+.route-import-choice strong { font-size: 1rem; }
+.route-import-choice span { font-size: .82rem !important; opacity: .95; }
+.route-import-flow--light .route-import-error, .route-import-flow--light .route-import-loading { background: transparent !important; padding: 0 !important; }
+.route-import-flow--light .route-import-error-card, .route-import-flow--light .route-import-loading-card { max-height: calc(100vh - 32px); overflow-y: auto; }
+.route-import-kicker--erro { color: #b91c1c !important; }

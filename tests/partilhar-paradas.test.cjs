@@ -63,7 +63,10 @@ assert.match(regras,/allow list: if false/);
 assert.match(regras,/allow get: if request.auth != null/);
 assert.match(regras,/request\.resource\.data\.diff\(resource\.data\)\.affectedKeys\(\)\.hasOnly/);
 assert.ok(html.includes('Partilhar paradas'));
-assert.ok(html.includes('Receber paradas'));
+// O recebimento acontece abrindo o link ou QR (?partilha=), sem botão próprio no menu.
+assert.match(codigo,/^\s*iniciarDaURL\(\);/m);
+assert.match(codigo,/get\('partilha'\)/);
+assert.match(ler('js/roteirizacao/roteirizacao.js'),/PacoteEMatoPartilha\?\.abrir\?\.\('enviar'\)/);
 assert.ok(html.includes('js/partilhas/partilhar-paradas.js'));
 assert.ok(html.includes('css/partilhar-paradas.css'));
 assert.match(mapa,/mapa\.on\('dblclick', layerId, aoDuplo\)/);
