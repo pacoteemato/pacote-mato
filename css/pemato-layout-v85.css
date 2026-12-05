@@ -86,3 +86,14 @@ html:has(body[data-pemato-module="historico"]), html:has(body[data-pemato-module
 #moduloConfiguracoes .legal-links button, #moduloConfiguracoes .settings-legal-card button, #moduloConfiguracoes .settings-legal-card a { min-height: 50px; font-size: .95rem; }
 #moduloConfiguracoes a[href$=".html"] { display: flex; align-items: center; justify-content: center; min-height: 50px; font-size: .95rem !important; font-weight: 700; }
 .pkg-op-camera-viewport { aspect-ratio: auto; height: 46vh !important; min-height: 260px !important; max-height: 420px; }
+
+/* ===== Rodada 3: Login / Criar conta / Planos ===== */
+#telaBloqueio input::placeholder { color: #64748b !important; opacity: 1; }          /* era 2,5:1 */
+#telaBloqueio .plan-val { color: #0b6b47 !important; font-weight: 800; }            /* era 2,4:1 */
+#telaBloqueio .auth-support-link, #telaBloqueio .auth-support-link * { color: #475569 !important; font-size: .82rem !important; }
+#telaBloqueio .auth-support-link a { color: #0b6b47 !important; font-weight: 800; }
+#telaBloqueio label[for="inputCupomIndicacao"], #telaBloqueio [onclick*="ndica"] { color: #0b6b47 !important; font-size: .88rem !important; font-weight: 700; min-height: 44px; display: inline-flex; align-items: center; }
+#telaBloqueio input { min-height: 52px; font-size: 1rem !important; }
+#telaBloqueio .auth-mode-btn { min-height: 48px; font-size: .95rem !important; }
+#telaBloqueio #btnTesteGratis { min-height: 52px; font-size: .95rem !important; color: #0b5d41 !important; border: 1.5px solid #5fbf93 !important; }
+#telaBloqueio details summary { color: #0b6b47 !important; font-size: .9rem !important; font-weight: 700; min-height: 44px; display: flex; align-items: center; cursor: pointer; }
