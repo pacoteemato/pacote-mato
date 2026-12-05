@@ -73,9 +73,15 @@ if (!g.includes('apk/debug.keystore')) {
   console.log('build.gradle: assinatura fixa de teste aplicada.');
 }
 
-// --- As bibliotecas do login Google exigem compilar contra a API 36 ---
-const variaveis = path.resolve(__dirname, '..', 'android', 'variables.gradle');
-let v = fs.readFileSync(variaveis, 'utf8');
-v = v.replace(/compileSdkVersion\s*=\s*\d+/, 'compileSdkVersion = 36');
-fs.writeFileSync(variaveis, v);
-console.log('variables.gradle: compileSdkVersion = 36.');
+// --- androidx.browser 1.9 exige API 36 / AGP 8.9; fixa a 1.8.0, compatível com o projeto atual ---
+if (!g.includes("androidx.browser:browser:1.8.0")) {
+  g = fs.readFileSync(gradle, 'utf8') + `
+configurations.all {
+    resolutionStrategy {
+        force 'androidx.browser:browser:1.8.0'
+    }
+}
+`;
+  fs.writeFileSync(gradle, g);
+  console.log('build.gradle: androidx.browser fixado em 1.8.0.');
+}
