@@ -47,6 +47,7 @@
     <link rel="stylesheet" href="css/operacoes-pacotes.css?v=20261017-v81-enderecos-navegacao-final">
     <link rel="stylesheet" href="css/pemato-polish.css?v=20261127-polish-1">
     <link rel="stylesheet" href="css/pemato-layout-v85.css?v=20261205-layout-6">
+    <link rel="stylesheet" href="css/pemato-import-v86.css?v=20261205-import-3">
   <style>#modalAdmin,#modalSenhaAdmin,#modalEmailAdmin{display:none!important}</style>
 </head>
 <body>
@@ -735,7 +736,7 @@
           </div>
 
           <div id="routingImportStatus" class="routing-import-status" role="status" aria-live="polite" style="display:none">
-            Importe uma planilha para começar. Se as colunas forem diferentes, o sistema permitirá associá-las.
+            Importe uma planilha (XLSX, XLS ou CSV) para começar.
           </div>
 
           <div class="routing-sheet-metrics" aria-label="Resumo da rota">
@@ -754,7 +755,7 @@
 
         <div class="routing-sheet-primary">
           <div class="routing-primary-grid">
-            <button id="routingMainImportBtn" class="pemato-secondary" type="button">Importar XLSX</button>
+            <button id="routingMainImportBtn" class="pemato-secondary" type="button">Importar planilha</button>
             <button id="routingMainOptimizeBtn" class="pemato-primary" type="button">Otimizar rota</button>
           </div>
           <button id="routingPrimaryActionBtn" class="pemato-primary routing-start-route-btn" type="button" style="display:none">Iniciar rota</button>
@@ -804,8 +805,9 @@
 
         <div id="routingEmptyState" class="routing-map-empty-state">
           <strong>Planeje sua rota</strong>
-          <span>Importe uma planilha para criar a lista de paradas.</span>
-          <button id="routingEmptyImportBtn" class="pemato-primary" type="button">Importar planilha</button>
+          <span>Importe sua planilha de entregas para criar a lista de paradas.</span>
+          <button id="routingEmptyImportBtn" class="pemato-primary" type="button">Escolher planilha</button>
+          <small class="routing-empty-hint">XLSX, XLS ou CSV · primeira linha com os títulos das colunas</small>
         </div>
 
         <aside id="routingSelectedStopCard" class="routing-selected-stop" style="display:none">
