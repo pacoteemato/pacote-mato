@@ -24,10 +24,10 @@ assert.match(nav,/navPerspectiveBtn/);
 assert.match(nav,/navVoiceVolume/);
 const voice=ler('js/navegacao/voz-navegacao.js');
 assert.match(voice,/definirVolume/);
-assert.match(html,/id="routingAddPackagesBtn"/);
-assert.match(html,/id="routingRemovePackagesBtn"/);
+// O menu "Pacotes da rota" virou "Partilhar paradas" (commit 61ff0da): só o envio por QR e link.
+assert.match(html,/id="routingPackagesMenuBtn"/);
+assert.doesNotMatch(html,/id="(routing|nav)(Add|Remove)PackagesBtn"/);
 assert.match(html,/id="routingShareSendBtn"/);
-assert.match(html,/id="routingShareReceiveBtn"/);
 assert.match(html,/id="navPerspectiveBtn"/);
 assert.match(html,/id="navVoiceVolume"/);
 assert.match(html,/js\/partilhas\/partilhar-paradas\.js/);
