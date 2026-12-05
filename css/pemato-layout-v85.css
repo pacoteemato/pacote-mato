@@ -86,3 +86,43 @@ html:has(body[data-pemato-module="historico"]), html:has(body[data-pemato-module
 #moduloConfiguracoes .legal-links button, #moduloConfiguracoes .settings-legal-card button, #moduloConfiguracoes .settings-legal-card a { min-height: 50px; font-size: .95rem; }
 #moduloConfiguracoes a[href$=".html"] { display: flex; align-items: center; justify-content: center; min-height: 50px; font-size: .95rem !important; font-weight: 700; }
 .pkg-op-camera-viewport { aspect-ratio: auto; height: 46vh !important; min-height: 260px !important; max-height: 420px; }
+
+/* ===== Rodada 4: menus e modais (legibilidade ao sol, toque) ===== */
+
+/* Menu "Ações da rota": subtítulo legível */
+.routing-action-row small, .routing-actions-menu small { font-size: .74rem !important; color: #475569 !important; line-height: 1.3; }
+.routing-action-row { min-height: 60px; }
+.routing-actions-head span, .routing-review-head span:not(.module-kicker) { font-size: .78rem !important; color: #475569 !important; }
+
+/* Botões de fechar (×) com alvo de toque de 44px */
+.routing-actions-close, #routingBipagemChooserClose, #routingPackagesChooserClose, #routingReviewCloseBtn, #routingRefineCloseBtn,
+#pkgOpReviewClose, #pematoShareClose, .route-editor-close, #routeHistoryDetailClose, #navRouteActionsClose {
+  min-width: 44px !important; min-height: 44px !important; display: inline-flex; align-items: center; justify-content: center; font-size: 1.4rem;
+}
+
+/* "Confira antes de iniciar": rótulos e kickers legíveis */
+.routing-review-summary span, .routing-review-start span { font-size: .72rem !important; color: #475569 !important; letter-spacing: .02em; }
+.routing-refine-copy { font-size: .85rem !important; }
+.routing-refine-option small, .routing-refine-card small { font-size: .74rem !important; }
+
+/* Resumo final da rota e abas do modal de paradas */
+.final-summary-label { font-size: .75rem !important; color: #475569 !important; }
+#filtroTabTodos, #filtroTabDuplos { font-size: .82rem !important; min-height: 44px; }
+#rotaModalContagem { font-size: .8rem !important; }
+
+/* Pix / indicação: textos de apoio */
+#modalPix small, #modalPix p, #modalIndicacao small, #modalIndicacao p { font-size: .8rem !important; color: #475569 !important; }
+
+/* Botões principais verdes (branco sobre verde): um tom mais escuro p/ contraste >= 4,5:1 nos botões dos modais e da rota */
+#routingReviewConfirmBtn, #routeStopEditorSave, #routeReoptBtn, #routingEndPointSaveBtn, #pkgOpConfirmBtn,
+.btn-action-primary, #routeImportModeModal .routing-action-row, .routing-bottom-actions .pemato-primary, #routingOptimizeBtn {
+  background: #0b7f53 !important; border-color: #096f49 !important; color: #fff !important;
+}
+.route-import-choice, #routeImportReplaceBtn, #routeImportAppendBtn { background: #0b7f53 !important; border-color: #096f49 !important; color: #fff !important; }
+.route-decision-card .module-kicker, .routing-review-card .module-kicker, .routing-refine-card .module-kicker, .final-summary-card .module-kicker { font-size: .72rem !important; }
+.optional-label { color: #475569 !important; }
+#modalResumoFinalRota [style*="#34d399"], #modalPix [style*="#34d399"], #modalIndicacao [style*="#34d399"] { color: #0b7f53 !important; font-size: .72rem !important; }
+.routing-refine-panel small, .routing-refine-panel button span:not(:first-child) { font-size: .76rem !important; color: #475569 !important; }
+.routing-refine-panel .module-kicker { font-size: .72rem !important; }
+#modalEscolhaGps [class*="cancel"], #modalPix button.btn-text, .modal-card button[onclick*="fechar"]:not(.btn-action-primary) { min-height: 44px; }
+#pematoShareAll, #pematoShareNone { min-height: 44px; }
