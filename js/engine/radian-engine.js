@@ -234,8 +234,8 @@
     if (temFim) r.push(n - 1);
     const custo = () => { let s = 0; for (let i = 1; i < r.length; i++) s += c(r[i - 1], r[i]); return s; };
     if (o.somenteVizinho) return { ordem: r.filter(i => i >= 1 && i <= k), custo: custo(), ms: Date.now() - t0 };
-    const L = temFim ? r.length - 1 : r.length; let melhorou = true, passes = 0;
-    while (melhorou && Date.now() - t0 < lim) {
+    const L = temFim ? r.length - 1 : r.length; let passes = 0;
+    const buscaLocal = (tLim) => { let melhorou = true; while (melhorou && Date.now() - t0 < tLim) {
       melhorou = false; passes++;
       // Or-opt (sem inverter): segmentos de 1..3
       for (let len = 1; len <= 3; len++) for (let i = 1; i + len - 1 < L; i++) {
@@ -253,8 +253,16 @@
         const antes = c(a, ri) + (fw[j] - fw[i]) + (d >= 0 ? c(rj, d) : 0), depois = c(a, rj) + (bw[j] - bw[i]) + (d >= 0 ? c(ri, d) : 0);
         if (depois + 1e-9 < antes) { for (let l = i, q = j; l < q; l++, q--) { const t = r[l]; r[l] = r[q]; r[q] = t; } refaz(); melhorou = true; }
       }
-    }
-    return { ordem: r.filter(i => i >= 1 && i <= k), custo: custo(), ms: Date.now() - t0, passes };
+    } };
+    buscaLocal(lim);
+    // Busca local iterada (ILS): perturba com double-bridge numa janela curta (preserva sentido, serve p/ custos assimétricos) e só aceita se melhorar.
+    let iter = 0, ganhos = 0;
+    if (o.ilsMs > 0 && k >= 8) { const fimILS = Date.now() + o.ilsMs; let melhor = r.slice(), melhorC = custo(); let sd = 12345;
+      const rn = m => (sd = (sd * 1103515245 + 12345) & 0x7fffffff) % m;
+      while (Date.now() < fimILS) { iter++; const W = Math.min(k, 40), a = 1 + rn(Math.max(1, L - 1 - W)), i1 = a + 1 + rn(Math.max(1, W / 3 | 0)), i2 = i1 + 1 + rn(Math.max(1, W / 3 | 0)), i3 = Math.min(L, i2 + 1 + rn(Math.max(1, W / 3 | 0)));
+        if (!(a < i1 && i1 < i2 && i2 < i3 && i3 <= L)) continue; const novo = r.slice(0, i1).concat(r.slice(i2, i3), r.slice(i1, i2), r.slice(i3)); r.length = 0; for (const x of novo) r.push(x);
+        buscaLocal(Infinity); const cc = custo(); if (cc + 1e-9 < melhorC) { melhorC = cc; melhor = r.slice(); ganhos++; } else { r.length = 0; for (const x of melhor) r.push(x); } } }
+    return { ordem: r.filter(i => i >= 1 && i <= k), custo: custo(), ms: Date.now() - t0, passes, iter, ganhos };
   }
   /* Otimização com matriz esparsa: custos desconhecidos são ESTIMADOS (haversine calibrado pelos pares conhecidos), a solução é
    * otimizada, e só os arcos realmente usados (e ainda desconhecidos) são calculados de verdade. Repete até todos os arcos
@@ -266,7 +274,7 @@
     const custo = () => { const C = new Float64Array(n * n); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) C[i * n + j] = mx.conhecido[i * n + j] ? mx.tempo[i * n + j] : haversine(pontos[i].lat, pontos[i].lon, pontos[j].lat, pontos[j].lon) * fator; return C; };
     let ord, rodadas = 0, calculados = 0;
     for (; rodadas < 6; rodadas++) {
-      const C = custo(); ord = otimizarMatriz(C, n, !!o.temFim, { limiteMs: (rodadas === 0 ? (o.limiteMs || 3000) : Math.min(o.limiteMs || 3000, 800)), inicial: ord ? ord.ordem : null }); const seq = [0, ...ord.ordem, ...(o.temFim ? [n - 1] : [])]; const faltam = [];
+      const C = custo(); ord = otimizarMatriz(C, n, !!o.temFim, { limiteMs: (rodadas === 0 ? (o.limiteMs || 3000) : Math.min(o.limiteMs || 3000, 800)), ilsMs: Math.round((o.ilsMs || 0) * (rodadas === 0 ? 0.6 : 0.4 / 3)), /* ILS: 60% do orçamento na 1ª rodada, 40% repartido nas seguintes */ inicial: ord ? ord.ordem : null }); const seq = [0, ...ord.ordem, ...(o.temFim ? [n - 1] : [])]; const faltam = [];
       for (let q = 1; q < seq.length; q++) if (!mx.conhecido[seq[q - 1] * n + seq[q]]) faltam.push([seq[q - 1], seq[q]]);
       if (!faltam.length) break; motor.completarPares(mx, faltam, o.maxS); calculados += faltam.length;
     }

@@ -2,7 +2,7 @@
  * Só existe na variante "Radian Teste". Botão flutuante "R" abre o painel. Tudo roda no aparelho; só o download de pacotes usa rede (opcional). */
 (function () {
   'use strict';
-  const BASE = 'radian-teste/mod/'; const MODS = ['gps-nativo.js', 'mvt-vias.js', 'rtiles.js', 'radian-engine.js', 'radian-geocoder.js', 'indice-compacto.js', 'radian-maps.js', 'perfil-dispositivo.js'];
+  const BASE = 'radian-teste/mod/'; const MODS = ['locales.js', 'gps-nativo.js', 'mvt-vias.js', 'rtiles.js', 'radian-engine.js', 'radian-geocoder.js', 'indice-compacto.js', 'radian-maps.js', 'perfil-dispositivo.js'];
   const ESTADO = { perfil: null, maps: null, geo: null, motor: null, regiaoGeo: null, regiaoMalha: null };
   const $ = (t, a, h) => { const e = document.createElement(t); if (a) Object.assign(e, a); if (h != null) e.innerHTML = h; return e; };
   const sha256 = async u => [...new Uint8Array(await crypto.subtle.digest('SHA-256', u))].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -82,7 +82,7 @@
         if (k > 1 && n >= 40) { prog && prog('matriz'); const partes = Array.from({ length: k }, () => []); for (let i = 0; i < n; i++) partes[i % k].push(i);
           const rs = await Promise.all(ws.map((w, j) => w.pedir({ tipo: 'linhas', pts, linhas: partes[j] }))); const tempo = new Float64Array(n * n).fill(Infinity), metros = new Float64Array(n * n).fill(Infinity), conhecido = new Uint8Array(n * n);
           rs.forEach((r, j) => { for (const i of partes[j]) { const o = i * n; tempo.set(r.tempo.subarray(o, o + n), o); metros.set(r.metros.subarray(o, o + n), o); conhecido.set(r.conhecido.subarray(o, o + n), o); } }); mx = { tempo, metros, conhecido, nos: rs[0].nos }; transf = [tempo.buffer, metros.buffer, conhecido.buffer]; }
-        return motorW.pedir({ tipo: 'calcular', pts, temFim, limiteMs: ESTADO.perfil.atual().dados.limiteOtimizacaoMs, mx }, transf, prog); }
+        return motorW.pedir({ tipo: 'calcular', pts, temFim, limiteMs: ESTADO.perfil.atual().dados.limiteOtimizacaoMs, ilsMs: ESTADO.perfil.atual().dados.ilsMs, mx }, transf, prog); }
     };
   }
   function mem() { const m = performance.memory; const el = document.getElementById('rt-mem'); if (!el) return; el.textContent = m ? `heap JS ${fmt(m.usedJSHeapSize)} / limite ${fmt(m.jsHeapSizeLimit)}` : 'memória JS indisponível'; }
@@ -95,7 +95,7 @@
   function abrirPainel() {
     if (painel) { painel.style.display = 'block'; return; }
     painel = $('div', { id: 'rt-painel' }); const p = ESTADO.perfil, auto = p.automatico();
-    painel.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#fff;color:#111;overflow:auto;padding:12px;font:14px system-ui';
+    painel.style.cssText = 'position:fixed;inset:0;z-index:2147483001;background:#fff;color:#111;overflow:auto;padding:12px;font:14px system-ui';
     painel.innerHTML = `<style>#rt-painel button{margin:3px;padding:8px 10px;border-radius:8px;border:1px solid #168B61;background:#e9f6f0}#rt-painel input,#rt-painel select{padding:7px;width:100%;box-sizing:border-box;margin:3px 0}.rt-reg{border:1px solid #ccc;border-radius:8px;padding:8px;margin:6px 0}#rt-log{white-space:pre-wrap;font:12px monospace;background:#f3f3f3;padding:6px;max-height:34vh;overflow:auto}</style>
 <h3 style="margin:0">Radian Teste <button id="rt-x" style="float:right">Fechar</button></h3>
 <p><small>RAM informada: ${ESTADO.info.deviceMemoryGB ?? '?'} GB · núcleos ${ESTADO.info.nucleos ?? '?'} · online: <b id="rt-on">${navigator.onLine}</b><br>Perfil automático: <b>${auto.nivel}</b> (${auto.motivo.join('; ')}) · <span id="rt-mem"></span></small></p>
@@ -109,5 +109,10 @@
     for (const n of [20, 50, 100, 200, 300, 500]) { const b = $('button', { textContent: n + ' paradas' }); b.onclick = () => bench(n); document.getElementById('rt-bench').appendChild(b); }
     addEventListener('online', () => (document.getElementById('rt-on').textContent = 'true')); addEventListener('offline', () => (document.getElementById('rt-on').textContent = 'false')); mem(); listar();
   }
-  iniciar().then(() => { ESTADO.autoAbrir(); if (localStorage.getItem('rt_local') === '1') setTimeout(entrarLocal, 1500); const f = $('button', { id: 'rt-fab', textContent: 'R' }); f.style.cssText = 'position:fixed;right:10px;bottom:90px;z-index:99998;width:46px;height:46px;border-radius:50%;border:0;background:#168B61;color:#fff;font:700 20px system-ui;opacity:.9'; f.onclick = abrirPainel; document.body.appendChild(f); }).catch(e => console.error('RadianTeste', e));
+  function botaoEntrarSemConta() { // a tela de login cobre o botão R (z-index 1.000.000): o atalho precisa estar NA tela de login
+    const b = document.getElementById('telaBloqueio'); if (!b || document.getElementById('rt-entrar-local')) return;
+    const x = $('button', { id: 'rt-entrar-local', type: 'button', textContent: 'Entrar sem conta (modo teste)' }); x.style.cssText = 'position:fixed;left:16px;right:16px;bottom:24px;z-index:2147483002;padding:16px;border-radius:14px;border:2px solid #168B61;background:#fff;color:#0d5c40;font:700 17px system-ui';
+    x.onclick = () => { entrarLocal(); x.remove(); }; document.body.appendChild(x);
+    const t = setInterval(() => { const g = document.getElementById('telaBloqueio'); if (!g || getComputedStyle(g).display === 'none') { x.remove(); clearInterval(t); } }, 700); }
+  iniciar().then(() => { botaoEntrarSemConta(); ESTADO.autoAbrir(); if (localStorage.getItem('rt_local') === '1') setTimeout(entrarLocal, 1500); const f = $('button', { id: 'rt-fab', textContent: 'R' }); f.style.cssText = 'position:fixed;right:10px;bottom:90px;z-index:2147483000;width:46px;height:46px;border-radius:50%;border:0;background:#168B61;color:#fff;font:700 20px system-ui;opacity:.9'; f.onclick = abrirPainel; document.body.appendChild(f); }).catch(e => console.error('RadianTeste', e));
 })();

@@ -42,3 +42,11 @@ console.log('PASSOU: restrição decisiva (no_* força desvio; only_* permite).'
   assert.equal(m.projetar(A.lat + 0.01, A.lon, 25, -1), null, 'longe da via → null');
   console.log('PASSOU: projeção do GPS sobre a via.');
 }
+// ILS nunca piora a solução e respeita o orçamento de tempo
+{
+  const n = 31, C = new Float64Array(n * n); let sd = 3; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647; const px = Array.from({ length: n }, () => [rn(), rn()]);
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) C[i * n + j] = i === j ? 0 : Math.hypot(px[i][0] - px[j][0], px[i][1] - px[j][1]) * 100 + (i < j ? 1 : 0);
+  const a = E.otimizarMatriz(C, n, false, { limiteMs: 500 }), b = E.otimizarMatriz(C, n, false, { limiteMs: 500, ilsMs: 300 });
+  assert.ok(b.custo <= a.custo + 1e-9, `ILS não piora: ${a.custo.toFixed(2)} → ${b.custo.toFixed(2)}`); assert.ok(b.ms < 1500, 'respeita o tempo'); assert.equal(new Set(b.ordem).size, 30, 'permutação válida');
+  console.log(`PASSOU: ILS (${a.custo.toFixed(1)} → ${b.custo.toFixed(1)}, ${b.iter} iterações).`);
+}

@@ -6,11 +6,11 @@
   'use strict';
   const PERFIS = Object.freeze({
     leve: { id: 'leve', mapa: { simplificado: true, animacoes: false, sombras: false, inclinacao3D: false, fpsAlvo: 30, maxPinosDesenhados: 150, agruparPinos: true, tileCacheMB: 24 },
-      dados: { ruasEmCache: 24, loteProcessamento: 40, ordenarEmWorker: true, ajudantesMotor: 0, limiteOtimizacaoMs: 2000, historicoEmPagina: 30 }, gps: { parado: 15000, andando: 3000, navegando: 1000, telaApagada: 10000 } },
+      dados: { ruasEmCache: 24, loteProcessamento: 40, ordenarEmWorker: true, ajudantesMotor: 0, limiteOtimizacaoMs: 2000, ilsMs: 1500, historicoEmPagina: 30 }, gps: { parado: 15000, andando: 3000, navegando: 1000, telaApagada: 10000 } },
     equilibrado: { id: 'equilibrado', mapa: { simplificado: false, animacoes: true, sombras: false, inclinacao3D: false, fpsAlvo: 30, maxPinosDesenhados: 400, agruparPinos: true, tileCacheMB: 64 },
-      dados: { ruasEmCache: 64, loteProcessamento: 120, ordenarEmWorker: true, ajudantesMotor: 0, limiteOtimizacaoMs: 3000, historicoEmPagina: 60 }, gps: { parado: 10000, andando: 2000, navegando: 1000, telaApagada: 8000 } },
+      dados: { ruasEmCache: 64, loteProcessamento: 120, ordenarEmWorker: true, ajudantesMotor: 0, limiteOtimizacaoMs: 3000, ilsMs: 3000, historicoEmPagina: 60 }, gps: { parado: 10000, andando: 2000, navegando: 1000, telaApagada: 8000 } },
     alto: { id: 'alto', mapa: { simplificado: false, animacoes: true, sombras: true, inclinacao3D: true, fpsAlvo: 60, maxPinosDesenhados: 1000, agruparPinos: false, tileCacheMB: 160 },
-      dados: { ruasEmCache: 160, loteProcessamento: 300, ordenarEmWorker: true, ajudantesMotor: 3, limiteOtimizacaoMs: 4000, historicoEmPagina: 120 }, gps: { parado: 8000, andando: 1500, navegando: 1000, telaApagada: 6000 } }
+      dados: { ruasEmCache: 160, loteProcessamento: 300, ordenarEmWorker: true, ajudantesMotor: 3, limiteOtimizacaoMs: 4000, ilsMs: 6000, historicoEmPagina: 120 }, gps: { parado: 8000, andando: 1500, navegando: 1000, telaApagada: 6000 } }
   });
   const ORDEM = ['leve', 'equilibrado', 'alto'];
   /** info: { ramMB?, deviceMemoryGB?, nucleos?, reduzirMovimento?, economiaDados?, redeEfetiva?, pouquissimaMemoria? } */

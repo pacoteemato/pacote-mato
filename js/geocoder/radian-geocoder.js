@@ -14,15 +14,24 @@
   const STOP = new Set(['de', 'da', 'do', 'das', 'dos', 'e']);
 
   /** "R. Dr. João da Silva" → { tipo:'rua', nucleo:'doutor joao silva' } */
-  function normalizarLogradouro(txt) {
+  const LOC = (typeof require === 'function' && typeof module === 'object') ? require('./locales.js') : (typeof globalThis !== 'undefined' ? globalThis.RadianLocales : null);
+  const locDe = l => (l && typeof l === 'object') ? l : (LOC ? LOC.obter(l || 'pt-BR') : null);
+  function normalizarLogradouro(txt, loc) {
+    const L = locDe(loc); if (L && L.id !== 'pt-BR') return normalizarGenerico(txt, L);
     let s = SEM_ACENTO(String(txt || '').toLowerCase()).replace(/[.,;:()º°ª]/g, ' ').replace(/[-–—/]/g, ' ').replace(/\s+/g, ' ').trim();
     const toks = s.split(' ').filter(Boolean); let tipo = null;
     if (toks.length && TIPOS[toks[0]]) tipo = TIPOS[toks.shift()];
     const nuc = toks.map(t => TITULOS[t] || t).filter(t => !STOP.has(t));
     return { tipo, nucleo: nuc.join(' '), tokens: nuc };
   }
+  function normalizarGenerico(txt, L) { // outros países: tipo de via como prefixo ou sufixo, títulos e palavras vazias do pacote de localidade
+    let s = SEM_ACENTO(String(txt || '').toLowerCase()).replace(/[.,;:()]/g, ' ').replace(/[-–—/]/g, ' ').replace(/\s+/g, ' ').trim(); const toks = s.split(' ').filter(Boolean); let tipo = null;
+    if (L.tipoPosicao === 'sufixo') { if (toks.length > 1 && L.tipos[toks[toks.length - 1]]) tipo = L.tipos[toks.pop()]; } else if (toks.length && L.tipos[toks[0]]) tipo = L.tipos[toks.shift()];
+    const stop = new Set(L.stop || []), nuc = toks.map(t => (L.titulos && L.titulos[t]) || t).filter(t => !stop.has(t)); return { tipo, nucleo: nuc.join(' '), tokens: nuc };
+  }
   /** Extrai { logradouro, numero, cep, complemento } de uma linha livre: "Rua X, 123 apto 4 - Bairro, 05413-010" */
-  function interpretarEndereco(linha) {
+  function interpretarEndereco(linha, loc) {
+    const L = locDe(loc); if (L && L.id !== 'pt-BR') return interpretarGenerico(linha, L);
     let s = String(linha || '').trim(); const cepM = s.match(/\b(\d{5})-?(\d{3})\b/); const cep = cepM ? cepM[1] + cepM[2] : null; if (cepM) s = s.replace(cepM[0], ' ');
     const partes = s.split(/\s*[,;–—-]\s+|\s*,\s*/).map(x => x.trim()).filter(Boolean);
     let logradouro = partes[0] || '', numero = null, resto = partes.slice(1);
@@ -32,16 +41,23 @@
     if (/\bs\/?n\b|sem numero|sem número/i.test(String(linha))) numero = null;
     return { logradouro, numero, cep, resto };
   }
+  function interpretarGenerico(linha, L) {
+    let s = String(linha || '').trim(); const pm = L.postal ? s.match(L.postal) : null; const cep = pm ? L.postalNormaliza(pm) : null; if (pm) s = s.replace(pm[0], ' ');
+    const partes = s.split(/\s*[,;]\s*/).map(x => x.trim()).filter(Boolean); let logradouro = partes[0] || '', numero = null; const resto = partes.slice(1);
+    const m = L.numeroAntes ? logradouro.match(/^(\d{1,6})[a-z]?\s+(.+)$/i) : logradouro.match(/^(.*?)[\s,]+(?:n[º°o.]?\s*)?(\d{1,6})\s*[a-z]?\s*$/i);
+    if (m) { if (L.numeroAntes) { numero = parseInt(m[1], 10); logradouro = m[2]; } else { logradouro = m[1]; numero = parseInt(m[2], 10); } }
+    return { logradouro, numero, cep, resto };
+  }
   const lev = (a, b, max) => { if (Math.abs(a.length - b.length) > max) return max + 1; const dp = Array.from({ length: b.length + 1 }, (_, j) => j); for (let i = 1; i <= a.length; i++) { let prev = dp[0]; dp[0] = i; let melhor = dp[0]; for (let j = 1; j <= b.length; j++) { const t = dp[j]; dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; melhor = Math.min(melhor, dp[j]); } if (melhor > max) return max + 1; } return dp[b.length]; };
   const semAcento = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
   const dist = (a, b) => { const r = Math.PI / 180, x = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lon - a.lon) * r / 2) ** 2; return 12742000 * Math.asin(Math.sqrt(x)); };
 
   /** pontos: [{rua, numero, lat, lon, cep?, bairro?, fonte?}] */
-  function criarIndice(pontos) {
+  function criarIndice(pontos, localidade) {
     const ruas = new Map(); // chave normalizada (tipo? + núcleo) → { tipo, nucleo, nomeOriginal, pontos:[] }
-    for (const p of pontos) { if (!p.rua || !Number.isFinite(p.lat) || !Number.isFinite(p.lon)) continue; const n = normalizarLogradouro(p.rua); if (!n.nucleo) continue; const k = n.nucleo; let r = ruas.get(k); if (!r) { r = { tipo: n.tipo, nucleo: n.nucleo, nome: p.rua, pontos: [] }; ruas.set(k, r); } r.pontos.push({ numero: Number.isFinite(p.numero) ? p.numero : null, lat: p.lat, lon: p.lon, cep: p.cep || null, bairro: p.bairro || null, fonte: p.fonte || null }); }
+    for (const p of pontos) { if (!p.rua || !Number.isFinite(p.lat) || !Number.isFinite(p.lon)) continue; const n = normalizarLogradouro(p.rua, localidade); if (!n.nucleo) continue; const k = n.nucleo; let r = ruas.get(k); if (!r) { r = { tipo: n.tipo, nucleo: n.nucleo, nome: p.rua, pontos: [] }; ruas.set(k, r); } r.pontos.push({ numero: Number.isFinite(p.numero) ? p.numero : null, lat: p.lat, lon: p.lon, cep: p.cep || null, bairro: p.bairro || null, fonte: p.fonte || null }); }
     const porToken = new Map(); for (const r of ruas.values()) for (const t of new Set(r.nucleo.split(' '))) { const a = porToken.get(t); if (a) a.push(r); else porToken.set(t, [r]); }
-    return { ruas, porToken, total: pontos.length };
+    return { ruas, porToken, total: pontos.length, localidade: localidade || "pt-BR" };
   }
   function candidatasRua(idx, n) {
     const exata = idx.ruas.get(n.nucleo); if (exata) return [{ r: exata, score: 1 }];
@@ -52,7 +68,7 @@
   }
   /** Resolve uma linha de endereço. Nunca devolve coordenada sem declarar a precisão. */
   function geocodificar(idx, linha, opc) {
-    const o = opc || {}, e = interpretarEndereco(linha), n = normalizarLogradouro(e.logradouro);
+    const o = opc || {}, loc = o.localidade || idx.localidade || 'pt-BR', e = interpretarEndereco(linha, loc), n = normalizarLogradouro(e.logradouro, loc);
     if (!n.nucleo) return { ok: false, motivo: 'sem_logradouro' };
     const cand = candidatasRua(idx, n); if (!cand.length) return { ok: false, motivo: 'rua_nao_encontrada' };
     if (cand.length > 1 && cand[0].score - cand[1].score < 0.05 && cand[0].score < 1) return { ok: false, motivo: 'ambiguo', opcoes: cand.map(c => c.r.nome) };

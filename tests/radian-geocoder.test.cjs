@@ -20,3 +20,12 @@ const sn = G.geocodificar(idx, 'Rua Dr João da Silva'); assert.equal(sn.ok, fal
 assert.equal(G.geocodificar(idx, 'Avenida Professor Fonsea, 30').precisao, 'exata');
 assert.equal(G.geocodificar(idx, 'Rua Santa Rit, 5').ok === true || G.geocodificar(idx, 'Rua Santa Rit, 5').motivo === 'ambiguo', true);
 console.log('PASSOU: normalização, interpretação, exata/interpolada, e recusa de inventar coordenadas.');
+// localidades (expansão mundial): mesmo motor, outro país
+{
+  const G2 = require('../js/geocoder/radian-geocoder.js'), assert2 = require('node:assert/strict');
+  const idx = G2.criarIndice([{ rua: 'North Main Street', numero: 100, lat: 39.80, lon: -89.65 }, { rua: 'North Main Street', numero: 200, lat: 39.801, lon: -89.65 }, { rua: 'Oak Avenue', numero: 10, lat: 39.79, lon: -89.64 }], 'en');
+  const r = G2.geocodificar(idx, '100 N Main St, Springfield, IL 62704'); assert2.ok(r.ok && r.precisao === 'exata', 'en: ' + JSON.stringify(r).slice(0, 120));
+  const r2 = G2.geocodificar(idx, '10 Oak Ave'); assert2.ok(r2.ok, 'en: avenida abreviada');
+  const br = G2.criarIndice([{ rua: 'Rua Augusta', numero: 100, lat: -23.55, lon: -46.65 }]); assert2.ok(G2.geocodificar(br, 'R. Augusta, 100').ok, 'pt-BR continua igual');
+  console.log('PASSOU: localidades (en/pt-BR) no mesmo motor.');
+}

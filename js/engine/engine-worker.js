@@ -44,7 +44,7 @@ self.onmessage = (ev) => {
       const mx = m.mx ? { n: m.pts.length, tempo: m.mx.tempo, metros: m.mx.metros, conhecido: m.mx.conhecido, nos: m.mx.nos } : motor.matrizEsparsa(m.pts, 12);
       const tMat = Date.now() - t0;
       self.postMessage({ id, progresso: 'otimizando' });
-      const r = E.otimizarEsparso(motor, m.pts, mx, { temFim: !!m.temFim, limiteMs: m.limiteMs });
+      const r = E.otimizarEsparso(motor, m.pts, mx, { temFim: !!m.temFim, limiteMs: m.limiteMs, ilsMs: m.ilsMs || 0 });
       self.postMessage({ id, progresso: 'tracando' });
       // Percurso: sequência 0, ordem..., (fim)
       const seq = [0, ...r.ordem, ...(m.temFim ? [m.pts.length - 1] : [])];

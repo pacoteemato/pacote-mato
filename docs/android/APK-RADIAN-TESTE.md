@@ -63,3 +63,19 @@ Causa da lentidão: a lista e o mapa eram redesenhados a cada endereço (`pemato
 - **Scanner nativo** (`ScannerActivity`): CameraX 1.3.4 + ZXing core 3.5.3 (ambos Apache-2.0), análise só do plano Y de um recorte central, linha animada, lanterna, toque para focar, bipe+vibração, anti-duplicidade (3 s), modo "Vários" (várias etiquetas por quadro), responde ao app via `Android.scannerResultado`. **Escolha ZXing e não ML Kit** por: sem Google Play Services (aparelhos baratos/Huawei), ~0,6 MB vs vários MB + modelo, licença livre; a comparação de precisão/velocidade vs ML Kit exige aparelho físico e códigos reais — não feita. A câmera do emulador não funciona (HAL aborta), então a leitura em si **não foi testada**; só a abertura da tela.
 - **Roteirização**: otimização com partida a quente entre rodadas (PC, 500 paradas: 1,1 → 0,7–0,8 s de otimização; custo equivalente). Medi k=6/8/12 vizinhos: o tempo só muda de lugar (matriz × rodadas), sem ganho líquido. O ganho real para paradas espalhadas exige CH/ALT (não implementado; o gargalo é o Dijkstra por origem).
 - Arquitetura nacional: `docs/android/ARQUITETURA-NACIONAL.md`.
+
+## Versão 0.6
+- **"Entrar sem conta" corrigido.** Causa: a tela de login (`#telaBloqueio`, z-index 1.000.000) cobria o botão "R" onde ficava o atalho. Agora há um botão "Entrar sem conta (modo teste)" na própria tela de login; verificado no emulador (instalação limpa → toque → app principal). CameraX subido para 1.4.2 (bibliotecas nativas alinhadas a páginas de 16 KB; o 0.5 mostrava aviso de compatibilidade em aparelhos 16 KB).
+- **Qualidade da roteirização (ILS — busca local iterada)**, malha real Zona Leste SP, PC, `tests/bench/otimizacao-qualidade.bench.cjs` (custo = minutos de deslocamento exatos na malha, mesma instância antes/depois):
+| Cenário | Antes (min · km) | ILS 2 s (min · km) | ILS 5 s | Δ tempo (2 s) |
+|---|---|---|---|---|
+| próximas 100 | 174,4 · 70,4 | 170,4 · 69,4 | 163,3 · 64,2 | −2,3 % |
+| próximas 200 | 433,2 · 179,8 | 417,9 · 172,9 | 415,5 · 171,7 | −3,5 % |
+| espalhadas 100 (6 bairros) | 324,0 · 154,0 | 320,7 · 149,9 | 320,7 · 149,9 | −1,0 % |
+| espalhadas 200 | 551,4 · 278,0 | 506,3 · 248,6 | 503,9 · 245,0 | **−8,2 % (−29 km)** |
+| próximas 500 | 819,5 · 318,5 | 780,2 · 301,0 | 786,4 · 302,4 | −4,8 % |
+| espalhadas 300 | 714,4 · 337,6 | 689,6 · 323,8 | 673,9 · 317,6 | −3,5 % |
+O orçamento de ILS é por perfil (Leve 1,5 s · Equilibrado 3 s · Alto 6 s), medido em tempo real: celular lento faz menos iterações, nunca pior que antes. O motor não impõe limite de paradas.
+- Emulador (2 núcleos, máquina sem outra carga): 100 paradas 2,2 s · 200 → 3,5 s · 500 → 6,1 s (inclui matriz, ILS e traçado). Medições anteriores no emulador estavam inflacionadas por carga concorrente no PC — comparar só dentro de uma mesma sessão.
+- **CH/ALT (avaliação, não implementado):** o grafo é por arestas (com restrições de conversão), o que complica CH; ALT ajuda consulta ponto a ponto, não a matriz um-para-muitos usada na otimização. Com matriz em ~1–2 s no PC para 300 paradas espalhadas, o ganho prioritário veio da qualidade (ILS). CH segue como opção só se medições em celular fraco mostrarem a matriz como gargalo.
+- **Geocoder neutro de país:** `js/geocoder/locales.js` (pt-BR, en, es) define tipo de via (prefixo/sufixo), títulos, ordem número/rua e código postal; `criarIndice(pontos, localidade)` e `geocodificar(..., {localidade})`. Teste: "100 N Main St, Springfield, IL 62704" resolve no índice `en`; pt-BR inalterado. Falta: pacotes de endereços de outros países (fonte livre, p. ex. OpenAddresses/OSM) e declarar a localidade no catálogo de regiões.
