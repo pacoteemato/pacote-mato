@@ -11,3 +11,14 @@ const m1 = direto.matriz(pts), m2 = bin.matriz(pts); for (let k = 0; k < m1.temp
 const r1 = direto.rota(pts[0].lat, pts[0].lon, pts[1].lat, pts[1].lon), r2 = bin.rota(pts[0].lat, pts[0].lon, pts[1].lat, pts[1].lon); assert.ok(Math.abs(r1.tempoS - r2.tempoS) < 0.5); assert.equal(r1.pontos.length, r2.pontos.length);
 assert.equal(bin.snap(pts[2].lat, pts[2].lon, 60).no, direto.snap(pts[2].lat, pts[2].lon, 60).no);
 console.log('PASSOU: pacote binário da malha (.rgraph) reproduz matriz, rota, snap e restrições do motor direto.');
+// matriz esparsa dividida por linhas (Workers auxiliares) == matriz inteira
+{
+  const E = require('../js/engine/radian-engine.js'), fs = require('fs'), os = require('os'), path = require('path');
+  const nos = [], ways = []; for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) nos.push({ type: 'node', id: 10 * r + c + 1, lat: -23.5 - r * 0.001, lon: -46.6 + c * 0.001 });
+  for (let r = 0; r < 6; r++) ways.push({ type: 'way', id: 100 + r, nodes: [0, 1, 2, 3, 4, 5].map(c => 10 * r + c + 1), tags: { highway: 'residential' } });
+  for (let c = 0; c < 6; c++) ways.push({ type: 'way', id: 200 + c, nodes: [0, 1, 2, 3, 4, 5].map(r => 10 * r + c + 1), tags: { highway: 'residential' } });
+  const m = E.criarMotor({ elements: [...nos, ...ways] }), pts = nos.filter((_, i) => i % 3 === 0).map(n => ({ lat: n.lat, lon: n.lon })), n = pts.length;
+  const cheia = m.matrizEsparsa(pts, 5), a = m.matrizEsparsa(pts, 5, undefined, pts.map((_, i) => i).filter(i => i % 2 === 0)), b = m.matrizEsparsa(pts, 5, undefined, pts.map((_, i) => i).filter(i => i % 2 === 1));
+  for (let i = 0; i < n; i++) { const f = i % 2 === 0 ? a : b; for (let j = 0; j < n; j++) { assert.equal(f.tempo[i * n + j], cheia.tempo[i * n + j]); assert.equal(f.conhecido[i * n + j], cheia.conhecido[i * n + j]); } }
+  console.log('PASSOU: matriz esparsa dividida por linhas = matriz inteira.');
+}

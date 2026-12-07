@@ -37,16 +37,16 @@
   async function usar(r) {
     const t0 = performance.now(); const bytes = await ESTADO.maps.abrir(r.id); const arq = r.arquivo || ''; const t1 = performance.now();
     if (/rgeo2$/.test(arq)) { ESTADO.geo = RadianIndiceCompacto.abrir(bytes, { lru: ESTADO.perfil.atual().dados.ruasEmCache }); ESTADO.regiaoGeo = r.id; escreve(`geocoder aberto: ${ESTADO.geo.total} endereços, ${(performance.now() - t0).toFixed(0)} ms (leitura ${(t1 - t0).toFixed(0)} ms)`); }
-    else if (/rgraph$/.test(arq)) { const st = await motorW.abrir(bytes); ESTADO.motor = true; ESTADO.regiaoMalha = r.id; ESTADO.bbox = r.bbox; escreve(`malha aberta (em segundo plano): ${JSON.stringify(st)}, ${(performance.now() - t0).toFixed(0)} ms`); }
+    else if (/rgraph$/.test(arq)) { const nAj = Math.max(0, Math.min(ESTADO.perfil.atual().dados.ajudantesMotor || 0, (ESTADO.info.nucleos || 2) - 1)); ESTADO.ajudantes.forEach(a => a.fechar()); ESTADO.ajudantes = []; const copias = Array.from({ length: nAj }, () => bytes.slice()); const st = await motorW.abrir(bytes); for (const cp of copias) { const a = criarPonte(); await a.abrir(cp); ESTADO.ajudantes.push(a); } ESTADO.motor = true; ESTADO.regiaoMalha = r.id; ESTADO.bbox = r.bbox; escreve(`malha aberta (em segundo plano): ${JSON.stringify(st)}, ${(performance.now() - t0).toFixed(0)} ms`); }
     if (ESTADO.motor) ESTADO.malhaPronta(); registrarGlobais(); mem();
   }
   // Ponte para o Radian Engine em Web Worker (a malha fica fora da thread da interface)
-  const motorW = (() => { let w = null, n = 0; const esp = new Map();
+  const criarPonte = () => { let w = null, n = 0; const esp = new Map();
     const iniciarW = () => { w = new Worker(BASE + 'engine-worker.js'); w.onmessage = ev => { const m = ev.data, e = esp.get(m.id); if (!e) return; if (m.progresso) { e.prog && e.prog(m.progresso); return; } esp.delete(m.id); m.ok ? e.ok(m) : e.er(new Error(m.erro)); }; w.onerror = ev => { esp.forEach(e => e.er(new Error('worker: ' + ev.message))); esp.clear(); w = null; }; };
     const pedir = (msg, transf, prog) => { if (!w) iniciarW(); return new Promise((ok, er) => { const id = ++n; esp.set(id, { ok, er, prog }); w.postMessage(Object.assign({ id }, msg), transf || []); }); };
-    return { abrir: async bytes => { const buf = bytes.buffer.byteLength === bytes.byteLength ? bytes.buffer : bytes.slice().buffer; return (await pedir({ tipo: 'abrir', bytes: buf }, [buf])).stats; }, pedir };
-  })();
-  ESTADO.motorW = motorW;
+    return { fechar: () => { if (w) { w.terminate(); w = null; } }, abrir: async bytes => { const buf = bytes.buffer.byteLength === bytes.byteLength ? bytes.buffer : bytes.slice().buffer; return (await pedir({ tipo: 'abrir', bytes: buf }, [buf])).stats; }, pedir };
+  };
+  const motorW = criarPonte(); ESTADO.ajudantes = []; ESTADO.motorW = motorW;
   // Mapa visual 100% offline: tiles vetoriais gerados no aparelho a partir da malha viária aberta (protocolo radian://z/x/y)
   let malhaPronta; const aguardaMalha = new Promise(r => (malhaPronta = r)); ESTADO.malhaPronta = malhaPronta;
   function ligarMapaOffline() {
@@ -64,7 +64,11 @@
     window.RadianMotorLocal = {
       pronto: () => !!E.motor && !!E.bbox,
       // assíncrono: matriz + otimização + traçado no Worker; devolve {cobre,ordem,legs,...}
-      calcular: (pts, temFim, prog) => motorW.pedir({ tipo: 'calcular', pts, temFim, limiteMs: E.perfil.atual().dados.limiteOtimizacaoMs }, null, prog)
+      calcular: async (pts, temFim, prog) => { const ws = [motorW, ...ESTADO.ajudantes], k = ws.length, n = pts.length; let mx = null, transf = [];
+        if (k > 1 && n >= 40) { prog && prog('matriz'); const partes = Array.from({ length: k }, () => []); for (let i = 0; i < n; i++) partes[i % k].push(i);
+          const rs = await Promise.all(ws.map((w, j) => w.pedir({ tipo: 'linhas', pts, linhas: partes[j] }))); const tempo = new Float64Array(n * n).fill(Infinity), metros = new Float64Array(n * n).fill(Infinity), conhecido = new Uint8Array(n * n);
+          rs.forEach((r, j) => { for (const i of partes[j]) { const o = i * n; tempo.set(r.tempo.subarray(o, o + n), o); metros.set(r.metros.subarray(o, o + n), o); conhecido.set(r.conhecido.subarray(o, o + n), o); } }); mx = { tempo, metros, conhecido, nos: rs[0].nos }; transf = [tempo.buffer, metros.buffer, conhecido.buffer]; }
+        return motorW.pedir({ tipo: 'calcular', pts, temFim, limiteMs: ESTADO.perfil.atual().dados.limiteOtimizacaoMs, mx }, transf, prog); }
     };
   }
   function mem() { const m = performance.memory; const el = document.getElementById('rt-mem'); if (!el) return; el.textContent = m ? `heap JS ${fmt(m.usedJSHeapSize)} / limite ${fmt(m.jsHeapSizeLimit)}` : 'memória JS indisponível'; }

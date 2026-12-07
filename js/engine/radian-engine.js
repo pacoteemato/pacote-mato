@@ -171,9 +171,10 @@
       return { n, tempo, metros, nos };
     }
     // Matriz ESPARSA: cada parada só mede as k vizinhas mais próximas (e para cedo). O resto fica "desconhecido".
-    function matrizEsparsa(pontos, k, maxS) {
+    function matrizEsparsa(pontos, k, maxS, linhas) { // linhas (opcional): só calcula essas origens (usado para dividir entre Workers)
       const n = pontos.length, tempo = new Float64Array(n * n).fill(Infinity), metros = new Float64Array(n * n).fill(Infinity), conhecido = new Uint8Array(n * n), nos = pontos.map(p => { const sn = snap(p.lat, p.lon); return sn ? sn.no : -1; });
-      for (let i = 0; i < n; i++) {
+      const L = linhas || Array.from({ length: n }, (_, i) => i);
+      for (const i of L) {
         if (nos[i] < 0) continue; tempo[i * n + i] = 0; metros[i * n + i] = 0; conhecido[i * n + i] = 1;
         const cand = []; for (let j = 0; j < n; j++) if (j !== i && nos[j] >= 0) cand.push([haversine(pontos[i].lat, pontos[i].lon, pontos[j].lat, pontos[j].lon), j]);
         cand.sort((a, b) => a[0] - b[0]); const alvos = new Map(), porNo = new Map();

@@ -28,11 +28,14 @@ self.onmessage = (ev) => {
       let sd = 5; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, bb = m.bbox, cLa = (bb[0] + bb[2]) / 2, cLo = (bb[1] + bb[3]) / 2, pts = [];
       for (let t = 0; t < 5000 * (m.n + 1) && pts.length < m.n + 1; t++) { const la = cLa + (rnd() - .5) * .07, lo = cLo + (rnd() - .5) * .08; if (motor.snap(la, lo, 40)) pts.push({ lat: la, lon: lo }); }
       ok({ pts });
+    } else if (m.tipo === 'linhas') { // ajudante: calcula só as origens pedidas da matriz esparsa e devolve a matriz parcial
+      const mx = motor.matrizEsparsa(m.pts, 12, undefined, m.linhas);
+      ok({ tempo: mx.tempo, metros: mx.metros, conhecido: mx.conhecido, nos: mx.nos }, [mx.tempo.buffer, mx.metros.buffer, mx.conhecido.buffer]);
     } else if (m.tipo === 'calcular') {
       if (!cobre(m.pts)) { ok({ cobre: false }); return; }
       const t0 = Date.now();
       self.postMessage({ id, progresso: 'matriz' });
-      const mx = motor.matrizEsparsa(m.pts, 12);
+      const mx = m.mx ? { n: m.pts.length, tempo: m.mx.tempo, metros: m.mx.metros, conhecido: m.mx.conhecido, nos: m.mx.nos } : motor.matrizEsparsa(m.pts, 12);
       const tMat = Date.now() - t0;
       self.postMessage({ id, progresso: 'otimizando' });
       const r = E.otimizarEsparso(motor, m.pts, mx, { temFim: !!m.temFim, limiteMs: m.limiteMs });
