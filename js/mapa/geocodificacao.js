@@ -301,13 +301,21 @@
       return;
     }
 
+    // Correção manual salva pelo entregador para este mesmo endereço (só no aparelho): vale antes de qualquer base ou rede.
+    const COR = global.RadianCorrecoes, corrigida = COR && COR.buscar(parada);
+    if (corrigida) {
+      aplicarResultado(parada, { status: 'ok', resultado: { lat: corrigida.lat, lon: corrigida.lon, confidence: 1, streetConfidence: 1, formatted: parada.enderecoOriginal || '' } }, 'local');
+      parada.precisaoGeocodificacao = 'marcacao_manual'; parada.fonteCoordenada = 'correcao_salva'; parada.nivelConfianca = 'alta';
+      emitir('pemato:geo:update', { paradaId: parada.id, local: true });
+      return parada.statusGeocodificacao;
+    }
     // Radian Geocoder local (pacote de endereços no aparelho): tenta primeiro, sem rede e sem créditos. Nunca inventa coordenada.
     const LOCAL = global.RadianGeocoderLocal;
     if (LOCAL && typeof LOCAL.pronto === 'function' && LOCAL.pronto()) {
       const r = LOCAL.geocodificar(parada.enderecoConsulta);
       if (r && r.ok && (r.precisao === 'exata' || r.precisao === 'interpolada')) {
         aplicarResultado(parada, { status: 'ok', resultado: { lat: r.lat, lon: r.lon, confidence: r.confianca, streetConfidence: r.confianca, formatted: [r.rua, r.bairro].filter(Boolean).join(' - ') } }, 'local');
-        parada.precisaoGeocodificacao = r.precisao === 'exata' ? 'logradouro_numero_validado' : 'interpolada_local';
+        parada.precisaoGeocodificacao = r.precisao === 'exata' ? 'logradouro_numero_validado' : 'interpolada_local'; parada.nivelConfianca = r.nivel || null;
         emitir('pemato:geo:update', { paradaId: parada.id, local: true });
         return parada.statusGeocodificacao;
       }

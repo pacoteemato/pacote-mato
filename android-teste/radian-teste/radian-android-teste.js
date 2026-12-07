@@ -2,7 +2,10 @@
  * Só existe na variante "Radian Teste". Botão flutuante "R" abre o painel. Tudo roda no aparelho; só o download de pacotes usa rede (opcional). */
 (function () {
   'use strict';
-  const BASE = 'radian-teste/mod/'; const MODS = ['locales.js', 'gps-nativo.js', 'mvt-vias.js', 'rtiles.js', 'radian-engine.js', 'radian-geocoder.js', 'indice-compacto.js', 'radian-maps.js', 'perfil-dispositivo.js'];
+  const BASE = 'radian-teste/mod/'; const MODS = ['locales.js', 'gps-nativo.js', 'mvt-vias.js', 'rtiles.js', 'radian-engine.js', 'radian-geocoder.js', 'indice-compacto.js', 'radian-maps.js', 'perfil-dispositivo.js', 'diagnostico.js'];
+  /* Diagnóstico (só números; relatório anonimizado): ver js/core/diagnostico.js */
+  let DIAG = null; const diag = () => DIAG || (DIAG = RadianDiagnostico.criar({ versao: '0.9-radian-teste', plataforma: window.Android && Android.aparelhoInfo ? String(Android.aparelhoInfo()).split(' / ')[1] : 'web', aparelho: window.Android && Android.aparelhoInfo ? String(Android.aparelhoInfo()).split(' / ')[0] : 'web', ramGB: navigator.deviceMemory, nucleos: navigator.hardwareConcurrency, perfil: ESTADO.perfil && ESTADO.perfil.atual().id }));
+  let geoMsAcum = 0;
   const ESTADO = { perfil: null, maps: null, geo: null, motor: null, regiaoGeo: null, regiaoMalha: null };
   const $ = (t, a, h) => { const e = document.createElement(t); if (a) Object.assign(e, a); if (h != null) e.innerHTML = h; return e; };
   const sha256 = async u => [...new Uint8Array(await crypto.subtle.digest('SHA-256', u))].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -39,7 +42,7 @@
     if (/rtiles$/.test(arq)) { ESTADO.tiles = RadianRTiles.abrir(bytes); ESTADO.regiaoMapa = r.id; localStorage.setItem('rt_tem_pacote_mapa', '1'); ESTADO.malhaPronta(); escreve(`mapa visual aberto: ${ESTADO.tiles.total} tiles, ${(performance.now() - t0).toFixed(0)} ms`); }
     else if (/rgeo2$/.test(arq)) { ESTADO.geo = RadianIndiceCompacto.abrir(bytes, { lru: ESTADO.perfil.atual().dados.ruasEmCache }); ESTADO.regiaoGeo = r.id; escreve(`geocoder aberto: ${ESTADO.geo.total} endereços, ${(performance.now() - t0).toFixed(0)} ms (leitura ${(t1 - t0).toFixed(0)} ms)`); }
     else if (/rgraph$/.test(arq)) { const nAj = Math.max(0, Math.min(ESTADO.perfil.atual().dados.ajudantesMotor || 0, (ESTADO.info.nucleos || 2) - 1)); ESTADO.ajudantes.forEach(a => a.fechar()); ESTADO.ajudantes = []; const copias = Array.from({ length: nAj }, () => bytes.slice()); const st = await motorW.abrir(bytes); for (const cp of copias) { const a = criarPonte(); await a.abrir(cp); ESTADO.ajudantes.push(a); } ESTADO.motor = true; ESTADO.regiaoMalha = r.id; ESTADO.bbox = r.bbox; escreve(`malha aberta (em segundo plano): ${JSON.stringify(st)}, ${(performance.now() - t0).toFixed(0)} ms`); }
-    if (ESTADO.motor) ESTADO.malhaPronta(); registrarGlobais(); mem();
+    if (ESTADO.motor) ESTADO.malhaPronta(); registrarGlobais(); mem(); amostraMem(); setInterval(amostraMem, 30000);
   }
   // Ponte para o Radian Engine em Web Worker (a malha fica fora da thread da interface)
   const criarPonte = () => { let w = null, n = 0; const esp = new Map();
@@ -63,35 +66,37 @@
     if (!window.Android || !Android.iniciarGpsNativo || ESTADO.gpsLigado) return; ESTADO.gpsLigado = true;
     const geo = navigator.geolocation, orig = geo.watchPosition.bind(geo), origClear = geo.clearWatch.bind(geo), pipe = RadianGps.criar(), ws = new Map(); let seq = 1000, nativo = false;
     const proj = (la, lo, r, b) => motorW.pedir({ tipo: 'projetar', lat: la, lon: lo, raio: r, rumo: b }).then(x => x.r);
-    window.RadianGpsNativo = async fix => { const f = await pipe.processar(fix, Date.now(), ESTADO.motor ? proj : null); if (!f) return; ESTADO.ultimoGps = f; const pos = pipe.aoFormatoGeolocation(f); ws.forEach(cb => { try { cb.ok(pos); } catch (e) { console.warn('gps cb', e); } }); };
+    window.RadianGpsNativo = async fix => { const f = await pipe.processar(fix, Date.now(), ESTADO.motor ? proj : null); if (!f) return; ESTADO.ultimoGps = f; diag().registrarGps(f.acc); const pos = pipe.aoFormatoGeolocation(f); ws.forEach(cb => { try { cb.ok(pos); } catch (e) { console.warn('gps cb', e); } }); };
     geo.watchPosition = (ok, er, op) => { const id = ++seq; ws.set(id, { ok, er }); if (!nativo) { pipe.reset(); nativo = !!Android.iniciarGpsNativo('Radian — navegando', 1000); } if (!nativo) { ws.delete(id); return orig(ok, er, op); } return id; };
     geo.clearWatch = id => { if (ws.delete(id)) { if (!ws.size && nativo) { Android.pararGpsNativo(); nativo = false; } } else origClear(id); };
   }
-  ESTADO.ligarGpsNativo = ligarGpsNativo;
+  ESTADO.ligarGpsNativo = ligarGpsNativo; ESTADO.diag = () => diag();
   // Scanner nativo (CameraX + ZXing): app.js procura window.RadianScannerNativo ao iniciar a leitura
   window.RadianScannerNativo = { disponivel: () => !!(window.Android && Android.scannerNativoDisponivel && Android.scannerNativoDisponivel()), abrir: cb => { window.RadianLeituraNativa = j => { try { cb(JSON.parse(j).texto); } catch (e) { console.warn(e); } }; Android.abrirScannerNativo(false); }, resultado: t => Android.scannerResultado(t), fechar: () => Android.fecharScannerNativo() };
   // Pontes para o app principal (servico-rota.js / geocodificacao.js procuram estes objetos globais).
   function registrarGlobais() {
     const E = ESTADO;
-    window.RadianGeocoderLocal = { somenteLocal: true, pronto: () => !!E.geo, geocodificar: q => RadianGeocoder.geocodificar(E.geo, q) };
+    window.RadianGeocoderLocal = { somenteLocal: true, pronto: () => !!E.geo, geocodificar: q => { const t = performance.now(), r = RadianGeocoder.geocodificar(E.geo, q), ms = performance.now() - t; geoMsAcum += ms; diag().registrarGeocodificacao({ ms, nivel: r.nivel, ok: r.ok }); return r; } };
     window.RadianMotorLocal = {
       pronto: () => !!E.motor && !!E.bbox,
       // assíncrono: matriz + otimização + traçado no Worker; devolve {cobre,ordem,legs,...}
-      tracar: pts => motorW.pedir({ tipo: 'tracar', pts }),
-      inserir: (pts, ordem, novo, fim) => motorW.pedir({ tipo: 'inserir', pts, ordem, novo, fim }).then(x => x.r),
+      tracar: pts => { diag().evento('recalculos'); return motorW.pedir({ tipo: 'tracar', pts }); },
+      inserir: (pts, ordem, novo, fim, lim) => motorW.pedir({ tipo: 'inserir', pts, ordem, novo, fim, minPos: lim && lim.minPos, maxPos: lim && lim.maxPos }).then(x => x.r),
       calcular: async (pts, temFim, prog, restr) => { const ws = [motorW, ...ESTADO.ajudantes], k = ws.length, n = pts.length; let mx = null, transf = [];
         if (k > 1 && n >= 40) { prog && prog('matriz'); const partes = Array.from({ length: k }, () => []); for (let i = 0; i < n; i++) partes[i % k].push(i);
           const rs = await Promise.all(ws.map((w, j) => w.pedir({ tipo: 'linhas', pts, linhas: partes[j] }))); const tempo = new Float64Array(n * n).fill(Infinity), metros = new Float64Array(n * n).fill(Infinity), conhecido = new Uint8Array(n * n);
           rs.forEach((r, j) => { for (const i of partes[j]) { const o = i * n; tempo.set(r.tempo.subarray(o, o + n), o); metros.set(r.metros.subarray(o, o + n), o); conhecido.set(r.conhecido.subarray(o, o + n), o); } }); mx = { tempo, metros, conhecido, nos: rs[0].nos }; transf = [tempo.buffer, metros.buffer, conhecido.buffer]; }
-        return motorW.pedir({ tipo: 'calcular', pts, temFim, limiteMs: ESTADO.perfil.atual().dados.limiteOtimizacaoMs, ilsMs: ESTADO.perfil.atual().dados.ilsMs, mx, fixas: restr && restr.fixas, prioritarias: restr && restr.prioritarias }, transf, prog); }
+        const tIni = performance.now(); return motorW.pedir({ tipo: 'calcular', pts, temFim, limiteMs: ESTADO.perfil.atual().dados.limiteOtimizacaoMs, ilsMs: ESTADO.perfil.atual().dados.ilsMs, mx, fixas: restr && restr.fixas, prioritarias: restr && restr.prioritarias }, transf, prog).then(r => { try { if (r && r.cobre) { diag().registrarOtimizacao({ pontos: pts.length - 1, geocodificacaoMs: geoMsAcum, matrizMs: r.ms.matriz, otimMs: r.ms.otimizacao, totalMs: performance.now() - tIni, metros: r.legs.reduce((x, l) => x + l.metros, 0), tempoS: r.legs.reduce((x, l) => x + l.tempoS, 0), perfil: ESTADO.perfil.atual().id, exato: r.exato, restricoes: r.restricoes }); geoMsAcum = 0; } } catch (e) { console.warn('diag', e); } return r; }); }
     };
   }
+  function amostraMem() { const m = performance.memory; let nat = null; try { nat = window.Android && Android.memoriaNativaMB ? Android.memoriaNativaMB() : null; } catch (_) {} diag().registrarMemoria({ jsMB: m ? m.usedJSHeapSize / 1048576 : null, nativoMB: nat != null && nat >= 0 ? nat : null }); }
   function mem() { const m = performance.memory; const el = document.getElementById('rt-mem'); if (!el) return; el.textContent = m ? `heap JS ${fmt(m.usedJSHeapSize)} / limite ${fmt(m.jsHeapSizeLimit)}` : 'memória JS indisponível'; }
   function buscar() { if (!ESTADO.geo) return escreve('abra primeiro um pacote de endereços'); const q = document.getElementById('rt-end').value; const t = performance.now(); const r = RadianGeocoder.geocodificar(ESTADO.geo, q); const ms = (performance.now() - t).toFixed(2);
     escreve(`"${q}" → ${r.ok ? r.precisao + ' conf ' + r.confianca + ' (' + r.lat.toFixed(5) + ', ' + r.lon.toFixed(5) + ')' + (r.exigeConfirmacao ? ' [confirmar]' : '') : 'RECUSADO: ' + r.motivo + (r.opcoes ? ' ' + JSON.stringify(r.opcoes.slice(0, 3)) : '') + (r.candidato ? ' (só a rua)' : '')} em ${ms} ms`); mem(); }
   async function bench(n) { if (!ESTADO.motor || !ESTADO.bbox) return escreve('abra primeiro um pacote de malha');
     escreve(`otimizando ${n} paradas (em segundo plano)…`); const am = await motorW.pedir({ tipo: 'amostrar', bbox: ESTADO.bbox, n }); const t = performance.now(); let frames = 0, maior = 0, ult = performance.now(); const tick = () => { const a = performance.now(); maior = Math.max(maior, a - ult); ult = a; frames++; id = requestAnimationFrame(tick); }; let id = requestAnimationFrame(tick);
     const o = await motorW.pedir({ tipo: 'calcular', pts: am.pts, temFim: false, limiteMs: ESTADO.perfil.atual().limiteOtimizacaoMs || ESTADO.perfil.atual().dados.limiteOtimizacaoMs }); cancelAnimationFrame(id);
+    try { diag().registrarOtimizacao({ pontos: n, geocodificacaoMs: 0, matrizMs: o.ms.matriz, otimMs: o.ms.otimizacao, totalMs: o.ms.total, metros: o.legs.reduce((x, l) => x + l.metros, 0), tempoS: o.legs.reduce((x, l) => x + l.tempoS, 0), perfil: ESTADO.perfil.atual().id, exato: o.exato }); } catch (_) {}
     escreve(`${n} paradas: matriz ${o.ms.matriz} ms + otimização ${o.ms.otimizacao} ms + traçado = ${(o.ms.total / 1000).toFixed(1)} s (total com mensagens ${((performance.now() - t) / 1000).toFixed(1)} s) | rota ${(o.custo / 60).toFixed(0)} min | exato=${o.exato} | interface: ${frames} quadros, pior pausa ${maior.toFixed(0)} ms | perfil ${ESTADO.perfil.atual().id}`); mem(); }
   function abrirPainel() {
     if (painel) { painel.style.display = 'block'; return; }
@@ -103,12 +108,15 @@
 <label>Perfil <select id="rt-perfil"><option value="auto">Automático</option><option value="leve">Leve</option><option value="equilibrado">Equilibrado</option><option value="alto">Alta performance</option></select></label>
 <p><label><input type="checkbox" id="rt-mapaoff"> Usar mapa offline (desenhado no aparelho, sem internet; recarrega o app)</label></p><p><button id="rt-local">Entrar sem conta (modo teste isolado)</button><br><small>Este APK bloqueia Firebase, Worker, Geoapify e Mercado Pago: nenhum dado real é lido/gravado e nenhum crédito é gasto.</small></p><h4>1. Mapas regionais</h4><input id="rt-cat" placeholder="URL do catálogo (ex.: http://192.168.0.10:8765/catalogo.json)"><button id="rt-lista">Ver regiões</button><div id="rt-regioes"></div>
 <h4>2. Endereço (offline)</h4><input id="rt-end" placeholder="Rua Teodoro Sampaio 1000 - Pinheiros"><button id="rt-busca">Pesquisar</button>
-<h4>3. Otimizar entregas (offline)</h4><div id="rt-bench"></div><h4>Registro</h4><div id="rt-log"></div>`;
+<h4>3. Otimizar entregas (offline)</h4><div id="rt-bench"></div><h4>4. Diagnóstico</h4><pre id="rt-diag" style="white-space:pre-wrap;font-size:12px;background:#f4f4f4;padding:8px;border-radius:8px"></pre><button id="rt-diag-atualiza">Atualizar</button><button id="rt-diag-copia">Copiar relatório</button><button id="rt-diag-envia">Compartilhar relatório</button><br><small>O relatório contém só números (tempos, memória, precisão do GPS, perfil): sem endereços, coordenadas, códigos de pacote, nomes ou credenciais.</small><h4>Registro</h4><div id="rt-log"></div>`;
     document.body.appendChild(painel); log = document.getElementById('rt-log'); document.getElementById('rt-x').onclick = () => (painel.style.display = 'none');
     const sel = document.getElementById('rt-perfil'); sel.value = p.manual() || 'auto'; sel.onchange = () => { p.escolher(sel.value); escreve('perfil: ' + p.atual().id); };
     document.getElementById('rt-cat').value = localStorage.getItem('rt_catalogo') || 'http://10.0.2.2:8765/catalogo.json'; document.getElementById('rt-lista').onclick = listar; document.getElementById('rt-local').onclick = () => { entrarLocal(); painel.style.display = 'none'; }; document.getElementById('rt-busca').onclick = buscar; const mo = document.getElementById('rt-mapaoff'); mo.checked = localStorage.getItem('rt_mapa_offline') === '1'; mo.onchange = () => { localStorage.setItem('rt_mapa_offline', mo.checked ? '1' : '0'); location.reload(); };
     for (const n of [20, 50, 100, 200, 300, 500]) { const b = $('button', { textContent: n + ' paradas' }); b.onclick = () => bench(n); document.getElementById('rt-bench').appendChild(b); }
-    addEventListener('online', () => (document.getElementById('rt-on').textContent = 'true')); addEventListener('offline', () => (document.getElementById('rt-on').textContent = 'false')); mem(); listar();
+    const mostraDiag = () => { amostraMem(); document.getElementById('rt-diag').textContent = diag().texto(); }; document.getElementById('rt-diag-atualiza').onclick = mostraDiag; mostraDiag();
+    document.getElementById('rt-diag-copia').onclick = async () => { const t = JSON.stringify(diag().relatorio(), null, 1); try { await navigator.clipboard.writeText(t); escreve('relatório copiado'); } catch (e) { escreve('não foi possível copiar; use Compartilhar'); } };
+    document.getElementById('rt-diag-envia').onclick = () => { const t = JSON.stringify(diag().relatorio(), null, 1); if (window.Android && Android.compartilharTexto) Android.compartilharTexto('Relatório técnico Radian', t); else escreve('compartilhar indisponível fora do APK'); };
+    addEventListener('online', () => (document.getElementById('rt-on').textContent = 'true')); addEventListener('offline', () => { document.getElementById('rt-on').textContent = 'false'; diag().evento('semInternet'); }); mem(); listar();
   }
   function botaoEntrarSemConta() { // a tela de login cobre o botão R (z-index 1.000.000): o atalho precisa estar NA tela de login
     const b = document.getElementById('telaBloqueio'); if (!b || document.getElementById('rt-entrar-local')) return;

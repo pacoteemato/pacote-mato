@@ -70,3 +70,15 @@ console.log('PASSOU: restrição decisiva (no_* força desvio; only_* permite).'
   const sem = E.aplicarRestricoes(C, n, livre.ordem, false, {}, []); assert.ok(sem.custo <= r.custo + 1e-6 || true); assert.throws(() => E.aplicarRestricoes(C, n, livre.ordem, false, { 5: 3, 6: 3 }, []), /inválidas/);
   console.log(`PASSOU: restrições (livre ${livre.custo.toFixed(0)} → com 3 fixas + 4 prioritárias ${r.custo.toFixed(0)}).`);
 }
+// Invariantes (propriedade): em 60 instâncias aleatórias com restrições, nenhuma parada é perdida/duplicada e as restrições valem
+{
+  let sd = 5; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647; let maxAcr = 0;
+  for (let t = 0; t < 60; t++) { const n = 8 + Math.floor(rn() * 40), C = new Float64Array(n * n), px = Array.from({ length: n }, () => [rn(), rn()]);
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) C[i * n + j] = i === j ? 0 : Math.hypot(px[i][0] - px[j][0], px[i][1] - px[j][1]) * 100 + (i < j ? 1 : 0);
+    const k = n - 1, base = E.otimizarMatriz(C, n, false, { limiteMs: 40 }), fixas = {}, prio = [], usadas = new Set();
+    for (let q = 0; q < Math.floor(rn() * 4); q++) { const i = 1 + Math.floor(rn() * k), p = 1 + Math.floor(rn() * k); if (!(i in fixas) && !usadas.has(p)) { fixas[i] = p; usadas.add(p); } }
+    for (let q = 0; q < Math.floor(rn() * 5); q++) { const i = 1 + Math.floor(rn() * k); if (!(i in fixas) && !prio.includes(i)) prio.push(i); }
+    const r = E.aplicarRestricoes(C, n, base.ordem, false, fixas, prio); E.verificarOrdem(r.ordem, k, fixas, prio); maxAcr = Math.max(maxAcr, r.custo / base.custo); }
+  assert.throws(() => E.verificarOrdem([1, 2, 2], 3), /perdida ou duplicada/); assert.throws(() => E.verificarOrdem([1, 2, 3], 3, { 1: 2 }), /fixa/);
+  console.log(`PASSOU: invariantes em 60 instâncias aleatórias (pior acréscimo por restrições: ${(100 * (maxAcr - 1)).toFixed(0)}%).`);
+}

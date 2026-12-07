@@ -235,7 +235,7 @@
     const custo = () => { let s = 0; for (let i = 1; i < r.length; i++) s += c(r[i - 1], r[i]); return s; };
     if (o.somenteVizinho) return { ordem: r.filter(i => i >= 1 && i <= k), custo: custo(), ms: Date.now() - t0 };
     const L = temFim ? r.length - 1 : r.length; let passes = 0;
-    const orMax = o.orMax || 10, buscaLocal = (tLim, lo = 1, hi = L - 1) => { const janela = lo > 1 || hi < L - 1; let melhorou = true; /* janela [lo,hi]: no ILS só reotimiza ao redor da perturbação (O(janela·n) em vez de O(n²)) */ while (melhorou && Date.now() - t0 < tLim) {
+    const orMax0 = o.orMax || 10; let orMax = orMax0; const buscaLocal = (tLim, lo = 1, hi = L - 1) => { const janela = lo > 1 || hi < L - 1; let melhorou = true; /* janela [lo,hi]: no ILS só reotimiza ao redor da perturbação (O(janela·n) em vez de O(n²)) */ while (melhorou && Date.now() - t0 < tLim) {
       melhorou = false; passes++;
       // Or-opt (sem inverter): segmentos de 1..3
       for (let len = 1; len <= orMax; len++) for (let i = lo; i <= hi && i + len - 1 < L; i++) {
@@ -258,11 +258,15 @@
     buscaLocal(lim);
     // Busca local iterada (ILS): perturba com double-bridge numa janela curta (preserva sentido, serve p/ custos assimétricos) e só aceita se melhorar.
     let iter = 0, ganhos = 0;
-    if (o.ilsMs > 0 && k >= 8) { const fimILS = Date.now() + o.ilsMs; let melhor = r.slice(), melhorC = custo(); let sd = 12345;
-      const rn = m => (sd = (sd * 1103515245 + 12345) & 0x7fffffff) % m;
-      while (Date.now() < fimILS) { iter++; const W = Math.min(k, 40), a = 1 + rn(Math.max(1, L - 1 - W)), i1 = a + 1 + rn(Math.max(1, W / 3 | 0)), i2 = i1 + 1 + rn(Math.max(1, W / 3 | 0)), i3 = Math.min(L, i2 + 1 + rn(Math.max(1, W / 3 | 0)));
-        if (!(a < i1 && i1 < i2 && i2 < i3 && i3 <= L)) continue; const novo = r.slice(0, i1).concat(r.slice(i2, i3), r.slice(i1, i2), r.slice(i3)); r.length = 0; for (const x of novo) r.push(x);
-        if (o.semJanela) buscaLocal(Infinity); else buscaLocal(Infinity, Math.max(1, a - 3), Math.min(L - 1, i3 + 3)); const cc = custo(); if (cc + 1e-9 < melhorC) { melhorC = cc; melhor = r.slice(); ganhos++; } else { r.length = 0; for (const x of melhor) r.push(x); } } }
+    /* ILS multiestratégia dentro do MESMO orçamento: (1) janela local + Or-opt 10, (2) busca global + Or-opt 3, (3) janela local com outra semente.
+     * Cada fase parte da melhor solução até agora e só a substitui se o custo cair → o resultado nunca é pior que a fase anterior (sem regressão). */
+    if (o.ilsMs > 0 && k >= 8) { let melhor = r.slice(), melhorC = custo(); const fases = o.semJanela ? [{ w: 1, janela: false, or: orMax0, seed: 12345 }] : [{ w: 0.5, janela: true, or: orMax0, seed: 12345 }, { w: 0.2, janela: false, or: 3, seed: 777 }, { w: 0.3, janela: true, or: orMax0, seed: 99991 }];
+      for (const fase of fases) { const fimFase = Date.now() + o.ilsMs * fase.w; let sd = fase.seed; orMax = fase.or; r.length = 0; for (const x of melhor) r.push(x);
+        const rn = m => (sd = (sd * 1103515245 + 12345) & 0x7fffffff) % m;
+        while (Date.now() < fimFase) { iter++; const W = Math.min(k, 40), a = 1 + rn(Math.max(1, L - 1 - W)), i1 = a + 1 + rn(Math.max(1, W / 3 | 0)), i2 = i1 + 1 + rn(Math.max(1, W / 3 | 0)), i3 = Math.min(L, i2 + 1 + rn(Math.max(1, W / 3 | 0)));
+          if (!(a < i1 && i1 < i2 && i2 < i3 && i3 <= L)) continue; const novo = r.slice(0, i1).concat(r.slice(i2, i3), r.slice(i1, i2), r.slice(i3)); r.length = 0; for (const x of novo) r.push(x);
+          if (fase.janela) buscaLocal(Infinity, Math.max(1, a - 3), Math.min(L - 1, i3 + 3)); else buscaLocal(Infinity); const cc = custo(); if (cc + 1e-9 < melhorC) { melhorC = cc; melhor = r.slice(); ganhos++; } else { r.length = 0; for (const x of melhor) r.push(x); } } }
+      r.length = 0; for (const x of melhor) r.push(x); }
     return { ordem: r.filter(i => i >= 1 && i <= k), custo: custo(), ms: Date.now() - t0, passes, iter, ganhos };
   }
   /* Otimização com matriz esparsa: custos desconhecidos são ESTIMADOS (haversine calibrado pelos pares conhecidos), a solução é
@@ -286,10 +290,11 @@
    * pts: [{lat,lon}] com pts[0] = posição atual; ordem: índices (de pts) na ordem atual das paradas restantes; novo: {lat,lon}; fim: ponto final fixo (opcional).
    * Escolhe as K posições mais baratas por estimativa (haversine) e decide pelas rotas EXATAS na malha. Devolve {posicao, ordemNova, custoExtraS, avaliadas}. */
   function inserirParada(motor, pts, ordem, novo, opc) {
-    const o = Object.assign({ k: 6 }, opc || {}), seq = [0, ...ordem].map(i => pts[i]); if (o.fim) seq.push(o.fim);
+    const o = Object.assign({ k: 10, minPos: 0, maxPos: Infinity }, opc || {}), seq = [0, ...ordem].map(i => pts[i]); if (o.fim) seq.push(o.fim);
+    if (!Number.isFinite(o.minPos)) o.minPos = 0; if (!Number.isFinite(o.maxPos)) o.maxPos = Infinity; if (!Number.isFinite(o.k)) o.k = 10;
     const est = []; for (let i = 0; i + 1 < seq.length; i++) { const a = seq[i], b = seq[i + 1]; est.push({ i, d: haversine(a.lat, a.lon, novo.lat, novo.lon) + haversine(novo.lat, novo.lon, b.lat, b.lon) - haversine(a.lat, a.lon, b.lat, b.lon) }); }
     est.push({ i: seq.length - 1, d: haversine(seq[seq.length - 1].lat, seq[seq.length - 1].lon, novo.lat, novo.lon) }); // no fim (só se não há ponto final fixo)
-    const cand = est.filter(e => !(o.fim && e.i === seq.length - 1)).sort((a, b) => a.d - b.d).slice(0, o.k); let melhor = null, avaliadas = 0;
+    const cand = est.filter(e => !(o.fim && e.i === seq.length - 1)).filter(e => e.i >= o.minPos && e.i <= o.maxPos).sort((a, b) => a.d - b.d).slice(0, o.k); /* minPos/maxPos: respeita posições fixas e prioridades já definidas */ let melhor = null, avaliadas = 0;
     const t = (a, b) => { const r = motor.rota(a.lat, a.lon, b.lat, b.lon); return r ? r.tempoS : Infinity; };
     for (const c of cand) { const a = seq[c.i], b = seq[c.i + 1]; const ida = t(a, novo), volta = b ? t(novo, b) : 0, direto = b ? t(a, b) : 0; avaliadas++; const extra = ida + volta - direto; if (!melhor || extra < melhor.extra) melhor = { i: c.i, extra }; }
     if (!melhor || !Number.isFinite(melhor.extra)) return null; // sem caminho viável: o chamador decide (nunca insere às cegas)
@@ -322,14 +327,24 @@
     return { ordem: slot.slice(), custo: custoTotal() };
   }
   /* Engine completo com restrições: otimiza tudo e depois aplica fixas/prioritárias (ver aplicarRestricoes). */
+  /* Garantias: a ordem é uma permutação exata das paradas (nenhuma perdida/duplicada), fixas nas posições pedidas e prioritárias antes das demais livres. Lança erro se violar. */
+  function verificarOrdem(ordem, k, fixas, prioritarias) {
+    if (!Array.isArray(ordem) && !(ordem && ordem.length >= 0)) throw new Error('ordem inválida');
+    if (ordem.length !== k || new Set(ordem).size !== k || ordem.some(i => !(i >= 1 && i <= k))) throw new Error('ordem inválida: parada perdida ou duplicada');
+    const fx = fixas || {}; for (const [i, p] of Object.entries(fx)) if (ordem[p - 1] !== +i) throw new Error('posição fixa violada');
+    const prio = new Set(prioritarias || []); if (prio.size) { const livres = ordem.filter(i => !(i in fx)); let viu = false; for (const i of livres) { if (!prio.has(i)) viu = true; else if (viu) throw new Error('prioridade violada'); } }
+    return true;
+  }
   function otimizarComRestricoes(motor, pontos, mx, opc) {
-    const o = opc || {}, r = otimizarEsparso(motor, pontos, mx, o); if (!(o.fixas && Object.keys(o.fixas).length) && !(o.prioritarias && o.prioritarias.length)) return r;
+    const o = opc || {}, r = otimizarEsparso(motor, pontos, mx, o), kk = mx.n - 1 - (o.temFim ? 1 : 0); verificarOrdem(r.ordem, kk);
+    if (!(o.fixas && Object.keys(o.fixas).length) && !(o.prioritarias && o.prioritarias.length)) return r;
     const a = aplicarRestricoes(r.C, mx.n, r.ordem, !!o.temFim, o.fixas, o.prioritarias), seq = [0, ...a.ordem, ...(o.temFim ? [mx.n - 1] : [])]; let exato = true;
     for (let q = 1; q < seq.length; q++) if (!mx.conhecido[seq[q - 1] * mx.n + seq[q]]) { exato = false; motor.completarPares(mx, [[seq[q - 1], seq[q]]], o.maxS); }
     if (!exato) { exato = true; for (let q = 1; q < seq.length; q++) if (!mx.conhecido[seq[q - 1] * mx.n + seq[q]]) exato = false; }
-    return Object.assign({}, r, { ordem: a.ordem, custo: a.custo, exato, restrito: true });
+    verificarOrdem(a.ordem, kk, o.fixas, o.prioritarias); const acrescimoPct = r.custo > 0 ? +(100 * (a.custo / r.custo - 1)).toFixed(1) : 0; // quanto as restrições custaram em relação à melhor rota sem elas (estimativa na mesma matriz)
+    return Object.assign({}, r, { ordem: a.ordem, custo: a.custo, exato, restrito: true, custoSemRestricoes: r.custo, acrescimoPct });
   }
   function custoSequencia(C, n, ordemComInicio) { let s = 0; for (let i = 1; i < ordemComInicio.length; i++) s += C[ordemComInicio[i - 1] * n + ordemComInicio[i]]; return s; }
 
-  return Object.freeze({ criarMotor, construirGrafo, criarMotorDeGrafo, serializarGrafo, abrirGrafo, otimizarMatriz, otimizarEsparso, otimizarComRestricoes, aplicarRestricoes, inserirParada, custoSequencia, haversine });
+  return Object.freeze({ criarMotor, construirGrafo, criarMotorDeGrafo, serializarGrafo, abrirGrafo, otimizarMatriz, otimizarEsparso, otimizarComRestricoes, aplicarRestricoes, verificarOrdem, inserirParada, custoSequencia, haversine });
 });

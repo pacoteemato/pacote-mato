@@ -80,7 +80,9 @@
   function pontosDoCep(idx, cep) { if (!idx.__porCep) { const m = new Map(); for (const r of idx.ruas.values()) for (const p of r.pontos) if (p.cep) { if (!m.has(p.cep)) m.set(p.cep, []); m.get(p.cep).push(Object.assign({ rua: r.nome }, p)); } idx.__porCep = m; } return idx.__porCep.get(cep); }
   function centro(pts) { return pts.reduce((a, p) => ({ lat: a.lat + p.lat / pts.length, lon: a.lon + p.lon / pts.length }), { lat: 0, lon: 0 }); }
   /** Resolve uma linha de endereço. Nunca devolve coordenada sem declarar a precisão. */
-  function geocodificar(idx, linha, opc) {
+  /* Nível de confiança (só informa; NUNCA confirma sozinho): alta = número exato e nome bem casado; media = interpolada/nome aproximado (confirmar); baixa = só rua/CEP (confirmar); ambigua; nenhuma. */
+  function geocodificar(idx, linha, opc) { const r = geocodificarBase(idx, linha, opc); r.nivel = r.ok ? (r.precisao === 'exata' && r.confianca >= 0.9 ? 'alta' : 'media') : (r.candidato ? 'baixa' : (/ambiguo/.test(r.motivo || '') ? 'ambigua' : 'nenhuma')); return r; }
+  function geocodificarBase(idx, linha, opc) {
     const o = opc || {}, loc = o.localidade || idx.localidade || 'pt-BR', e = interpretarEndereco(linha, loc), n = normalizarLogradouro(e.logradouro, loc);
     if (!n.nucleo) return { ok: false, motivo: 'sem_logradouro' };
     let cand = candidatasRua(idx, n); const restoTxt = semAcento(e.resto || '');

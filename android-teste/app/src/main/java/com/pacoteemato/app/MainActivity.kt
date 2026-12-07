@@ -1000,6 +1000,26 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         @JavascriptInterface
         fun scannerResultado(tipo: String?) { runOnUiThread { ScannerActivity.instancia?.resultado(tipo ?: "ok") } }
 
+        /** Diagnostico (APK experimental): memoria total do processo (PSS, MB) e modelo do aparelho. Nenhum dado pessoal. */
+        @JavascriptInterface
+        fun memoriaNativaMB(): Double {
+            return try { val mi = android.os.Debug.MemoryInfo(); android.os.Debug.getMemoryInfo(mi); mi.totalPss / 1024.0 } catch (e: Exception) { -1.0 }
+        }
+
+        @JavascriptInterface
+        fun aparelhoInfo(): String = "${Build.MANUFACTURER} ${Build.MODEL} / Android ${Build.VERSION.RELEASE}"
+
+        /** Abre a folha de compartilhamento do Android com o texto do relatorio (o usuario escolhe para onde enviar). */
+        @JavascriptInterface
+        fun compartilharTexto(titulo: String, texto: String) {
+            runOnUiThread {
+                try {
+                    val i = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_SUBJECT, titulo); putExtra(Intent.EXTRA_TEXT, texto) }
+                    startActivity(Intent.createChooser(i, titulo))
+                } catch (e: Exception) { }
+            }
+        }
+
         @JavascriptInterface
         fun scannerNativoDisponivel(): Boolean = true
 

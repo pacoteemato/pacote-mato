@@ -516,6 +516,7 @@
     // Radian Engine (motor próprio, 100% no aparelho): sequência E percurso pelas ruas com restrições de moto, sem rede nem créditos.
     // Só age quando o shell/aplicativo registra global.RadianMotorLocal com um pacote de malha aberto que cobre todos os pontos.
     const MOTOR = global.RadianMotorLocal;
+    const restrUsuario = restricoesDosGrupos(gruposFisicosPendentes(rota)), temRestr = restrUsuario.prioritarias.length > 0 || Object.keys(restrUsuario.fixas).length > 0;
     if (MOTOR && typeof MOTOR.pronto === 'function' && MOTOR.pronto()) {
       try {
         const grupos = gruposFisicosPendentes(rota), ini = coord(rota.pontoInicial), fimC = rota.pontoFinal ? coord(rota.pontoFinal) : (rota.retornarAoInicio ? ini : null);
@@ -532,12 +533,12 @@
             rw.legs.forEach((leg, k) => { (k === 0 ? leg.pontos : leg.pontos.slice(1)).forEach(p => coords.push(p)); d += leg.metros; t += leg.tempoS; legs.push({ distance: leg.metros, time: leg.tempoS, ruas: leg.ruas, steps: leg.passos || [] }); waypoints.push({ location: [seq[k + 1].lon, seq[k + 1].lat] }); });
             const route = { ok: true, provider: 'radian-engine-local', segmentado: false, segmentos: 1, feature: { type: 'Feature', geometry: { type: 'LineString', coordinates: coords }, properties: { distance: d, time: t, legs, waypoints } } };
             const fis = grupos.length;
-            return { ordem: ordemFinal, orderIds: ordemFinal, tipo: objetivo, origem: 'Radian Engine (no aparelho)', route, distance: d, drivingTime: t, provider: 'radian-engine-local', physicalStopCount: fis, deliveryCount: ordemFinal.length,
+            return { ordem: ordemFinal, orderIds: ordemFinal, tipo: objetivo, origem: 'Radian Engine (no aparelho)', route, distance: d, drivingTime: t, provider: 'radian-engine-local', physicalStopCount: fis, restricoes: rw.restricoes || null, deliveryCount: ordemFinal.length,
               totalTime: t + fis * Math.max(0, Number(rota.tempoParadaSegundos || 0)),
               comparacao: { objetivo, modo: 'radian-engine', avaliadas: [{ origem: 'Radian Engine (no aparelho)', tipo: objetivo, distancia: d, tempo: t }], falhas: [] } };
           }
         } else
-        if (MOTOR.cobre(pts)) {
+        if (!temRestr && MOTOR.cobre(pts)) {
           progresso('Calculando a sequência', 'Ordenando as paradas no seu aparelho (Radian Engine)…');
           const r = MOTOR.otimizar(pts, !!fimC);
           const ordemGrupos = r.ordem.map(i => grupos[i - 1]);
@@ -557,6 +558,8 @@
         }
       } catch (erroMotor) { console.warn('Radian Engine local indisponível para esta rota; usando o fluxo anterior.', erroMotor && erroMotor.message); }
     }
+    // O motor online NUNCA ignora em silêncio o que o entregador definiu: sem o Radian Engine local, para e explica.
+    if (temRestr) throw new Error('Há paradas prioritárias ou com posição fixa. Elas só são cumpridas pelo Radian Engine no aparelho (com mapa baixado que cubra a rota). Baixe o mapa da região ou remova a prioridade/posição fixa para otimizar online.');
 
     // Otimização local (desligada por padrão): a SEQUÊNCIA é calculada no aparelho, sem custo de API,
     // e a rede viária é consultada uma única vez, apenas para traçar e medir o percurso final.

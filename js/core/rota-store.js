@@ -151,7 +151,7 @@
       : [];
     r.paradas.forEach(p => { if (!r.ordem.includes(p.id)) r.ordem.push(p.id); });
     r.paradaSelecionadaId = r.paradas.some(p => String(p.id) === String(r.paradaSelecionadaId || '')) ? String(r.paradaSelecionadaId) : null;
-    r.proximaParadaId = r.paradas.some(p => String(p.id) === String(r.proximaParadaId || '')) ? String(r.proximaParadaId) : null;
+    r.proximaParadaId = r.paradas.some(p => String(p.id) === String(r.proximaParadaId || '') && !['entregue','concluida','nao_entregue'].includes(String(p.statusEntrega || ''))) ? String(r.proximaParadaId) : ((r.ordem || []).map(id => r.paradas.find(p => String(p.id) === String(id))).find(p => p && !['entregue','concluida','nao_entregue'].includes(String(p.statusEntrega || '')))?.id ?? null);
     r.rotaOtimizada = r.rotaOtimizada === true;
     r.geometria = r.geometria || null;
     if (r.visualStatusBase && typeof r.visualStatusBase === 'object') {
@@ -378,7 +378,7 @@
     else if (!r.paradaSelecionadaId || !rota.paradas.some(p => String(p.id) === String(r.paradaSelecionadaId))) {
       r.paradaSelecionadaId = rota.ordem[0] || rota.paradas[0]?.id || null;
     }
-    const proximaPersistida = rota.proximaParadaId && rota.paradas.some(p => String(p.id) === String(rota.proximaParadaId)) ? String(rota.proximaParadaId) : null;
+    const proximaPersistida = rota.proximaParadaId && rota.paradas.some(p => String(p.id) === String(rota.proximaParadaId) && !['entregue','concluida','nao_entregue'].includes(String(p.statusEntrega || ''))) ? String(rota.proximaParadaId) : null; // ponteiro para parada já concluída nunca é restaurado
     r.proximaParadaId = proximaPersistida || rota.ordem.find(id => {
       const p = rota.paradas.find(item => String(item.id) === String(id));
       return p && !['entregue','concluida','nao_entregue'].includes(String(p.statusEntrega || ''));
@@ -433,12 +433,10 @@
     if (rotaAtivaMemoria && String(rotaAtivaMemoria.usuario || 'local') === usuario && !['concluida','arquivada'].includes(rotaAtivaMemoria.status)) return clone(rotaAtivaMemoria);
     rotaAtivaMemoria = null;
 
+    // O ponteiro no IndexedDB é confirmado antes de salvarRota terminar; o localStorage do WebView pode não ter sido gravado se o processo foi encerrado de repente. Por isso o banco manda.
     let id = '';
-    try { id = localStorage.getItem(chaveAtivaLocal()) || ''; } catch (_) {}
-    if (!id) {
-      const meta = await dbGet(STORE_META, chaveAtivaMeta());
-      id = meta?.value || '';
-    }
+    { const meta = await dbGet(STORE_META, chaveAtivaMeta()); id = meta?.value || ''; }
+    if (!id) { try { id = localStorage.getItem(chaveAtivaLocal()) || ''; } catch (_) {} }
 
     // Migração conservadora da primeira versão da ETAPA 4: só reutiliza a chave antiga
     // quando a rota pertence ao usuário atual.

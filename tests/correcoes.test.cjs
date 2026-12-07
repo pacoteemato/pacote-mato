@@ -1,0 +1,11 @@
+'use strict';
+const assert = require('node:assert/strict'), C = require('../js/geocoder/correcoes.js');
+const mem = () => { const m = {}; return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); } }; };
+const st = mem(), p = { logradouro: 'Rua São João', numero: '123', cidade: 'São Paulo', bairro: 'Centro', cep: '01000-000' };
+assert.equal(C.buscar(p, st), null); assert.ok(C.salvar(p, -23.5, -46.6, st));
+const b = C.buscar({ logradouro: 'RUA SAO JOAO', numero: '123', cidade: 'sao paulo' }, st); assert.ok(b && Math.abs(b.lat + 23.5) < 1e-9, 'mesmo endereço (acentos/caixa) reaproveita a correção');
+assert.equal(C.buscar({ logradouro: 'Rua São João', numero: '124', cidade: 'São Paulo' }, st), null, 'outro número não herda');
+assert.equal(C.buscar({ logradouro: 'Rua São João', numero: '123', cidade: 'São Paulo', cep: '99999-999' }, st), null, 'CEP divergente não herda');
+assert.equal(C.salvar({ logradouro: 'Rua X', cidade: 'Y' }, -1, -1, st), false, 'sem número não salva'); assert.equal(C.salvar(p, 999, 0, st), false, 'coordenada inválida');
+assert.ok(C.remover(p, st) && C.buscar(p, st) === null, 'remover');
+console.log('PASSOU: correções manuais salvas por endereço (chave, divergência de CEP/bairro, remoção).');

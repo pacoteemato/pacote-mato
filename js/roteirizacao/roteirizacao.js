@@ -706,7 +706,10 @@
     const novo = ll(p); if (!ini || !ok(ini) || !ok(novo) || !pend.length || pend.some(x => !ok(ll(x)))) return false;
     try {
       const fimPt = rotaAtual.pontoFinal && pontoValido(rotaAtual.pontoFinal) ? { lat: Number(rotaAtual.pontoFinal.lat ?? rotaAtual.pontoFinal.latitude), lon: Number(rotaAtual.pontoFinal.lon ?? rotaAtual.pontoFinal.lng ?? rotaAtual.pontoFinal.longitude) } : null;
-      const r = await M.inserir([ini, ...pend.map(ll)], pend.map((_, i) => i + 1), novo, fimPt && ok(fimPt) ? fimPt : null);
+      let minPos = 0, maxPos = pend.length; const idxFixa = pend.reduce((m, x, i) => x.posicaoFixa ? i : m, -1); if (idxFixa >= 0) minPos = idxFixa + 1; /* inserir antes de uma parada fixa deslocaria a posição dela */
+      const nPrio = pend.filter(x => x.prioritaria).length; if (p.prioritaria) maxPos = Math.min(maxPos, nPrio); else minPos = Math.max(minPos, nPrio);
+      if (minPos > maxPos) { notificar('A nova parada conflita com prioridades/posições fixas existentes; ela foi mantida no fim. Ajuste as restrições e otimize novamente.'); return false; }
+      const r = await M.inserir([ini, ...pend.map(ll)], pend.map((_, i) => i + 1), novo, fimPt && ok(fimPt) ? fimPt : null, { minPos, maxPos });
       if (!r || !Number.isFinite(r.posicao)) return false;
       const antes = r.posicao < pend.length ? pend[r.posicao].id : null; rotaAtual.ordem = rotaAtual.ordem.filter(id => id !== p.id);
       const at = antes ? rotaAtual.ordem.indexOf(antes) : rotaAtual.ordem.length; rotaAtual.ordem.splice(at < 0 ? rotaAtual.ordem.length : at, 0, p.id);
@@ -1039,6 +1042,8 @@
     p.motivoGeocodificacao = null;
     p.enderecoGeocodificado = enderecoExibicao(p);
     p.geocodificadoEm = Date.now();
+    p.nivelConfianca = 'alta';
+    try { if (global.RadianCorrecoes?.salvar(p, p.latitude, p.longitude)) notificar('Posição corrigida e lembrada para este endereço nas próximas entregas.'); } catch (_) {}
     pararMarcacaoMapa();
     try { await global.PacoteEMatoRotaStore.salvarRota(rotaAtual, { ativa: true }); } catch (_) {}
     renderizarTudo({ fit: false });
@@ -1668,6 +1673,7 @@
       const otimizada = await global.PacoteEMatoServicoRota.otimizarComparando(candidata, atualizarProcessamento);
       const orderIds = Array.isArray(otimizada.orderIds) ? otimizada.orderIds : [];
       if (!orderIds.length) throw new Error('O otimizador não retornou uma ordem de paradas.');
+      if (otimizada.restricoes && Number(otimizada.restricoes.acrescimoPct) >= 15) { const mins = Math.round((otimizada.restricoes.custoS - otimizada.restricoes.custoSemRestricoesS) / 60); notificar('Atenção: as prioridades/posições fixas aumentaram o percurso em cerca de ' + Math.round(otimizada.restricoes.acrescimoPct) + '% (+' + mins + ' min de deslocamento). Remova alguma restrição se não for necessária.'); }
 
       const ordered = global.PacoteEMatoServicoRota.ordenarParadas(candidata, orderIds);
       candidata.ordem = ordered.map(p => p.id);

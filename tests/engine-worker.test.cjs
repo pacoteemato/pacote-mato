@@ -18,3 +18,8 @@ r = enviar({ id: 3, tipo: 'inserir', pts: pts.slice(0, 5), ordem: [1, 2, 3, 4], 
 r = enviar({ id: 4, tipo: 'projetar', lat: pts[1].lat, lon: pts[1].lon, raio: 50, rumo: -1 }); assert.ok(r.ok, 'projetar');
 r = enviar({ id: 5, tipo: 'tracar', pts: [pts[0], pts[3], pts[1]] }); assert.ok(r.ok && r.cobre && r.legs.length === 2 && r.legs[0].passos.length > 0, 'tracar (recálculo da navegação) devolve trechos com manobras');
 console.log('PASSOU: protocolo do Web Worker (abrir, calcular com fixas/prioritárias, inserir, projetar, tracar).');
+{ // inserção respeita limites de posição (fixas/prioridades)
+  const r2 = enviar({ id: 6, tipo: 'inserir', pts: pts.slice(0, 6), ordem: [1, 2, 3, 4, 5], novo: P(4, 4), minPos: 3, maxPos: 4 });
+  assert.ok(r2.ok && r2.r && r2.r.posicao >= 3 && r2.r.posicao <= 4, 'posição dentro dos limites: ' + JSON.stringify(r2.r));
+  console.log('PASSOU: inserção com limites de posição.');
+}

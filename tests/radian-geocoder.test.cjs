@@ -38,3 +38,9 @@ console.log('PASSOU: normalização, interpretação, exata/interpolada, e recus
   const c = G3.geocodificar(fr, 'Rue Inconnue Xyz, 75002 Paris', { localidade: 'fr' }); as3.equal(c.ok, false); as3.equal(c.candidato && c.candidato.precisao, 'cep', 'CEP vira candidato, nunca resposta confirmada');
   console.log('PASSOU: francês/italiano e candidato por código postal (sempre com confirmação).');
 }
+// nível de confiança nunca promove candidato por CEP/rua a resposta confirmada
+{
+  const G4 = require('../js/geocoder/radian-geocoder.js'), a4 = require('node:assert/strict'), ix = G4.criarIndice([{ rua: 'Rua Augusta', numero: 100, lat: -23.55, lon: -46.65, cep: '01305000' }, { rua: 'Rua Augusta', numero: 102, lat: -23.5501, lon: -46.65, cep: '01305000' }]);
+  a4.equal(G4.geocodificar(ix, 'Rua Augusta, 100').nivel, 'alta'); const cep = G4.geocodificar(ix, 'Rua Inexistente Zzz, 5, 01305-000'); a4.equal(cep.ok, false); a4.equal(cep.nivel, 'baixa'); a4.equal(G4.geocodificar(ix, 'Rua Augusta').ok, false);
+  console.log('PASSOU: nível de confiança (alta/baixa) sem confirmação automática por CEP.');
+}
