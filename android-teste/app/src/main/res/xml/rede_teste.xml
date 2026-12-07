@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SOMENTE variante de teste: permite HTTP na rede local (servidor de mapas do PC do desenvolvedor). Produção usa só HTTPS. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true"/>
+</network-security-config>

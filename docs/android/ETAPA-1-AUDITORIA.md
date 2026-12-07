@@ -17,7 +17,7 @@ Status: **auditoria concluída; nenhuma linha do app foi alterada.** Nada foi pu
 | Importação | XLSX/CSV (SheetJS), PDF (pdf.js, leitores por transportadora), bipagem. |
 | Voz | Web Speech/TTS do navegador; já existe ponte opcional `window.Android.falar/pararVoz`. |
 | Ponte nativa legada | O app já espera um objeto `window.Android` com: `entrarContaGoogleV`, `vincularContaGoogle`, `solicitarArquivoCompartilhado`, `confirmarArquivoCompartilhado`, `atualizarRotaPendente`, `falar`, `pararVoz`. Este é o contrato que qualquer shell nativo deve cumprir (ou substituir). |
-| APK existente | PR #26 / branch `apk-capacitor`: Capacitor 7 empacotando os arquivos **localmente** (`webDir: www`), appId **`br.com.pacoteemato.app`**, Google Login via `@capgo/capacitor-social-login`, workflow de build. É WebView com assets locais (não abre o site), mas não é app nativo. |
+| APK existente | PR #26 / branch `apk-capacitor`: Capacitor 7 empacotando os arquivos **localmente** (`webDir: www`), appId **`br.com.pacoteemato.app`** (protótipo; a produção real é `com.pacoteemato.app` — ver APK-RADIAN-TESTE.md), Google Login via `@capgo/capacitor-social-login`, workflow de build. É WebView com assets locais (não abre o site), mas não é app nativo. |
 | CI | Um workflow de testes (`testes-migracao.yml`). Sem workflow de release. |
 
 ## 2. Ambiente de desenvolvimento desta máquina
@@ -30,7 +30,7 @@ Android Studio, SDK (platforms 36/37, build-tools 35/36, emulator, ndk, cmake), 
 
 **Recomendação: migração em camadas, mantendo o app atual funcionando.**
 
-1. **Fase A — Shell nativo próprio (Kotlin), sem site.** Activity nativa que carrega a interface atual dos assets empacotados no APK (nunca do site), expondo o contrato `window.Android` acima. Mantém 100% das funções e dados e já elimina a dependência de site/Chrome. Mantém `applicationId = br.com.pacoteemato.app` (obrigatório para atualizar instalações existentes e para o SHA-1 do login Google).
+1. **Fase A — Shell nativo próprio (Kotlin), sem site.** Activity nativa que carrega a interface atual dos assets empacotados no APK (nunca do site), expondo o contrato `window.Android` acima. Mantém 100% das funções e dados e já elimina a dependência de site/Chrome. Mantém o `applicationId` de PRODUÇÃO **`com.pacoteemato.app`** (corrigido na Etapa 5; obrigatório para atualizar instalações existentes e para o SHA-1 do login Google).
 2. **Fase B — Módulos nativos que resolvem as dores reais**, cada um atrás de uma interface substituível:
    - GPS: Foreground Service de localização + notificação + WakeLock/tela ligada.
    - Scanner: CameraX + ML Kit Barcode (offline, contínuo, lanterna/zoom/vibração/anti-duplicata), exposto como tela nativa que devolve códigos ao JS.

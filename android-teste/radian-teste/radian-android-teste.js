@@ -1,0 +1,79 @@
+/* Radian Teste — painel de diagnóstico e integração dos módulos locais (Engine, Geocoder, Maps, Perfis) DENTRO do app.
+ * Só existe na variante "Radian Teste". Botão flutuante "R" abre o painel. Tudo roda no aparelho; só o download de pacotes usa rede (opcional). */
+(function () {
+  'use strict';
+  const BASE = 'radian-teste/mod/'; const MODS = ['radian-engine.js', 'radian-geocoder.js', 'indice-compacto.js', 'radian-maps.js', 'perfil-dispositivo.js'];
+  const ESTADO = { perfil: null, maps: null, geo: null, motor: null, regiaoGeo: null, regiaoMalha: null };
+  const $ = (t, a, h) => { const e = document.createElement(t); if (a) Object.assign(e, a); if (h != null) e.innerHTML = h; return e; };
+  const sha256 = async u => [...new Uint8Array(await crypto.subtle.digest('SHA-256', u))].map(b => b.toString(16).padStart(2, '0')).join('');
+  const fmt = b => b >= 1073741824 ? (b / 1073741824).toFixed(2) + ' GB' : b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.round(b / 1024) + ' KB';
+  // armazém em IndexedDB (blocos de mapa ficam fora do localStorage e não duplicam em memória)
+  const bd = () => new Promise((ok, er) => { const r = indexedDB.open('radian-mapas', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => er(r.error); });
+  const tx = async (modo, f) => { const d = await bd(); return new Promise((ok, er) => { const t = d.transaction('kv', modo), s = t.objectStore('kv'), r = f(s); t.oncomplete = () => ok(r && r.result); t.onerror = () => er(t.error); }); };
+  const armazem = { get: k => tx('readonly', s => s.get(k)), put: (k, v) => tx('readwrite', s => s.put(v, k)), del: k => tx('readwrite', s => s.delete(k)), lista: p => tx('readonly', s => s.getAllKeys()).then(ks => ks.filter(k => k.startsWith(p))) };
+  const rede = { buscar: async (url, { inicio, fim }) => { const h = inicio === undefined ? {} : { Range: `bytes=${inicio}-${fim}` }; const r = await fetch(url, { headers: h, cache: 'no-store' }); if (!r.ok && r.status !== 206) throw new Error('HTTP ' + r.status); return new Uint8Array(await r.arrayBuffer()); } };
+  const carregar = src => new Promise((ok, er) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => er(new Error('falhou ' + src)); document.head.appendChild(s); });
+  async function iniciar() {
+    for (const m of MODS) await carregar(BASE + m);
+    const info = { deviceMemoryGB: navigator.deviceMemory, nucleos: navigator.hardwareConcurrency, reduzirMovimento: matchMedia('(prefers-reduced-motion: reduce)').matches, economiaDados: !!(navigator.connection && navigator.connection.saveData) };
+    ESTADO.info = info; ESTADO.perfil = RadianPerfil.criar(info, { get: k => localStorage.getItem(k), set: (k, v) => localStorage.setItem(k, v) });
+    ESTADO.maps = RadianMaps.criar({ rede, armazem, sha256, aoMudar: (id, e) => atualizarRegiao(id, e) });
+    window.RadianTeste = ESTADO; ESTADO.usar = usar; ESTADO.registrarGlobais = registrarGlobais;
+    ESTADO.autoAbrir = async () => { for (const e of await ESTADO.maps.instalados()) if (e.completo && !((/rgeo2$/.test(e.arquivo) && ESTADO.geo) || (/rgraph$/.test(e.arquivo) && ESTADO.motor))) { try { await usar(e); } catch (err) { escreve('falha ao abrir ' + e.id + ': ' + err.message); } } };
+  }
+  function entrarLocal() { localStorage.setItem('rt_local', '1'); const st = document.getElementById('rt-gate') || document.head.appendChild($('style', { id: 'rt-gate' }, '#telaBloqueio{display:none!important}')); try { window.usuarioAtualZap = 'teste-radian'; aplicarAcessoAtivo('teste-radian', { teste: true }); } catch (e) { console.warn('entrarLocal', e); } }
+  let painel, log;
+  const escreve = (m) => { if (log) { log.textContent = m + '\n' + log.textContent.slice(0, 3000); } console.log('[RadianTeste]', m); };
+  function atualizarRegiao(id, e) { const el = document.getElementById('rt-prog-' + id); if (el && e.progresso != null) el.textContent = (e.progresso * 100).toFixed(0) + '% ' + (e.tipo || ''); if (e.tipo === 'concluido' || e.tipo === 'excluido') listar(); }
+  async function listar() {
+    const caixa = document.getElementById('rt-regioes'); if (!caixa) return; const url = document.getElementById('rt-cat').value.trim(); localStorage.setItem('rt_catalogo', url); caixa.innerHTML = '';
+    try { ESTADO.maps.__url = url; const cat = await (async () => JSON.parse(new TextDecoder().decode(await rede.buscar(url, {}))))(); cat.regioes.forEach(r => (r.url = new URL(r.url, url).href)); ESTADO.catalogo = cat;
+      for (const r of cat.regioes) { const est = await ESTADO.maps.estado(r.id), p = await ESTADO.maps.plano(r), inst = est && est.completo; const d = $('div', { className: 'rt-reg' }, `<b>${r.nome}</b> <small>v${r.versao}</small><br><small>${inst ? 'instalado (' + fmt(r.bytes) + ')' : p.texto}</small> <span id="rt-prog-${r.id}"></span><br>`);
+        const b1 = $('button', { textContent: inst ? 'Atualizar' : 'Baixar' }), b2 = $('button', { textContent: 'Pausar' }), b3 = $('button', { textContent: 'Excluir' }), b4 = $('button', { textContent: 'Usar' });
+        b1.onclick = async () => { escreve('baixando ' + r.id + '…'); const t = performance.now(); const res = await ESTADO.maps.baixar(r); escreve(r.id + ': ' + JSON.stringify(res) + ' em ' + ((performance.now() - t) / 1000).toFixed(1) + ' s'); listar(); };
+        b2.onclick = () => ESTADO.maps.pausar(r.id); b3.onclick = async () => { await ESTADO.maps.excluir(r.id); listar(); }; b4.onclick = () => usar(r); d.append(b1, b2, b3, b4); caixa.appendChild(d); }
+    } catch (e) { caixa.textContent = 'Sem catálogo (' + e.message + '). Offline: pacotes já instalados continuam disponíveis.'; const ins = await ESTADO.maps.instalados(); for (const e2 of ins) if (e2.completo) { const b = $('button', { textContent: 'Usar ' + e2.nome }); b.onclick = () => usar(e2); caixa.appendChild(b); } }
+  }
+  async function usar(r) {
+    const t0 = performance.now(); const bytes = await ESTADO.maps.abrir(r.id); const arq = r.arquivo || ''; const t1 = performance.now();
+    if (/rgeo2$/.test(arq)) { ESTADO.geo = RadianIndiceCompacto.abrir(bytes, { lru: ESTADO.perfil.atual().dados.ruasEmCache }); ESTADO.regiaoGeo = r.id; escreve(`geocoder aberto: ${ESTADO.geo.total} endereços, ${(performance.now() - t0).toFixed(0)} ms (leitura ${(t1 - t0).toFixed(0)} ms)`); }
+    else if (/rgraph$/.test(arq)) { ESTADO.motor = RadianEngine.criarMotorDeGrafo(RadianEngine.abrirGrafo(bytes)); ESTADO.regiaoMalha = r.id; ESTADO.bbox = r.bbox; escreve(`malha aberta: ${JSON.stringify(ESTADO.motor.stats)}, ${(performance.now() - t0).toFixed(0)} ms`); }
+    registrarGlobais(); mem();
+  }
+  // Pontes para o app principal (servico-rota.js / geocodificacao.js procuram estes objetos globais).
+  function registrarGlobais() {
+    const E = ESTADO;
+    window.RadianGeocoderLocal = { somenteLocal: true, pronto: () => !!E.geo, geocodificar: q => RadianGeocoder.geocodificar(E.geo, q) };
+    window.RadianMotorLocal = {
+      pronto: () => !!E.motor && !!E.bbox,
+      cobre: pts => pts.every(p => p && p.lat >= E.bbox[0] && p.lat <= E.bbox[2] && p.lon >= E.bbox[1] && p.lon <= E.bbox[3] && E.motor.snap(p.lat, p.lon, 200)),
+      otimizar: (pts, temFim) => { const mx = E.motor.matrizEsparsa(pts, 12); return RadianEngine.otimizarEsparso(E.motor, pts, mx, { temFim, limiteMs: E.perfil.atual().dados.limiteOtimizacaoMs }); },
+      rota: (a, b) => E.motor.rota(a.lat, a.lon, b.lat, b.lon)
+    };
+  }
+  function mem() { const m = performance.memory; document.getElementById('rt-mem').textContent = m ? `heap JS ${fmt(m.usedJSHeapSize)} / limite ${fmt(m.jsHeapSizeLimit)}` : 'memória JS indisponível'; }
+  function buscar() { if (!ESTADO.geo) return escreve('abra primeiro um pacote de endereços'); const q = document.getElementById('rt-end').value; const t = performance.now(); const r = RadianGeocoder.geocodificar(ESTADO.geo, q); const ms = (performance.now() - t).toFixed(2);
+    escreve(`"${q}" → ${r.ok ? r.precisao + ' conf ' + r.confianca + ' (' + r.lat.toFixed(5) + ', ' + r.lon.toFixed(5) + ')' + (r.exigeConfirmacao ? ' [confirmar]' : '') : 'RECUSADO: ' + r.motivo + (r.opcoes ? ' ' + JSON.stringify(r.opcoes.slice(0, 3)) : '') + (r.candidato ? ' (só a rua)' : '')} em ${ms} ms`); mem(); }
+  async function bench(n) { if (!ESTADO.motor || !ESTADO.bbox) return escreve('abra primeiro um pacote de malha'); const bb = ESTADO.bbox, M = ESTADO.motor; let s = 5; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, cLa = (bb[0] + bb[2]) / 2, cLo = (bb[1] + bb[3]) / 2;
+    const sorteio = () => { for (let i = 0; i < 5000; i++) { const la = cLa + (rnd() - .5) * .07, lo = cLo + (rnd() - .5) * .08; if (M.snap(la, lo, 40)) return { lat: la, lon: lo }; } throw new Error('sem nó'); };
+    escreve(`otimizando ${n} paradas…`); await new Promise(r => setTimeout(r, 30)); const pts = Array.from({ length: n + 1 }, sorteio); let t = performance.now(); const mx = M.matrizEsparsa(pts, 12); const a = performance.now() - t; t = performance.now(); const o = RadianEngine.otimizarEsparso(M, pts, mx, { limiteMs: ESTADO.perfil.atual().dados.limiteOtimizacaoMs }); const b = performance.now() - t;
+    escreve(`${n} paradas: matriz ${a.toFixed(0)} ms + otimização ${b.toFixed(0)} ms = ${((a + b) / 1000).toFixed(1)} s | rota ${(o.custo / 60).toFixed(0)} min | exato=${o.exato} | perfil ${ESTADO.perfil.atual().id}`); mem(); }
+  function abrirPainel() {
+    if (painel) { painel.style.display = 'block'; return; }
+    painel = $('div', { id: 'rt-painel' }); const p = ESTADO.perfil, auto = p.automatico();
+    painel.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#fff;color:#111;overflow:auto;padding:12px;font:14px system-ui';
+    painel.innerHTML = `<style>#rt-painel button{margin:3px;padding:8px 10px;border-radius:8px;border:1px solid #168B61;background:#e9f6f0}#rt-painel input,#rt-painel select{padding:7px;width:100%;box-sizing:border-box;margin:3px 0}.rt-reg{border:1px solid #ccc;border-radius:8px;padding:8px;margin:6px 0}#rt-log{white-space:pre-wrap;font:12px monospace;background:#f3f3f3;padding:6px;max-height:34vh;overflow:auto}</style>
+<h3 style="margin:0">Radian Teste <button id="rt-x" style="float:right">Fechar</button></h3>
+<p><small>RAM informada: ${ESTADO.info.deviceMemoryGB ?? '?'} GB · núcleos ${ESTADO.info.nucleos ?? '?'} · online: <b id="rt-on">${navigator.onLine}</b><br>Perfil automático: <b>${auto.nivel}</b> (${auto.motivo.join('; ')}) · <span id="rt-mem"></span></small></p>
+<label>Perfil <select id="rt-perfil"><option value="auto">Automático</option><option value="leve">Leve</option><option value="equilibrado">Equilibrado</option><option value="alto">Alta performance</option></select></label>
+<p><button id="rt-local">Entrar sem conta (modo teste isolado)</button><br><small>Este APK bloqueia Firebase, Worker, Geoapify e Mercado Pago: nenhum dado real é lido/gravado e nenhum crédito é gasto.</small></p><h4>1. Mapas regionais</h4><input id="rt-cat" placeholder="URL do catálogo (ex.: http://192.168.0.10:8765/catalogo.json)"><button id="rt-lista">Ver regiões</button><div id="rt-regioes"></div>
+<h4>2. Endereço (offline)</h4><input id="rt-end" placeholder="Rua Teodoro Sampaio 1000 - Pinheiros"><button id="rt-busca">Pesquisar</button>
+<h4>3. Otimizar entregas (offline)</h4><div id="rt-bench"></div><h4>Registro</h4><div id="rt-log"></div>`;
+    document.body.appendChild(painel); log = document.getElementById('rt-log'); document.getElementById('rt-x').onclick = () => (painel.style.display = 'none');
+    const sel = document.getElementById('rt-perfil'); sel.value = p.manual() || 'auto'; sel.onchange = () => { p.escolher(sel.value); escreve('perfil: ' + p.atual().id); };
+    document.getElementById('rt-cat').value = localStorage.getItem('rt_catalogo') || 'http://10.0.2.2:8765/catalogo.json'; document.getElementById('rt-lista').onclick = listar; document.getElementById('rt-local').onclick = () => { entrarLocal(); painel.style.display = 'none'; }; document.getElementById('rt-busca').onclick = buscar;
+    for (const n of [20, 50, 100, 200, 300, 500]) { const b = $('button', { textContent: n + ' paradas' }); b.onclick = () => bench(n); document.getElementById('rt-bench').appendChild(b); }
+    addEventListener('online', () => (document.getElementById('rt-on').textContent = 'true')); addEventListener('offline', () => (document.getElementById('rt-on').textContent = 'false')); mem(); listar();
+  }
+  iniciar().then(() => { ESTADO.autoAbrir(); if (localStorage.getItem('rt_local') === '1') setTimeout(entrarLocal, 1500); const f = $('button', { id: 'rt-fab', textContent: 'R' }); f.style.cssText = 'position:fixed;right:10px;bottom:90px;z-index:99998;width:46px;height:46px;border-radius:50%;border:0;background:#168B61;color:#fff;font:700 20px system-ui;opacity:.9'; f.onclick = abrirPainel; document.body.appendChild(f); }).catch(e => console.error('RadianTeste', e));
+})();

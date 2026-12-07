@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Internet para carregar o Pacote É Mato -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Câmera para bipagem / leitura de QR e códigos -->
+    <uses-permission android:name="android.permission.CAMERA" />
+
+    <!-- Integração Google Play Billing (o fluxo de compra será implementado em etapa separada). -->
+    <uses-permission android:name="com.android.vending.BILLING" />
+
+    <!-- Aviso de rota pendente somente após autorização do motorista. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Localização aproximada -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+    <!-- Localização precisa / GPS -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
+
+    <!--
+        Mantém o suporte ao Text To Speech do Android.
+        Isso NÃO é responsável por falar "Voz ativada".
+        A frase foi removida na MainActivity.
+    -->
+    <queries>
+
+        <intent>
+
+            <action android:name="android.intent.action.TTS_SERVICE" />
+
+        </intent>
+
+    </queries>
+
+
+    <application
+
+        android:allowBackup="false"
+
+        android:fullBackupContent="false"
+
+        android:label="@string/app_name"
+
+        android:icon="@mipmap/ic_launcher"
+
+        android:roundIcon="@mipmap/ic_launcher_round"
+
+        android:supportsRtl="true"
+
+        android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+
+        android:usesCleartextTraffic="true" android:networkSecurityConfig="@xml/rede_teste">
+
+
+        <activity
+
+            android:name=".MainActivity"
+
+            android:exported="true"
+
+            android:screenOrientation="portrait"
+            android:launchMode="singleTop">
+
+
+            <intent-filter>
+
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+
+            </intent-filter>
+
+            <!-- Permite escolher Pacote É Mato em "Abrir com". -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:mimeType="application/pdf" />
+                <data android:scheme="content" android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+                <data android:scheme="content" android:mimeType="application/vnd.ms-excel" />
+                <data android:scheme="content" android:mimeType="text/csv" />
+            </intent-filter>
+            <!-- Compartilhar planilha ou PDF diretamente do gerenciador/WhatsApp. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/pdf" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+                <data android:mimeType="application/vnd.ms-excel" />
+                <data android:mimeType="text/csv" />
+            </intent-filter>
+
+        </activity>
+
+        <service
+            android:name=".RotaPendenteJobService"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false" />
+
+
+    </application>
+
+
+</manifest>

@@ -491,6 +491,34 @@
     const candidatos = [], vistos = new Set(), falhas = [];
     const objetivo = tipoRota(rota);
 
+    // Radian Engine (motor próprio, 100% no aparelho): sequência E percurso pelas ruas com restrições de moto, sem rede nem créditos.
+    // Só age quando o shell/aplicativo registra global.RadianMotorLocal com um pacote de malha aberto que cobre todos os pontos.
+    const MOTOR = global.RadianMotorLocal;
+    if (MOTOR && typeof MOTOR.pronto === 'function' && MOTOR.pronto()) {
+      try {
+        const grupos = gruposFisicosPendentes(rota), ini = coord(rota.pontoInicial), fimC = rota.pontoFinal ? coord(rota.pontoFinal) : (rota.retornarAoInicio ? ini : null);
+        const reps = grupos.map(g => coord(g.representante)), pts = [ini, ...reps, ...(fimC ? [fimC] : [])];
+        if (MOTOR.cobre(pts)) {
+          progresso('Calculando a sequência', 'Ordenando as paradas no seu aparelho (Radian Engine)…');
+          const r = MOTOR.otimizar(pts, !!fimC);
+          const ordemGrupos = r.ordem.map(i => grupos[i - 1]);
+          const ordemFinal = normalizarOrdemPorParadaFisica(copia(), expandirOrdemFisica(grupos, ordemGrupos.map(g => String(g.representante.id))));
+          progresso('Calculando o percurso', 'Traçando o caminho pelas ruas no aparelho…');
+          const seq = [ini, ...ordemGrupos.map(g => coord(g.representante)), ...(fimC ? [fimC] : [])], coords = [], legs = [], waypoints = [{ location: [ini.lon, ini.lat] }];
+          let d = 0, t = 0;
+          for (let i = 1; i < seq.length; i++) {
+            const leg = MOTOR.rota(seq[i - 1], seq[i]); if (!leg) throw new Error('trecho sem caminho');
+            (i === 1 ? leg.pontos : leg.pontos.slice(1)).forEach(p => coords.push(p)); d += leg.metros; t += leg.tempoS; legs.push({ distance: leg.metros, time: leg.tempoS, ruas: leg.ruas }); waypoints.push({ location: [seq[i].lon, seq[i].lat] });
+          }
+          const route = { ok: true, provider: 'radian-engine-local', segmentado: false, segmentos: 1, feature: { type: 'Feature', geometry: { type: 'LineString', coordinates: coords }, properties: { distance: d, time: t, legs, waypoints } } };
+          const fis = grupos.length;
+          return { ordem: ordemFinal, orderIds: ordemFinal, tipo: objetivo, origem: 'Radian Engine (no aparelho)', route, distance: d, drivingTime: t, provider: 'radian-engine-local', physicalStopCount: fis, deliveryCount: ordemFinal.length,
+            totalTime: t + fis * Math.max(0, Number(rota.tempoParadaSegundos || 0)),
+            comparacao: { objetivo, modo: 'radian-engine', avaliadas: [{ origem: 'Radian Engine (no aparelho)', tipo: objetivo, distancia: d, tempo: t }], falhas: [] } };
+        }
+      } catch (erroMotor) { console.warn('Radian Engine local indisponível para esta rota; usando o fluxo anterior.', erroMotor && erroMotor.message); }
+    }
+
     // Otimização local (desligada por padrão): a SEQUÊNCIA é calculada no aparelho, sem custo de API,
     // e a rede viária é consultada uma única vez, apenas para traçar e medir o percurso final.
     if (cfg().otimizacaoLocal === true && global.PacoteEMatoOtimizadorLocal) {

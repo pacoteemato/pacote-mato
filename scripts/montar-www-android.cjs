@@ -1,0 +1,31 @@
+'use strict';
+// Monta o conteúdo web que vai DENTRO do APK de teste (assets/www): copia o app, baixa UMA vez as bibliotecas de CDN para um cache local
+// e reescreve as referências para que o app abra sem internet e sem depender do site. Não altera os arquivos originais do repositório.
+// Uso: node scripts/montar-www-android.cjs <pasta-destino www> <pasta-cache-vendor>
+const fs = require('node:fs'), path = require('node:path');
+const raiz = path.resolve(__dirname, '..'), [destino, cache] = process.argv.slice(2).map(p => path.resolve(p)); if (!destino || !cache) { console.error('uso: <destino> <cache>'); process.exit(1); }
+const VENDOR = [ // [url, arquivo local, licença]
+  ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js', 'pdf.min.js', 'Apache-2.0'], ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js', 'pdf.worker.min.js', 'Apache-2.0'],
+  ['https://unpkg.com/html5-qrcode', 'html5-qrcode.min.js', 'Apache-2.0'], ['https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js', 'qrcode.min.js', 'MIT'],
+  ['https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js', 'xlsx.full.min.js', 'Apache-2.0'], ['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'jspdf.umd.min.js', 'MIT'],
+  ['https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js', 'firebase-app-compat.js', 'Apache-2.0'], ['https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js', 'firebase-auth-compat.js', 'Apache-2.0'],
+  ['https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js', 'firebase-firestore-compat.js', 'Apache-2.0'],
+  ['https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js', 'maplibre-gl.js', 'BSD-3-Clause'], ['https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css', 'maplibre-gl.css', 'BSD-3-Clause']];
+const EXCLUIR = new Set(['.git', 'node_modules', 'dados-osm', 'docs', 'tests', 'scripts', 'cloudflare', 'android-teste', '.github', 'admin']);
+const copiar = (a, b) => { fs.mkdirSync(b, { recursive: true }); for (const n of fs.readdirSync(a)) { if (EXCLUIR.has(n) && a === raiz) continue; const x = path.join(a, n), y = path.join(b, n), s = fs.statSync(x); if (s.isDirectory()) copiar(x, y); else fs.copyFileSync(x, y); } };
+(async () => {
+  fs.mkdirSync(cache, { recursive: true }); fs.rmSync(destino, { recursive: true, force: true }); copiar(raiz, destino);
+  const vend = path.join(destino, 'vendor'); fs.mkdirSync(vend, { recursive: true });
+  for (const [url, arq] of VENDOR) { const c = path.join(cache, arq); if (!fs.existsSync(c) || fs.statSync(c).size < 1000) { const r = await fetch(url, { redirect: 'follow' }); if (!r.ok) throw new Error(url + ' → ' + r.status); fs.writeFileSync(c, Buffer.from(await r.arrayBuffer())); console.log('baixado', arq, fs.statSync(c).size); } fs.copyFileSync(c, path.join(vend, arq)); }
+  const mapa = Object.fromEntries(VENDOR.map(([u, a]) => [u, 'vendor/' + a]));
+  const troca = (txt) => { for (const [u, l] of Object.entries(mapa)) txt = txt.split(u).join(l); return txt; };
+  let html = troca(fs.readFileSync(path.join(destino, 'index.html'), 'utf8'));
+  html = html.replace(/<link[^>]*fonts\.(googleapis|gstatic)\.com[^>]*>\s*/g, '').replace(/<link[^>]*(cdnjs\.cloudflare\.com|unpkg\.com|www\.gstatic\.com)[^>]*rel="preconnect"[^>]*>\s*/g, '');
+  html = html.replace('</body>', '<script src="radian-teste/radian-android-teste.js"></script>\n</body>'); fs.writeFileSync(path.join(destino, 'index.html'), html);
+  const js = (d) => { for (const n of fs.readdirSync(d)) { const x = path.join(d, n); if (fs.statSync(x).isDirectory()) js(x); else if (/\.js$/.test(n)) { const t = fs.readFileSync(x, 'utf8'), t2 = troca(t); if (t !== t2) { fs.writeFileSync(x, t2); console.log('reescrito', path.relative(destino, x)); } } } }; js(path.join(destino, 'js'));
+  fs.copyFileSync(path.join(raiz, 'android-teste', 'radian-teste', 'radian-android-teste.js'), (fs.mkdirSync(path.join(destino, 'radian-teste'), { recursive: true }), path.join(destino, 'radian-teste', 'radian-android-teste.js')));
+  for (const f of ['radian-teste.html']) fs.copyFileSync(path.join(raiz, 'android-teste', 'radian-teste', f), path.join(destino, 'radian-teste', f));
+  const mod = path.join(destino, 'radian-teste', 'mod'); fs.mkdirSync(mod, { recursive: true });
+  for (const f of ['js/engine/radian-engine.js', 'js/geocoder/radian-geocoder.js', 'js/geocoder/indice-compacto.js', 'js/maps/radian-maps.js', 'js/core/perfil-dispositivo.js']) fs.copyFileSync(path.join(raiz, f), path.join(mod, path.basename(f)));
+  console.log('www montado em', destino);
+})().catch(e => { console.error(e); process.exit(1); });

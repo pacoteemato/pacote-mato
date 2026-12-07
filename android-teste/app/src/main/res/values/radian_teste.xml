@@ -1,0 +1,4 @@
+<resources>
+    <!-- Variante de teste sem google-services: login Google nativo desativado (valor vazio de propósito). -->
+    <string name="default_web_client_id" translatable="false"></string>
+</resources>

@@ -1,0 +1,21 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Tema normal do aplicativo -->
+    <style name="Base.Theme.PacoteÉMato" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">#0B0B0D</item>
+        <item name="android:statusBarColor">#0B0B0D</item>
+        <item name="android:navigationBarColor">#0B0B0D</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+
+    <style name="Theme.PacoteÉMato" parent="Base.Theme.PacoteÉMato" />
+
+    <!-- Tela de abertura -->
+    <style name="Theme.PacoteÉMato.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#0B0B0D</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/Theme.PacoteÉMato</item>
+    </style>
+
+</resources>

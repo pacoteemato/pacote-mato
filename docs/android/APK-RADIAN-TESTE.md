@@ -1,0 +1,41 @@
+# Radian Teste — APK experimental (variante isolada)
+
+## Identificador de produção (investigado)
+- **Produção atual: `com.pacoteemato.app`** (app Kotlin em `~/AndroidStudioProjects/PacoteMato`, versionCode 12 / 1.9.3, Firebase + Google Play Billing, assinatura `pacote-emato-release.jks`; `google-services.json` só lista `com.pacoteemato.app` e `.debug`).
+- `br.com.pacoteemato.app` era do protótipo Capacitor (PR #26, branch `apk-capacitor`), **nunca** foi produção. O relatório da Etapa 1 estava errado ao recomendar preservá-lo; **a versão definitiva deve manter `com.pacoteemato.app` e a chave de produção existente** (não gerar outra).
+- Teste: **`com.pacoteemato.app.radianteste`**, nome "Radian Teste", assinatura de DEPURAÇÃO do Android SDK, instala ao lado do app de produção (verificado no emulador, que já tinha o de produção), armazenamento (WebView/IndexedDB/localStorage) independente.
+
+## O que é
+Cópia em `android-teste/` (sem `google-services.json`, sem chaves, sem backups). O app web é **empacotado** em `assets/www` (nunca abre o site) com as bibliotecas de CDN baixadas uma vez e embutidas (`scripts/montar-www-android.cjs`; licenças: pdf.js/SheetJS/html5-qrcode/Firebase Apache-2.0, qrcode.js/jsPDF MIT, MapLibre BSD-3).
+- **Isolamento:** o aplicativo bloqueia (HTTP 403) `*.googleapis.com`, `firebaseio.com`, `firebaseapp.com`, `workers.dev`, Mercado Pago e Geoapify. Verificado dentro do WebView real: chamada ao Worker → 403. Nenhum dado de produção é lido/gravado e nenhum crédito é gasto. Billing/Firebase nativos ficam inertes.
+- **Botão verde "R"** abre o painel: perfil de desempenho (auto/manual), mapas regionais (listar/baixar/pausar/excluir/usar), pesquisa de endereço, benchmark de otimização (20–500) e **"Entrar sem conta (modo teste isolado)"**.
+- **Integrado ao fluxo real do app:** `geocodificacao.js` tenta o Radian Geocoder local primeiro; `servico-rota.js` usa o Radian Engine (sequência + percurso pelas ruas) quando há pacote de malha que cobre as paradas; senão segue o fluxo anterior. Sem pacote carregado, nada muda.
+
+## Como instalar e testar no celular
+1. Arquivo: `android-teste/saida/Radian-Teste-0.1-debug.apk` (11,6 MB). Copie para o celular (cabo, Drive, WhatsApp) e instale (permita "fontes desconhecidas" para o app que usar para abrir o arquivo). Ele **não substitui** o Radian atual.
+2. No PC, na pasta do projeto: `node scripts/servir-mapas-teste.cjs "<pasta com catalogo.json e pacotes>" 8765` (os pacotes de teste foram gerados na pasta temporária da sessão; ver `scripts/gerar-manifesto-mapas.cjs`). O PC e o celular precisam estar no mesmo Wi-Fi. No painel, URL: `http://192.168.0.117:8765/catalogo.json` (o IP do seu PC na rede; confira com `ipconfig`).
+3. Painel R → **Ver regiões** → baixar "SP capital — endereços" (33,5 MB) e "SP Zona Leste — malha viária" (15,1 MB) → **desligue o Wi-Fi/dados** → abra o app, "Entrar sem conta", importe uma planilha de endereços de SP (zona leste, no recorte do pacote) e otimize.
+**Os pacotes de endereços usam o CNEFE/IBGE: só para o seu teste pessoal; não distribuir enquanto a redistribuição não for confirmada.**
+
+## O que funciona OFFLINE e o que ainda exige internet
+| Recurso | Offline? |
+|---|---|
+| Abrir o app, interface, histórico, importar planilha | Sim (assets embutidos; dados no aparelho) |
+| Pesquisa/geocodificação de endereço | Sim, com pacote de endereços instalado (recusa o que não achar; sem Geoapify no APK de teste) |
+| Otimização + percurso pelas ruas | Sim, com pacote de malha da região (só dentro da caixa do pacote) |
+| Leitura de QR/código de barras | Biblioteca embutida (html5-qrcode); **não testado em aparelho** |
+| GPS / voz (TTS Android) | Código herdado do app; **não testado em aparelho** |
+| **Mapa visual (tiles)** | **NÃO** — tiles ainda vêm de openfreemap.org/OSM (internet). Pacote de tiles offline é a próxima etapa |
+| Login / assinatura / sincronização | Desativados nesta variante (isolamento) |
+| Navegação curva a curva própria | Não implementada ainda (usa o código herdado) |
+| Atualização por APK | Não incluída nesta variante |
+
+## Medições no emulador (Pixel 7 AVD, 2 GB, 2 núcleos, x86_64, API 37, GPU por software) — NÃO representam celulares reais
+Perfil automático: **Leve** (≤4 núcleos). Heap JS ≈ 82 MB com os dois pacotes abertos. Download de 49 MB da LAN: 36,6 s + 14,9 s (verificação SHA-256 por bloco + gravação no IndexedDB). Abrir os dois pacotes: 7,7 s. Fluxo completo pelo código do app: 20 paradas = 10,8 s geocodificação + 14,4 s otimização/traçado; 50 = 23,7 + 10,0 s; 100 = 43,0 + 8,5 s; 200 = 82,4 + 13,4 s (todas resolvidas localmente, sem rede). No PC o mesmo fluxo com 50 paradas leva ~3,7 s. **A geocodificação em lote está lenta (≈0,4 s por parada no emulador): provável custo de eventos/atualização de interface por parada (`resumo()` O(n²) + render), não do índice (0,04 ms/consulta no PC). Ainda não perfilado.**
+Não medidos: bateria, temperatura, FPS, estabilidade por horas, memória nativa total, recuperação após o Android matar o processo.
+
+## Auditoria do contador/Geoapify (item 9)
+- O **cliente web nunca chama o Geoapify diretamente** (nenhum `api.geoapify.com` em `js/` ou `index.html`). Todas as chamadas passam por Workers.
+- Há **dois arquivos de Worker com 3 chamadas diretas cada** (geocode/search, routeplanner, routing): `cloudflare/WORKER-HOLY-FROG-V79-…txt` (o ao vivo, holy-frog) e `cloudflare/geocodificacao-worker.js` (`pacote-emato-rotas`). **Se ambos estiverem implantados, os dois precisam do mesmo Durable Object** (binding com `script_name`) — senão o contador enxerga só metade do consumo. Confirme no painel Cloudflare quais Workers existem.
+- Outros caminhos que ignorariam o contador: a mesma `GEOAPIFY_API_KEY` usada em qualquer outro lugar (outro Worker, script local, página do Geoapify) — **só você consegue conferir** no painel do Geoapify (uso por chave/IP). Recomenda-se gerar uma chave nova exclusiva do Worker contado e revogar a antiga ao ativar.
+- O contador cobre créditos/dia, por usuário, simultâneas, duplicadas e rajada; custo próprio ≈ 2 req + 2 escritas por chamada paga e **negados não escrevem**; falha fechada se o DO sumir. Limites de armazenamento do Durable Object (linhas escritas/lidas por dia) estão muito acima do uso máximo (≤ ~5.400/dia contra 100 mil na cota gratuita informada pela Cloudflare — confirmar no painel). **Não publicado; aguardando sua revisão.**

@@ -301,6 +301,24 @@
       return;
     }
 
+    // Radian Geocoder local (pacote de endereços no aparelho): tenta primeiro, sem rede e sem créditos. Nunca inventa coordenada.
+    const LOCAL = global.RadianGeocoderLocal;
+    if (LOCAL && typeof LOCAL.pronto === 'function' && LOCAL.pronto()) {
+      const r = LOCAL.geocodificar(parada.enderecoConsulta);
+      if (r && r.ok && (r.precisao === 'exata' || r.precisao === 'interpolada')) {
+        aplicarResultado(parada, { status: 'ok', resultado: { lat: r.lat, lon: r.lon, confidence: r.confianca, streetConfidence: r.confianca, formatted: [r.rua, r.bairro].filter(Boolean).join(' - ') } }, 'local');
+        parada.precisaoGeocodificacao = r.precisao === 'exata' ? 'logradouro_numero_validado' : 'interpolada_local';
+        emitir('pemato:geo:update', { paradaId: parada.id, local: true });
+        return parada.statusGeocodificacao;
+      }
+      if (LOCAL.somenteLocal === true) { // sem complemento de rede (modo offline/isolado): pede correção manual
+        aplicarResultado(parada, { status: r && r.motivo && /ambiguo/.test(r.motivo) ? 'ambiguo' : 'nao_encontrado', motivo: r && r.motivo }, 'local');
+        parada.candidatosLocais = (r && (r.opcoes || (r.candidato ? [r.candidato] : []))) || [];
+        emitir('pemato:geo:update', { paradaId: parada.id, local: true });
+        return parada.statusGeocodificacao;
+      }
+    }
+
     const cache = global.PacoteEMatoGeoCache;
     if (cache) {
       const registro = await cache.obter(provider, parada.enderecoConsulta);
