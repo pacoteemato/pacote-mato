@@ -154,7 +154,7 @@
       if (a.no === b.no) return { tempoS: 0, metros: 0, pontos: [[lon[a.no], lat[a.no]]], ruas: [] };
       const ach = varrer(a.no, new Map([[b.no, true]])); const ef = ach.get(b.no); if (ef === undefined) return null;
       const c = caminho(ef), ruas = []; c.arestas.forEach(x => { const n = nomes[eNome[x]]; if (n && ruas[ruas.length - 1] !== n) ruas.push(n); });
-      return { tempoS: T[ef], metros: M[ef], pontos: c.nos.map(i => [lon[i], lat[i]]), ruas };
+      return { tempoS: T[ef], metros: M[ef], pontos: c.nos.map(i => [lon[i], lat[i]]), ruas, segNomes: c.arestas.map(x => nomes[eNome[x]] || ''), segMetros: c.arestas.map(x => eLen[x]), segTempo: c.arestas.map(x => eTempo[x]) };
     }
     // Matriz de tempo/distância reais entre pontos (assimétrica). inalcançável = Infinity.
     function matriz(pontos) {
@@ -188,7 +188,13 @@
       for (const [i, js] of porOrigem) { const alvos = new Map(), porNo = new Map(); for (const j of js) { if (mx.nos[j] === mx.nos[i]) { mx.tempo[i * n + j] = 0; mx.metros[i * n + j] = 0; mx.conhecido[i * n + j] = 1; continue; } alvos.set(mx.nos[j], true); const a = porNo.get(mx.nos[j]); if (a) a.push(j); else porNo.set(mx.nos[j], [j]); }
         if (!alvos.size) continue; const ach = varrer(mx.nos[i], alvos, maxS); ach.forEach((e, v) => { for (const j of porNo.get(v) || []) { mx.tempo[i * n + j] = T[e]; mx.metros[i * n + j] = M[e]; mx.conhecido[i * n + j] = 1; } }); for (const [, js2] of porNo) for (const j of js2) mx.conhecido[i * n + j] = 1; }
     }
-    return { stats: { nosNaComponentePrincipal: forte.reduce((x, y) => x + y, 0), nos: nN, arestas: nE, restricoesAplicadas: nRestr, viasRoteaveis: g.nVias }, snap, rota, matriz, matrizEsparsa, completarPares, nomes };
+    // Arestas (uma por par de nós) dentro da caixa, para desenho de mapa offline. cls: 0 local, 1 coletora, 2 rápida (pela velocidade média da aresta)
+    function viasNaCaixa(w, s, e, n, minCls, max) {
+      const R = [], vistos = new Set(); for (let i = 0; i < nE; i++) { const a = eDe[i], b = ePara[i]; if (!forte[a] && !forte[b]) continue; const la = lat[a], lo = lon[a], lb = lat[b], ob = lon[b]; if ((lo < w && ob < w) || (lo > e && ob > e) || (la < s && lb < s) || (la > n && lb > n)) continue;
+        const v = eLen[i] / Math.max(eTempo[i], 0.1), cls = v >= 15 ? 2 : v >= 8.5 ? 1 : 0; if (cls < minCls) continue; const k = a < b ? a * nN + b : b * nN + a; if (vistos.has(k)) continue; vistos.add(k); R.push({ a: [lo, la], b: [ob, lb], cls }); if (R.length >= (max || 80000)) break; }
+      return R;
+    }
+    return { viasNaCaixa, stats: { nosNaComponentePrincipal: forte.reduce((x, y) => x + y, 0), nos: nN, arestas: nE, restricoesAplicadas: nRestr, viasRoteaveis: g.nVias }, snap, rota, matriz, matrizEsparsa, completarPares, nomes };
   }
   function criarMotor(osm) { return criarMotorDeGrafo(construirGrafo(osm)); }
 

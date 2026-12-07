@@ -507,7 +507,7 @@
             const ordemFinal = normalizarOrdemPorParadaFisica(copia(), expandirOrdemFisica(grupos, ordemGrupos.map(g => String(g.representante.id))));
             const seq = [ini, ...ordemGrupos.map(g => coord(g.representante)), ...(fimC ? [fimC] : [])], coords = [], legs = [], waypoints = [{ location: [ini.lon, ini.lat] }];
             let d = 0, t = 0;
-            rw.legs.forEach((leg, k) => { (k === 0 ? leg.pontos : leg.pontos.slice(1)).forEach(p => coords.push(p)); d += leg.metros; t += leg.tempoS; legs.push({ distance: leg.metros, time: leg.tempoS, ruas: leg.ruas }); waypoints.push({ location: [seq[k + 1].lon, seq[k + 1].lat] }); });
+            rw.legs.forEach((leg, k) => { (k === 0 ? leg.pontos : leg.pontos.slice(1)).forEach(p => coords.push(p)); d += leg.metros; t += leg.tempoS; legs.push({ distance: leg.metros, time: leg.tempoS, ruas: leg.ruas, steps: leg.passos || [] }); waypoints.push({ location: [seq[k + 1].lon, seq[k + 1].lat] }); });
             const route = { ok: true, provider: 'radian-engine-local', segmentado: false, segmentos: 1, feature: { type: 'Feature', geometry: { type: 'LineString', coordinates: coords }, properties: { distance: d, time: t, legs, waypoints } } };
             const fis = grupos.length;
             return { ordem: ordemFinal, orderIds: ordemFinal, tipo: objetivo, origem: 'Radian Engine (no aparelho)', route, distance: d, drivingTime: t, provider: 'radian-engine-local', physicalStopCount: fis, deliveryCount: ordemFinal.length,

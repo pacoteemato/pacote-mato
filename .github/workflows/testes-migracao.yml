@@ -51,6 +51,8 @@ jobs:
         run: node tests/radian-maps.test.cjs
       - name: Testar pacote binario da malha viaria
         run: node tests/engine-binario.test.cjs
+      - name: Manobras curva a curva
+        run: node tests/manobras.test.cjs
       - name: Testar perfis de desempenho do aparelho
         run: node tests/perfil-dispositivo.test.cjs
 

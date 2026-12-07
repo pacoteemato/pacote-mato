@@ -2,7 +2,7 @@
  * Mensagens (todas com id): {tipo:'abrir', bytes, limiteMs} · {tipo:'calcular', pts, temFim, limiteMs} · {tipo:'cobre', pts} · {tipo:'fechar'}
  * Respostas: {id, ok:true, ...} | {id, ok:false, erro}. Progresso: {id, progresso:'texto'}. */
 'use strict';
-importScripts('radian-engine.js');
+importScripts('radian-engine.js', 'manobras.js', 'mvt-vias.js');
 let motor = null;
 const E = self.RadianEngine;
 
@@ -10,7 +10,7 @@ function cobre(pts) { return pts.every(p => p && Number.isFinite(p.lat) && Numbe
 
 self.onmessage = (ev) => {
   const m = ev.data, id = m.id;
-  const ok = (extra) => self.postMessage(Object.assign({ id, ok: true }, extra));
+  const ok = (extra, transf) => self.postMessage(Object.assign({ id, ok: true }, extra), transf || []);
   try {
     if (m.tipo === 'abrir') {
       motor = E.criarMotorDeGrafo(E.abrirGrafo(new Uint8Array(m.bytes)));
@@ -21,6 +21,9 @@ self.onmessage = (ev) => {
       throw new Error('malha não aberta');
     } else if (m.tipo === 'cobre') {
       ok({ cobre: cobre(m.pts) });
+    } else if (m.tipo === 'tile') { // tile vetorial offline z/x/y
+      const V = self.RadianMvtVias, b = V.tileBox(m.z, m.x, m.y), mg = (b.e - b.w) * 0.05, minCls = m.z >= 14 ? 0 : m.z >= 12 ? 1 : 2;
+      const u8 = V.codificar(motor.viasNaCaixa(b.w - mg, b.s - mg, b.e + mg, b.n + mg, minCls, 60000), m.z, m.x, m.y); ok({ bytes: u8.buffer }, [u8.buffer]);
     } else if (m.tipo === 'amostrar') { // pontos aleatórios que ficam sobre a malha (benchmark)
       let sd = 5; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, bb = m.bbox, cLa = (bb[0] + bb[2]) / 2, cLo = (bb[1] + bb[3]) / 2, pts = [];
       for (let t = 0; t < 5000 * (m.n + 1) && pts.length < m.n + 1; t++) { const la = cLa + (rnd() - .5) * .07, lo = cLo + (rnd() - .5) * .08; if (motor.snap(la, lo, 40)) pts.push({ lat: la, lon: lo }); }
@@ -40,6 +43,7 @@ self.onmessage = (ev) => {
       for (let i = 1; i < seq.length; i++) {
         const a = m.pts[seq[i - 1]], b = m.pts[seq[i]], leg = motor.rota(a.lat, a.lon, b.lat, b.lon);
         if (!leg) throw new Error('trecho sem caminho');
+        leg.passos = self.RadianManobras.gerar(leg, { destino: i === seq.length - 1 ? 'seu destino' : 'a parada ' + i });
         legs.push(leg);
       }
       ok({ cobre: true, ordem: r.ordem, custo: r.custo, exato: r.exato, legs, ms: { matriz: tMat, otimizacao: r.ms, total: Date.now() - t0 } });

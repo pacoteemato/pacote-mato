@@ -2,7 +2,7 @@
  * Só existe na variante "Radian Teste". Botão flutuante "R" abre o painel. Tudo roda no aparelho; só o download de pacotes usa rede (opcional). */
 (function () {
   'use strict';
-  const BASE = 'radian-teste/mod/'; const MODS = ['radian-engine.js', 'radian-geocoder.js', 'indice-compacto.js', 'radian-maps.js', 'perfil-dispositivo.js'];
+  const BASE = 'radian-teste/mod/'; const MODS = ['mvt-vias.js', 'radian-engine.js', 'radian-geocoder.js', 'indice-compacto.js', 'radian-maps.js', 'perfil-dispositivo.js'];
   const ESTADO = { perfil: null, maps: null, geo: null, motor: null, regiaoGeo: null, regiaoMalha: null };
   const $ = (t, a, h) => { const e = document.createElement(t); if (a) Object.assign(e, a); if (h != null) e.innerHTML = h; return e; };
   const sha256 = async u => [...new Uint8Array(await crypto.subtle.digest('SHA-256', u))].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -18,7 +18,7 @@
     const info = { deviceMemoryGB: navigator.deviceMemory, nucleos: navigator.hardwareConcurrency, reduzirMovimento: matchMedia('(prefers-reduced-motion: reduce)').matches, economiaDados: !!(navigator.connection && navigator.connection.saveData) };
     ESTADO.info = info; ESTADO.perfil = RadianPerfil.criar(info, { get: k => localStorage.getItem(k), set: (k, v) => localStorage.setItem(k, v) });
     ESTADO.maps = RadianMaps.criar({ rede, armazem, sha256, aoMudar: (id, e) => atualizarRegiao(id, e) });
-    window.RadianTeste = ESTADO; ESTADO.usar = usar; ESTADO.registrarGlobais = registrarGlobais;
+    ligarMapaOffline(); window.RadianTeste = ESTADO; ESTADO.usar = usar; ESTADO.registrarGlobais = registrarGlobais;
     ESTADO.autoAbrir = async () => { for (const e of await ESTADO.maps.instalados()) if (e.completo && !((/rgeo2$/.test(e.arquivo) && ESTADO.geo) || (/rgraph$/.test(e.arquivo) && ESTADO.motor))) { try { await usar(e); } catch (err) { escreve('falha ao abrir ' + e.id + ': ' + err.message); } } };
   }
   function entrarLocal() { localStorage.setItem('rt_local', '1'); const st = document.getElementById('rt-gate') || document.head.appendChild($('style', { id: 'rt-gate' }, '#telaBloqueio{display:none!important}')); try { window.usuarioAtualZap = 'teste-radian'; aplicarAcessoAtivo('teste-radian', { teste: true }); } catch (e) { console.warn('entrarLocal', e); } }
@@ -38,7 +38,7 @@
     const t0 = performance.now(); const bytes = await ESTADO.maps.abrir(r.id); const arq = r.arquivo || ''; const t1 = performance.now();
     if (/rgeo2$/.test(arq)) { ESTADO.geo = RadianIndiceCompacto.abrir(bytes, { lru: ESTADO.perfil.atual().dados.ruasEmCache }); ESTADO.regiaoGeo = r.id; escreve(`geocoder aberto: ${ESTADO.geo.total} endereços, ${(performance.now() - t0).toFixed(0)} ms (leitura ${(t1 - t0).toFixed(0)} ms)`); }
     else if (/rgraph$/.test(arq)) { const st = await motorW.abrir(bytes); ESTADO.motor = true; ESTADO.regiaoMalha = r.id; ESTADO.bbox = r.bbox; escreve(`malha aberta (em segundo plano): ${JSON.stringify(st)}, ${(performance.now() - t0).toFixed(0)} ms`); }
-    registrarGlobais(); mem();
+    if (ESTADO.motor) ESTADO.malhaPronta(); registrarGlobais(); mem();
   }
   // Ponte para o Radian Engine em Web Worker (a malha fica fora da thread da interface)
   const motorW = (() => { let w = null, n = 0; const esp = new Map();
@@ -47,6 +47,16 @@
     return { abrir: async bytes => { const buf = bytes.buffer.byteLength === bytes.byteLength ? bytes.buffer : bytes.slice().buffer; return (await pedir({ tipo: 'abrir', bytes: buf }, [buf])).stats; }, pedir };
   })();
   ESTADO.motorW = motorW;
+  // Mapa visual 100% offline: tiles vetoriais gerados no aparelho a partir da malha viária aberta (protocolo radian://z/x/y)
+  let malhaPronta; const aguardaMalha = new Promise(r => (malhaPronta = r)); ESTADO.malhaPronta = malhaPronta;
+  function ligarMapaOffline() {
+    const ml = window.maplibregl; if (ml && ml.addProtocol && !ESTADO.protocolo) { ESTADO.protocolo = true;
+      ml.addProtocol('radian', async (params) => { const [z, x, y] = params.url.replace('radian://', '').split('/').map(Number); await aguardaMalha; const r = await motorW.pedir({ tipo: 'tile', z, x, y }); return { data: r.bytes }; }); }
+    const cfg = window.PEMATO_MAP_CONFIG; if (cfg && !ESTADO.cfgOffline) { ESTADO.cfgOffline = true; const original = cfg.mapStyleUrl;
+      const usar = () => localStorage.getItem('rt_mapa_offline') === '1' || (localStorage.getItem('rt_mapa_offline') !== '0' && !navigator.onLine);
+      Object.defineProperty(cfg, 'mapStyleUrl', { configurable: true, get: () => (usar() ? RadianMvtVias.estilo() : original) }); }
+  }
+  ESTADO.ligarMapaOffline = ligarMapaOffline;
   // Pontes para o app principal (servico-rota.js / geocodificacao.js procuram estes objetos globais).
   function registrarGlobais() {
     const E = ESTADO;
@@ -57,7 +67,7 @@
       calcular: (pts, temFim, prog) => motorW.pedir({ tipo: 'calcular', pts, temFim, limiteMs: E.perfil.atual().dados.limiteOtimizacaoMs }, null, prog)
     };
   }
-  function mem() { const m = performance.memory; document.getElementById('rt-mem').textContent = m ? `heap JS ${fmt(m.usedJSHeapSize)} / limite ${fmt(m.jsHeapSizeLimit)}` : 'memória JS indisponível'; }
+  function mem() { const m = performance.memory; const el = document.getElementById('rt-mem'); if (!el) return; el.textContent = m ? `heap JS ${fmt(m.usedJSHeapSize)} / limite ${fmt(m.jsHeapSizeLimit)}` : 'memória JS indisponível'; }
   function buscar() { if (!ESTADO.geo) return escreve('abra primeiro um pacote de endereços'); const q = document.getElementById('rt-end').value; const t = performance.now(); const r = RadianGeocoder.geocodificar(ESTADO.geo, q); const ms = (performance.now() - t).toFixed(2);
     escreve(`"${q}" → ${r.ok ? r.precisao + ' conf ' + r.confianca + ' (' + r.lat.toFixed(5) + ', ' + r.lon.toFixed(5) + ')' + (r.exigeConfirmacao ? ' [confirmar]' : '') : 'RECUSADO: ' + r.motivo + (r.opcoes ? ' ' + JSON.stringify(r.opcoes.slice(0, 3)) : '') + (r.candidato ? ' (só a rua)' : '')} em ${ms} ms`); mem(); }
   async function bench(n) { if (!ESTADO.motor || !ESTADO.bbox) return escreve('abra primeiro um pacote de malha');
@@ -72,12 +82,12 @@
 <h3 style="margin:0">Radian Teste <button id="rt-x" style="float:right">Fechar</button></h3>
 <p><small>RAM informada: ${ESTADO.info.deviceMemoryGB ?? '?'} GB · núcleos ${ESTADO.info.nucleos ?? '?'} · online: <b id="rt-on">${navigator.onLine}</b><br>Perfil automático: <b>${auto.nivel}</b> (${auto.motivo.join('; ')}) · <span id="rt-mem"></span></small></p>
 <label>Perfil <select id="rt-perfil"><option value="auto">Automático</option><option value="leve">Leve</option><option value="equilibrado">Equilibrado</option><option value="alto">Alta performance</option></select></label>
-<p><button id="rt-local">Entrar sem conta (modo teste isolado)</button><br><small>Este APK bloqueia Firebase, Worker, Geoapify e Mercado Pago: nenhum dado real é lido/gravado e nenhum crédito é gasto.</small></p><h4>1. Mapas regionais</h4><input id="rt-cat" placeholder="URL do catálogo (ex.: http://192.168.0.10:8765/catalogo.json)"><button id="rt-lista">Ver regiões</button><div id="rt-regioes"></div>
+<p><label><input type="checkbox" id="rt-mapaoff"> Usar mapa offline (desenhado no aparelho, sem internet; recarrega o app)</label></p><p><button id="rt-local">Entrar sem conta (modo teste isolado)</button><br><small>Este APK bloqueia Firebase, Worker, Geoapify e Mercado Pago: nenhum dado real é lido/gravado e nenhum crédito é gasto.</small></p><h4>1. Mapas regionais</h4><input id="rt-cat" placeholder="URL do catálogo (ex.: http://192.168.0.10:8765/catalogo.json)"><button id="rt-lista">Ver regiões</button><div id="rt-regioes"></div>
 <h4>2. Endereço (offline)</h4><input id="rt-end" placeholder="Rua Teodoro Sampaio 1000 - Pinheiros"><button id="rt-busca">Pesquisar</button>
 <h4>3. Otimizar entregas (offline)</h4><div id="rt-bench"></div><h4>Registro</h4><div id="rt-log"></div>`;
     document.body.appendChild(painel); log = document.getElementById('rt-log'); document.getElementById('rt-x').onclick = () => (painel.style.display = 'none');
     const sel = document.getElementById('rt-perfil'); sel.value = p.manual() || 'auto'; sel.onchange = () => { p.escolher(sel.value); escreve('perfil: ' + p.atual().id); };
-    document.getElementById('rt-cat').value = localStorage.getItem('rt_catalogo') || 'http://10.0.2.2:8765/catalogo.json'; document.getElementById('rt-lista').onclick = listar; document.getElementById('rt-local').onclick = () => { entrarLocal(); painel.style.display = 'none'; }; document.getElementById('rt-busca').onclick = buscar;
+    document.getElementById('rt-cat').value = localStorage.getItem('rt_catalogo') || 'http://10.0.2.2:8765/catalogo.json'; document.getElementById('rt-lista').onclick = listar; document.getElementById('rt-local').onclick = () => { entrarLocal(); painel.style.display = 'none'; }; document.getElementById('rt-busca').onclick = buscar; const mo = document.getElementById('rt-mapaoff'); mo.checked = localStorage.getItem('rt_mapa_offline') === '1'; mo.onchange = () => { localStorage.setItem('rt_mapa_offline', mo.checked ? '1' : '0'); location.reload(); };
     for (const n of [20, 50, 100, 200, 300, 500]) { const b = $('button', { textContent: n + ' paradas' }); b.onclick = () => bench(n); document.getElementById('rt-bench').appendChild(b); }
     addEventListener('online', () => (document.getElementById('rt-on').textContent = 'true')); addEventListener('offline', () => (document.getElementById('rt-on').textContent = 'false')); mem(); listar();
   }
