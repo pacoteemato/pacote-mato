@@ -37,27 +37,33 @@
   async function usar(r) {
     const t0 = performance.now(); const bytes = await ESTADO.maps.abrir(r.id); const arq = r.arquivo || ''; const t1 = performance.now();
     if (/rgeo2$/.test(arq)) { ESTADO.geo = RadianIndiceCompacto.abrir(bytes, { lru: ESTADO.perfil.atual().dados.ruasEmCache }); ESTADO.regiaoGeo = r.id; escreve(`geocoder aberto: ${ESTADO.geo.total} endereços, ${(performance.now() - t0).toFixed(0)} ms (leitura ${(t1 - t0).toFixed(0)} ms)`); }
-    else if (/rgraph$/.test(arq)) { ESTADO.motor = RadianEngine.criarMotorDeGrafo(RadianEngine.abrirGrafo(bytes)); ESTADO.regiaoMalha = r.id; ESTADO.bbox = r.bbox; escreve(`malha aberta: ${JSON.stringify(ESTADO.motor.stats)}, ${(performance.now() - t0).toFixed(0)} ms`); }
+    else if (/rgraph$/.test(arq)) { const st = await motorW.abrir(bytes); ESTADO.motor = true; ESTADO.regiaoMalha = r.id; ESTADO.bbox = r.bbox; escreve(`malha aberta (em segundo plano): ${JSON.stringify(st)}, ${(performance.now() - t0).toFixed(0)} ms`); }
     registrarGlobais(); mem();
   }
+  // Ponte para o Radian Engine em Web Worker (a malha fica fora da thread da interface)
+  const motorW = (() => { let w = null, n = 0; const esp = new Map();
+    const iniciarW = () => { w = new Worker(BASE + 'engine-worker.js'); w.onmessage = ev => { const m = ev.data, e = esp.get(m.id); if (!e) return; if (m.progresso) { e.prog && e.prog(m.progresso); return; } esp.delete(m.id); m.ok ? e.ok(m) : e.er(new Error(m.erro)); }; w.onerror = ev => { esp.forEach(e => e.er(new Error('worker: ' + ev.message))); esp.clear(); w = null; }; };
+    const pedir = (msg, transf, prog) => { if (!w) iniciarW(); return new Promise((ok, er) => { const id = ++n; esp.set(id, { ok, er, prog }); w.postMessage(Object.assign({ id }, msg), transf || []); }); };
+    return { abrir: async bytes => { const buf = bytes.buffer.byteLength === bytes.byteLength ? bytes.buffer : bytes.slice().buffer; return (await pedir({ tipo: 'abrir', bytes: buf }, [buf])).stats; }, pedir };
+  })();
+  ESTADO.motorW = motorW;
   // Pontes para o app principal (servico-rota.js / geocodificacao.js procuram estes objetos globais).
   function registrarGlobais() {
     const E = ESTADO;
     window.RadianGeocoderLocal = { somenteLocal: true, pronto: () => !!E.geo, geocodificar: q => RadianGeocoder.geocodificar(E.geo, q) };
     window.RadianMotorLocal = {
       pronto: () => !!E.motor && !!E.bbox,
-      cobre: pts => pts.every(p => p && p.lat >= E.bbox[0] && p.lat <= E.bbox[2] && p.lon >= E.bbox[1] && p.lon <= E.bbox[3] && E.motor.snap(p.lat, p.lon, 200)),
-      otimizar: (pts, temFim) => { const mx = E.motor.matrizEsparsa(pts, 12); return RadianEngine.otimizarEsparso(E.motor, pts, mx, { temFim, limiteMs: E.perfil.atual().dados.limiteOtimizacaoMs }); },
-      rota: (a, b) => E.motor.rota(a.lat, a.lon, b.lat, b.lon)
+      // assíncrono: matriz + otimização + traçado no Worker; devolve {cobre,ordem,legs,...}
+      calcular: (pts, temFim, prog) => motorW.pedir({ tipo: 'calcular', pts, temFim, limiteMs: E.perfil.atual().dados.limiteOtimizacaoMs }, null, prog)
     };
   }
   function mem() { const m = performance.memory; document.getElementById('rt-mem').textContent = m ? `heap JS ${fmt(m.usedJSHeapSize)} / limite ${fmt(m.jsHeapSizeLimit)}` : 'memória JS indisponível'; }
   function buscar() { if (!ESTADO.geo) return escreve('abra primeiro um pacote de endereços'); const q = document.getElementById('rt-end').value; const t = performance.now(); const r = RadianGeocoder.geocodificar(ESTADO.geo, q); const ms = (performance.now() - t).toFixed(2);
     escreve(`"${q}" → ${r.ok ? r.precisao + ' conf ' + r.confianca + ' (' + r.lat.toFixed(5) + ', ' + r.lon.toFixed(5) + ')' + (r.exigeConfirmacao ? ' [confirmar]' : '') : 'RECUSADO: ' + r.motivo + (r.opcoes ? ' ' + JSON.stringify(r.opcoes.slice(0, 3)) : '') + (r.candidato ? ' (só a rua)' : '')} em ${ms} ms`); mem(); }
-  async function bench(n) { if (!ESTADO.motor || !ESTADO.bbox) return escreve('abra primeiro um pacote de malha'); const bb = ESTADO.bbox, M = ESTADO.motor; let s = 5; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, cLa = (bb[0] + bb[2]) / 2, cLo = (bb[1] + bb[3]) / 2;
-    const sorteio = () => { for (let i = 0; i < 5000; i++) { const la = cLa + (rnd() - .5) * .07, lo = cLo + (rnd() - .5) * .08; if (M.snap(la, lo, 40)) return { lat: la, lon: lo }; } throw new Error('sem nó'); };
-    escreve(`otimizando ${n} paradas…`); await new Promise(r => setTimeout(r, 30)); const pts = Array.from({ length: n + 1 }, sorteio); let t = performance.now(); const mx = M.matrizEsparsa(pts, 12); const a = performance.now() - t; t = performance.now(); const o = RadianEngine.otimizarEsparso(M, pts, mx, { limiteMs: ESTADO.perfil.atual().dados.limiteOtimizacaoMs }); const b = performance.now() - t;
-    escreve(`${n} paradas: matriz ${a.toFixed(0)} ms + otimização ${b.toFixed(0)} ms = ${((a + b) / 1000).toFixed(1)} s | rota ${(o.custo / 60).toFixed(0)} min | exato=${o.exato} | perfil ${ESTADO.perfil.atual().id}`); mem(); }
+  async function bench(n) { if (!ESTADO.motor || !ESTADO.bbox) return escreve('abra primeiro um pacote de malha');
+    escreve(`otimizando ${n} paradas (em segundo plano)…`); const am = await motorW.pedir({ tipo: 'amostrar', bbox: ESTADO.bbox, n }); const t = performance.now(); let frames = 0, maior = 0, ult = performance.now(); const tick = () => { const a = performance.now(); maior = Math.max(maior, a - ult); ult = a; frames++; id = requestAnimationFrame(tick); }; let id = requestAnimationFrame(tick);
+    const o = await motorW.pedir({ tipo: 'calcular', pts: am.pts, temFim: false, limiteMs: ESTADO.perfil.atual().limiteOtimizacaoMs || ESTADO.perfil.atual().dados.limiteOtimizacaoMs }); cancelAnimationFrame(id);
+    escreve(`${n} paradas: matriz ${o.ms.matriz} ms + otimização ${o.ms.otimizacao} ms + traçado = ${(o.ms.total / 1000).toFixed(1)} s (total com mensagens ${((performance.now() - t) / 1000).toFixed(1)} s) | rota ${(o.custo / 60).toFixed(0)} min | exato=${o.exato} | interface: ${frames} quadros, pior pausa ${maior.toFixed(0)} ms | perfil ${ESTADO.perfil.atual().id}`); mem(); }
   function abrirPainel() {
     if (painel) { painel.style.display = 'block'; return; }
     painel = $('div', { id: 'rt-painel' }); const p = ESTADO.perfil, auto = p.automatico();

@@ -42,3 +42,9 @@ Não medidos: bateria, temperatura, FPS, estabilidade por horas, memória nativa
 
 ## Atualização 0.2 — geocodificação em lote
 Causa da lentidão: a lista e o mapa eram redesenhados a cada endereço (`pemato:geo:update`). Agora as atualizações são agrupadas em um quadro de animação (`roteirizacao.js`). Emulador (mesmas condições acima): 200 endereços **82 s → 0,56 s**; 100 → 0,24 s; 50 → 1,1 s. Otimização + traçado (200 paradas, emulador): 14,5 s. Continua sendo medição de emulador, não de celular.
+
+## Versão 0.3 — Engine em segundo plano + Dijkstra mais rápido
+- `js/engine/engine-worker.js`: a malha, a matriz, a otimização e o traçado rodam em um Web Worker; a interface não executa mais esse cálculo. O app chama `RadianMotorLocal.calcular()` (assíncrono, com progresso). Instalar por cima do 0.2 preserva os mapas baixados (mesma assinatura/ID; conferido no emulador).
+- `radian-engine.js` (mesmo resultado, testes iguais): heap em arrays tipados sem alocação, restrições de conversão consultadas só nas arestas que têm restrição, reset por lista de nós tocados em vez de `fill` de 566 mil posições. PC (Zona Leste): matriz 3,7–4,6 s → 2,2–2,6 s (~1,8×), custos de rota idênticos.
+- Emulador 2 GB/2 núcleos (não é celular), zona leste, total matriz+otimização+traçado: 50 paradas 5,5 s · 100 → 7,4 s · 200 → 8,2 s (era 14,5 s) · 300 → 10,1 s · 500 → 21,1 s. A primeira execução logo após abrir o app é bem mais lenta (JIT/abertura). Pior pausa de quadros medida ainda ~400–700 ms no emulador (CPU de 2 núcleos disputada com o próprio emulador): **não comprovado** que a interface fica fluida; precisa de teste em celular.
+- Próximo: paralelizar a matriz em vários Workers nos perfis Equilibrado/Alto, e ALT/CH apenas se as medições justificarem.

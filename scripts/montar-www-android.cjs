@@ -26,6 +26,6 @@ const copiar = (a, b) => { fs.mkdirSync(b, { recursive: true }); for (const n of
   fs.copyFileSync(path.join(raiz, 'android-teste', 'radian-teste', 'radian-android-teste.js'), (fs.mkdirSync(path.join(destino, 'radian-teste'), { recursive: true }), path.join(destino, 'radian-teste', 'radian-android-teste.js')));
   for (const f of ['radian-teste.html']) fs.copyFileSync(path.join(raiz, 'android-teste', 'radian-teste', f), path.join(destino, 'radian-teste', f));
   const mod = path.join(destino, 'radian-teste', 'mod'); fs.mkdirSync(mod, { recursive: true });
-  for (const f of ['js/engine/radian-engine.js', 'js/geocoder/radian-geocoder.js', 'js/geocoder/indice-compacto.js', 'js/maps/radian-maps.js', 'js/core/perfil-dispositivo.js']) fs.copyFileSync(path.join(raiz, f), path.join(mod, path.basename(f)));
+  for (const f of ['js/engine/radian-engine.js', 'js/engine/engine-worker.js', 'js/geocoder/radian-geocoder.js', 'js/geocoder/indice-compacto.js', 'js/maps/radian-maps.js', 'js/core/perfil-dispositivo.js']) fs.copyFileSync(path.join(raiz, f), path.join(mod, path.basename(f)));
   console.log('www montado em', destino);
 })().catch(e => { console.error(e); process.exit(1); });

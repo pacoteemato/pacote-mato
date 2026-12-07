@@ -108,7 +108,9 @@
     const out = new Int32Array(nE), cur = iniOut.slice(0, nN); for (let e = 0; e < nE; e++) out[cur[eDe[e]]++] = e;
     const proibido = new Set(), soPermite = new Map(); for (let q = 0; q < g.proibidoPares.length; q += 2) proibido.add(g.proibidoPares[q] * nE + g.proibidoPares[q + 1]);
     for (let q = 0; q < g.permitidosPares.length; q += 2) { const a = g.permitidosPares[q]; let st = soPermite.get(a); if (!st) soPermite.set(a, (st = new Set())); st.add(g.permitidosPares[q + 1]); }
-    const permitida = (a, b) => { if (proibido.has(a * nE + b)) return false; const s = soPermite.get(a); return !s || s.has(b); };
+    const temRestr = new Uint8Array(nE); // só consulta os Sets nas arestas que têm restrição de conversão (a imensa maioria não tem)
+    for (let q = 0; q < g.proibidoPares.length; q += 2) temRestr[g.proibidoPares[q]] = 1; soPermite.forEach((_, a) => { temRestr[a] = 1; });
+    const permitida = (a, b) => { if (!temRestr[a]) return true; if (proibido.has(a * nE + b)) return false; const s = soPermite.get(a); return !s || s.has(b); };
     const CEL = 0.002, { chaves, inicios, itens } = g.grade;
     const achaCelula = k => { let a = 0, b = chaves.length - 1; while (a <= b) { const m = (a + b) >> 1; if (chaves[m] === k) return m; if (chaves[m] < k) a = m + 1; else b = m - 1; } return -1; };
     function snap(la, lo, raioM) {
@@ -119,17 +121,20 @@
     }
 
     // heap binário (chave, valor), remoção preguiçosa
-    class Heap { constructor() { this.k = []; this.v = []; } get n() { return this.k.length; }
-      push(key, val) { const k = this.k, v = this.v; let i = k.length; k.push(key); v.push(val); while (i > 0) { const p = (i - 1) >> 1; if (k[p] <= key) break; k[i] = k[p]; v[i] = v[p]; i = p; } k[i] = key; v[i] = val; }
-      pop() { const k = this.k, v = this.v, rk = k[0], rv = v[0], lk = k.pop(), lv = v.pop(), n = k.length; if (n) { let i = 0; while (true) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && k[c + 1] < k[c]) c++; if (k[c] >= lk) break; k[i] = k[c]; v[i] = v[c]; i = c; } k[i] = lk; v[i] = lv; } return [rk, rv]; } }
+    // heap binário em arrays tipados (sem alocação por operação); remoção preguiçosa
+    class Heap { constructor() { this.cap = 1024; this.k = new Float64Array(this.cap); this.v = new Int32Array(this.cap); this.n = 0; this.rk = 0; this.rv = 0; }
+      push(key, val) { if (this.n === this.cap) { this.cap *= 2; const nk = new Float64Array(this.cap), nv = new Int32Array(this.cap); nk.set(this.k); nv.set(this.v); this.k = nk; this.v = nv; } const k = this.k, v = this.v; let i = this.n++; while (i > 0) { const p = (i - 1) >> 1; if (k[p] <= key) break; k[i] = k[p]; v[i] = v[p]; i = p; } k[i] = key; v[i] = val; }
+      pop() { const k = this.k, v = this.v; this.rk = k[0]; this.rv = v[0]; const n = --this.n; if (n) { const lk = k[n], lv = v[n]; let i = 0; while (true) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && k[c + 1] < k[c]) c++; if (k[c] >= lk) break; k[i] = k[c]; v[i] = v[c]; i = c; } k[i] = lk; v[i] = lv; } } }
+    const heapUnico = new Heap();
 
-    const T = new Float64Array(nE), M = new Float64Array(nE), P = new Int32Array(nE);
+    const T = new Float64Array(nE).fill(Infinity), M = new Float64Array(nE), P = new Int32Array(nE);
+    let tocados = 0, tocadosL = new Int32Array(1 << 16); const tocar = e => { if (tocados === tocadosL.length) { const n2 = new Int32Array(tocados * 2); n2.set(tocadosL); tocadosL = n2; } tocadosL[tocados++] = e; };
     // Dijkstra por arestas a partir de um nó. alvos: Map(nó -> true). Para quando todos forem alcançados.
     function varrer(origem, alvos, maxS) {
-      T.fill(Infinity); const h = new Heap(); let falta = alvos ? alvos.size : -1; const achados = new Map();
-      for (let q = iniOut[origem]; q < iniOut[origem + 1]; q++) { const e = out[q]; T[e] = eTempo[e]; M[e] = eLen[e]; P[e] = -1; h.push(T[e], e); }
+      for (let q = 0; q < tocados; q++) T[tocadosL[q]] = Infinity; tocados = 0; const h = heapUnico; h.n = 0; let falta = alvos ? alvos.size : -1; const achados = new Map();
+      for (let q = iniOut[origem]; q < iniOut[origem + 1]; q++) { const e = out[q]; T[e] = eTempo[e]; M[e] = eLen[e]; P[e] = -1; tocar(e); h.push(T[e], e); }
       while (h.n) {
-        const [t, e] = h.pop(); if (t > T[e]) continue; if (maxS && t > maxS) break;
+        h.pop(); const t = h.rk, e = h.rv; if (t > T[e]) continue; if (maxS && t > maxS) break;
         const v = ePara[e];
         if (alvos && alvos.has(v) && !achados.has(v)) { achados.set(v, e); if (--falta === 0) break; }
         else if (!alvos && !achados.has(v)) achados.set(v, e);
@@ -137,7 +142,7 @@
         for (let q = iniOut[v]; q < iniOut[v + 1]; q++) {
           const f = out[q]; if (!permitida(e, f)) continue;
           if (ePara[f] === rev && iniOut[v + 1] - iniOut[v] > 1) continue; // sem retorno em U (exceto beco sem saída)
-          const nt = t + eTempo[f]; if (nt < T[f]) { T[f] = nt; M[f] = M[e] + eLen[f]; P[f] = e; h.push(nt, f); }
+          const nt = t + eTempo[f]; if (nt < T[f]) { if (T[f] === Infinity) tocar(f); T[f] = nt; M[f] = M[e] + eLen[f]; P[f] = e; h.push(nt, f); }
         }
       }
       return achados;

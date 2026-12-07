@@ -498,6 +498,23 @@
       try {
         const grupos = gruposFisicosPendentes(rota), ini = coord(rota.pontoInicial), fimC = rota.pontoFinal ? coord(rota.pontoFinal) : (rota.retornarAoInicio ? ini : null);
         const reps = grupos.map(g => coord(g.representante)), pts = [ini, ...reps, ...(fimC ? [fimC] : [])];
+        // Caminho assíncrono (Web Worker): a interface não trava durante matriz/otimização/traçado.
+        if (typeof MOTOR.calcular === 'function') {
+          progresso('Calculando a sequência', 'Ordenando as paradas no seu aparelho (Radian Engine)…');
+          const rw = await MOTOR.calcular(pts, !!fimC, t => progresso(t === 'tracando' ? 'Calculando o percurso' : 'Calculando a sequência', t === 'tracando' ? 'Traçando o caminho pelas ruas no aparelho…' : 'Ordenando as paradas no seu aparelho (Radian Engine)…'));
+          if (rw && rw.cobre) {
+            const ordemGrupos = rw.ordem.map(i => grupos[i - 1]);
+            const ordemFinal = normalizarOrdemPorParadaFisica(copia(), expandirOrdemFisica(grupos, ordemGrupos.map(g => String(g.representante.id))));
+            const seq = [ini, ...ordemGrupos.map(g => coord(g.representante)), ...(fimC ? [fimC] : [])], coords = [], legs = [], waypoints = [{ location: [ini.lon, ini.lat] }];
+            let d = 0, t = 0;
+            rw.legs.forEach((leg, k) => { (k === 0 ? leg.pontos : leg.pontos.slice(1)).forEach(p => coords.push(p)); d += leg.metros; t += leg.tempoS; legs.push({ distance: leg.metros, time: leg.tempoS, ruas: leg.ruas }); waypoints.push({ location: [seq[k + 1].lon, seq[k + 1].lat] }); });
+            const route = { ok: true, provider: 'radian-engine-local', segmentado: false, segmentos: 1, feature: { type: 'Feature', geometry: { type: 'LineString', coordinates: coords }, properties: { distance: d, time: t, legs, waypoints } } };
+            const fis = grupos.length;
+            return { ordem: ordemFinal, orderIds: ordemFinal, tipo: objetivo, origem: 'Radian Engine (no aparelho)', route, distance: d, drivingTime: t, provider: 'radian-engine-local', physicalStopCount: fis, deliveryCount: ordemFinal.length,
+              totalTime: t + fis * Math.max(0, Number(rota.tempoParadaSegundos || 0)),
+              comparacao: { objetivo, modo: 'radian-engine', avaliadas: [{ origem: 'Radian Engine (no aparelho)', tipo: objetivo, distancia: d, tempo: t }], falhas: [] } };
+          }
+        } else
         if (MOTOR.cobre(pts)) {
           progresso('Calculando a sequência', 'Ordenando as paradas no seu aparelho (Radian Engine)…');
           const r = MOTOR.otimizar(pts, !!fimC);
