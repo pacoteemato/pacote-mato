@@ -20,6 +20,27 @@
     for (let c = 0; c < 3; c++) { const v = B(); v.uint(5, c); L.bytes(4, Uint8Array.from(v.a)); } L.uint(5, EXT);
     const T = B(); T.bytes(3, Uint8Array.from(L.a)); return Uint8Array.from(T.a);
   }
+  /* feats: [{cls, nome, linhas:[[[x,y],...],...]}] em coordenadas locais do tile (0..4096) → MVT com rótulo 'nome' */
+  function codificarLinhas(feats) {
+    const nomes = [], idxN = new Map(), L = B(); L.uint(15, 2); L.str(1, 'vias');
+    for (const ft of feats) { const g = B(); let ox = 0, oy = 0;
+      for (const ln of ft.linhas) { if (ln.length < 2) continue; g.v((1 & 7) | (1 << 3)); g.v(zz(ln[0][0] - ox)); g.v(zz(ln[0][1] - oy)); ox = ln[0][0]; oy = ln[0][1]; g.v((2 & 7) | ((ln.length - 1) << 3)); for (let i = 1; i < ln.length; i++) { g.v(zz(ln[i][0] - ox)); g.v(zz(ln[i][1] - oy)); ox = ln[i][0]; oy = ln[i][1]; } }
+      if (!g.a.length) continue; const f = B(), tg = B(); tg.v(0); tg.v(ft.cls); if (ft.nome) { let k = idxN.get(ft.nome); if (k === undefined) { k = nomes.length; nomes.push(ft.nome); idxN.set(ft.nome, k); } tg.v(1); tg.v(3 + k); }
+      f.bytes(2, Uint8Array.from(tg.a)); f.uint(3, 2); f.bytes(4, Uint8Array.from(g.a)); L.bytes(2, Uint8Array.from(f.a)); }
+    L.str(3, 'cls'); L.str(3, 'nome'); for (let c = 0; c < 3; c++) { const v = B(); v.uint(5, c); L.bytes(4, Uint8Array.from(v.a)); } for (const n of nomes) { const v = B(); v.str(1, n); L.bytes(4, Uint8Array.from(v.a)); } L.uint(5, EXT);
+    const T = B(); T.bytes(3, Uint8Array.from(L.a)); return Uint8Array.from(T.a);
+  }
+  // estilo com rótulos, para o pacote de tiles pré-gerados (.rtiles)
+  function estiloPacote(glyphs) {
+    const lin = (id, f, minzoom, cor, w) => ({ id, type: 'line', source: 'radian', 'source-layer': 'vias', filter: f, minzoom, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': cor, 'line-width': w } });
+    const W = (a, b, c) => ['interpolate', ['exponential', 1.6], ['zoom'], 10, a, 16, b, 19, c];
+    const rot = (id, cls, minzoom, tam, fonte) => ({ id, type: 'symbol', source: 'radian', 'source-layer': 'vias', filter: ['all', ['==', 'cls', cls], ['has', 'nome']], minzoom, layout: { 'symbol-placement': 'line', 'text-field': ['get', 'nome'], 'text-font': [fonte], 'text-size': tam, 'text-max-angle': 35, 'symbol-spacing': 280 }, paint: { 'text-color': '#2b2b2b', 'text-halo-color': '#ffffff', 'text-halo-width': 1.6 } });
+    return { version: 8, glyphs, sources: { radian: { type: 'vector', tiles: ['radian://{z}/{x}/{y}'], minzoom: 10, maxzoom: 15, attribution: '© OpenStreetMap contributors (ODbL)' } },
+      layers: [{ id: 'fundo', type: 'background', paint: { 'background-color': '#f4f1ea' } },
+        lin('c-local', ['==', 'cls', 0], 13, '#cfc9bd', W(1.2, 6.5, 17)), lin('c-col', ['==', 'cls', 1], 11, '#d9a85b', W(1.2, 8.5, 21)), lin('c-art', ['==', 'cls', 2], 10, '#d9873a', W(1.2, 10.5, 25)),
+        lin('v-local', ['==', 'cls', 0], 13, '#ffffff', W(0.6, 5, 15)), lin('v-col', ['==', 'cls', 1], 11, '#fdd9a0', W(0.6, 7, 19)), lin('v-art', ['==', 'cls', 2], 10, '#f6a74b', W(0.6, 9, 23)),
+        rot('n-art', 2, 12, 13, 'Noto Sans Bold'), rot('n-col', 1, 14, 12, 'Noto Sans Regular'), rot('n-local', 0, 15, 11, 'Noto Sans Regular')] };
+  }
   // estilo MapLibre que consome radian://{z}/{x}/{y}
   function estilo() {
     return { version: 8, sources: { radian: { type: 'vector', tiles: ['radian://{z}/{x}/{y}'], minzoom: 8, maxzoom: 16, attribution: '© OpenStreetMap contributors (ODbL)' } },
@@ -28,5 +49,5 @@
         { id: 'vias-coletora', type: 'line', source: 'radian', 'source-layer': 'vias', filter: ['==', 'cls', 1], minzoom: 11, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fdd9a0', 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 11, 0.8, 16, 7, 19, 18] } },
         { id: 'vias-arterial', type: 'line', source: 'radian', 'source-layer': 'vias', filter: ['==', 'cls', 2], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#f6a74b', 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 8, 0.8, 16, 9, 19, 22] } }] };
   }
-  return Object.freeze({ codificar, tileBox, estilo, EXT });
+  return Object.freeze({ codificar, codificarLinhas, tileBox, estilo, estiloPacote, EXT });
 });

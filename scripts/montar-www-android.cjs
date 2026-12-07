@@ -25,7 +25,8 @@ const copiar = (a, b) => { fs.mkdirSync(b, { recursive: true }); for (const n of
   const js = (d) => { for (const n of fs.readdirSync(d)) { const x = path.join(d, n); if (fs.statSync(x).isDirectory()) js(x); else if (/\.js$/.test(n)) { const t = fs.readFileSync(x, 'utf8'), t2 = troca(t); if (t !== t2) { fs.writeFileSync(x, t2); console.log('reescrito', path.relative(destino, x)); } } } }; js(path.join(destino, 'js'));
   fs.copyFileSync(path.join(raiz, 'android-teste', 'radian-teste', 'radian-android-teste.js'), (fs.mkdirSync(path.join(destino, 'radian-teste'), { recursive: true }), path.join(destino, 'radian-teste', 'radian-android-teste.js')));
   for (const f of ['radian-teste.html']) fs.copyFileSync(path.join(raiz, 'android-teste', 'radian-teste', f), path.join(destino, 'radian-teste', f));
+  fs.cpSync(path.join(raiz, 'android-teste', 'radian-teste', 'fontes'), path.join(destino, 'radian-teste', 'fontes'), { recursive: true });
   const mod = path.join(destino, 'radian-teste', 'mod'); fs.mkdirSync(mod, { recursive: true });
-  for (const f of ['js/engine/radian-engine.js', 'js/engine/engine-worker.js', 'js/engine/manobras.js', 'js/mapa/mvt-vias.js', 'js/geocoder/radian-geocoder.js', 'js/geocoder/indice-compacto.js', 'js/maps/radian-maps.js', 'js/core/perfil-dispositivo.js']) fs.copyFileSync(path.join(raiz, f), path.join(mod, path.basename(f)));
+  for (const f of ['js/engine/radian-engine.js', 'js/engine/engine-worker.js', 'js/engine/manobras.js', 'js/mapa/mvt-vias.js', 'js/mapa/rtiles.js', 'js/geocoder/radian-geocoder.js', 'js/geocoder/indice-compacto.js', 'js/maps/radian-maps.js', 'js/core/perfil-dispositivo.js']) fs.copyFileSync(path.join(raiz, f), path.join(mod, path.basename(f)));
   console.log('www montado em', destino);
 })().catch(e => { console.error(e); process.exit(1); });
