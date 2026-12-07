@@ -1,0 +1,11 @@
+'use strict';
+const assert = require('node:assert/strict'), P = require('../js/core/perfil-dispositivo.js');
+for (const [ram, nuc, esperado] of [[2048, 4, 'leve'], [3072, 8, 'leve'], [4096, 8, 'equilibrado'], [4096, 4, 'leve'], [6144, 8, 'alto'], [8192, 8, 'alto'], [12288, 8, 'alto'], [8192, 4, 'equilibrado'], [null, null, 'equilibrado']]) assert.equal(P.detectar({ ramMB: ram, nucleos: nuc }).nivel, esperado, `RAM ${ram} / ${nuc} núcleos`);
+assert.equal(P.detectar({ ramMB: 8192, nucleos: 8, reduzirMovimento: true }).nivel, 'leve');
+const store = {}, g = P.criar({ ramMB: 6144, nucleos: 8 }, { get: k => store[k] || null, set: (k, v) => (store[k] = v) });
+assert.equal(g.atual().id, 'alto'); assert.equal(g.pressaoDeMemoria().id, 'equilibrado'); assert.equal(g.pressaoDeMemoria().id, 'leve'); assert.equal(g.pressaoDeMemoria().id, 'leve');
+g.escolher('alto'); assert.equal(g.atual().id, 'alto', 'escolha manual vence'); assert.equal(store.radian_perfil, 'alto'); g.escolher('auto'); assert.equal(g.manual(), null);
+assert.ok(g.intervaloGps({ navegando: true }) <= g.intervaloGps({ emMovimento: true }) && g.intervaloGps({ emMovimento: true }) < g.intervaloGps({}));
+for (const id of Object.keys(P.PERFIS)) assert.ok(P.PERFIS[id].gps.navegando <= 1000, 'navegação nunca com GPS lento: ' + id);
+assert.throws(() => g.escolher('turbo'));
+console.log('PASSOU: perfis Leve/Equilibrado/Alto (detecção por RAM/núcleos, escolha manual, rebaixo por pouca memória, GPS adaptativo).');

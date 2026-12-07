@@ -39,7 +39,8 @@
     return v / 3.6;
   }
 
-  function criarMotor(osm) {
+  /* Fase 1 (no PC): OSM → grafo em TypedArrays compactos. Serializável (serializarGrafo) para o aparelho abrir SEM reprocessar o OSM. */
+  function construirGrafo(osm) {
     const el = osm.elements || [], pos = new Map(), vias = [], restr = [];
     for (const e of el) { if (e.type === 'node') pos.set(e.id, e); else if (e.type === 'way' && e.tags && acessoMoto(e.tags)) vias.push(e); else if (e.type === 'relation' && e.tags && e.tags.type === 'restriction') restr.push(e); }
     const idNo = new Map(), lat = [], lon = [];
@@ -88,13 +89,32 @@
         while (st.length) { const u = st.pop(); tam++; for (let q = iniIn[u]; q < iniIn[u + 1]; q++) { const v = inn[q]; if (comp[v] < 0) { comp[v] = nc; st.push(v); } } }
         if (tam > melhorT) { melhorT = tam; melhorC = nc; } nc++; }
       for (let i = 0; i < nN; i++) if (comp[i] === melhorC) forte[i] = 1; }
-    // índice espacial (grade)
-    const CEL = 0.002, grade = new Map(), kc = (la, lo) => Math.floor(la / CEL) + ',' + Math.floor(lo / CEL);
-    for (let i = 0; i < nN; i++) { if (!forte[i] || iniOut[i + 1] === iniOut[i]) continue; const k = kc(lat[i], lon[i]); const a = grade.get(k); if (a) a.push(i); else grade.set(k, [i]); }
+    // índice espacial (grade) pré-calculado: células ordenadas + intervalos
+    const CEL = 0.002, cel = new Map();
+    for (let i = 0; i < nN; i++) { if (!forte[i] || iniOut[i + 1] === iniOut[i]) continue; const k = Math.floor(lat[i] / CEL) * 1000003 + Math.floor(lon[i] / CEL); const a = cel.get(k); if (a) a.push(i); else cel.set(k, [i]); }
+    const chaves = Float64Array.from([...cel.keys()].sort((a, b) => a - b)), inicios = new Int32Array(chaves.length + 1), itens = new Int32Array([...cel.values()].reduce((t, a) => t + a.length, 0));
+    { let p = 0; chaves.forEach((k, q) => { inicios[q] = p; for (const v of cel.get(k)) itens[p++] = v; }); inicios[chaves.length] = p; }
+    const proibidoPares = [], permitidosPares = []; for (const k of proibido) proibidoPares.push(Math.floor(k / nE), k % nE); for (const [a, set] of soPermite) for (const b of set) permitidosPares.push(a, b);
+    return { v: 1, lat: Int32Array.from(lat, v => Math.round(v * 1e7)), lon: Int32Array.from(lon, v => Math.round(v * 1e7)), eDe: Int32Array.from(eDe), ePara: Int32Array.from(ePara), eLen: Float32Array.from(eLen), eTempo: Float32Array.from(eTempo), eNome: Int32Array.from(eNome), nomes,
+      forte, proibidoPares: Int32Array.from(proibidoPares), permitidosPares: Int32Array.from(permitidosPares), grade: { chaves, inicios, itens }, nRestr, nVias: vias.length };
+  }
+
+  /* Fase 2 (no aparelho): grafo compacto → motor de rotas. Só calcula adjacência CSR e tabelas de restrição. */
+  function criarMotorDeGrafo(g) {
+    const nN = g.lat.length, nE = g.eDe.length, eDe = g.eDe, ePara = g.ePara, eLen = g.eLen, eTempo = g.eTempo, eNome = g.eNome, nomes = g.nomes, forte = g.forte, nRestr = g.nRestr;
+    const lat = Float64Array.from(g.lat, v => v / 1e7), lon = Float64Array.from(g.lon, v => v / 1e7);
+    const iniOut = new Int32Array(nN + 1); for (let e = 0; e < nE; e++) iniOut[eDe[e] + 1]++;
+    for (let i = 0; i < nN; i++) iniOut[i + 1] += iniOut[i];
+    const out = new Int32Array(nE), cur = iniOut.slice(0, nN); for (let e = 0; e < nE; e++) out[cur[eDe[e]]++] = e;
+    const proibido = new Set(), soPermite = new Map(); for (let q = 0; q < g.proibidoPares.length; q += 2) proibido.add(g.proibidoPares[q] * nE + g.proibidoPares[q + 1]);
+    for (let q = 0; q < g.permitidosPares.length; q += 2) { const a = g.permitidosPares[q]; let st = soPermite.get(a); if (!st) soPermite.set(a, (st = new Set())); st.add(g.permitidosPares[q + 1]); }
+    const permitida = (a, b) => { if (proibido.has(a * nE + b)) return false; const s = soPermite.get(a); return !s || s.has(b); };
+    const CEL = 0.002, { chaves, inicios, itens } = g.grade;
+    const achaCelula = k => { let a = 0, b = chaves.length - 1; while (a <= b) { const m = (a + b) >> 1; if (chaves[m] === k) return m; if (chaves[m] < k) a = m + 1; else b = m - 1; } return -1; };
     function snap(la, lo, raioM) {
       const lim = raioM || 150; let melhor = -1, bd = Infinity;
       const cy = Math.floor(la / CEL), cx = Math.floor(lo / CEL), anel = Math.ceil(lim / 200) + 1;
-      for (let dy = -anel; dy <= anel; dy++) for (let dx = -anel; dx <= anel; dx++) { const a = grade.get((cy + dy) + ',' + (cx + dx)); if (!a) continue; for (const i of a) { const d = haversine(la, lo, lat[i], lon[i]); if (d < bd) { bd = d; melhor = i; } } }
+      for (let dy = -anel; dy <= anel; dy++) for (let dx = -anel; dx <= anel; dx++) { const q = achaCelula((cy + dy) * 1000003 + (cx + dx)); if (q < 0) continue; for (let p = inicios[q]; p < inicios[q + 1]; p++) { const i = itens[p], d = haversine(la, lo, lat[i], lon[i]); if (d < bd) { bd = d; melhor = i; } } }
       return bd <= lim ? { no: melhor, distanciaM: bd } : null;
     }
 
@@ -163,7 +183,23 @@
       for (const [i, js] of porOrigem) { const alvos = new Map(), porNo = new Map(); for (const j of js) { if (mx.nos[j] === mx.nos[i]) { mx.tempo[i * n + j] = 0; mx.metros[i * n + j] = 0; mx.conhecido[i * n + j] = 1; continue; } alvos.set(mx.nos[j], true); const a = porNo.get(mx.nos[j]); if (a) a.push(j); else porNo.set(mx.nos[j], [j]); }
         if (!alvos.size) continue; const ach = varrer(mx.nos[i], alvos, maxS); ach.forEach((e, v) => { for (const j of porNo.get(v) || []) { mx.tempo[i * n + j] = T[e]; mx.metros[i * n + j] = M[e]; mx.conhecido[i * n + j] = 1; } }); for (const [, js2] of porNo) for (const j of js2) mx.conhecido[i * n + j] = 1; }
     }
-    return { stats: { nosNaComponentePrincipal: forte.reduce((x, y) => x + y, 0), nos: nN, arestas: nE, restricoesAplicadas: nRestr, viasRoteaveis: vias.length }, snap, rota, matriz, matrizEsparsa, completarPares, nomes };
+    return { stats: { nosNaComponentePrincipal: forte.reduce((x, y) => x + y, 0), nos: nN, arestas: nE, restricoesAplicadas: nRestr, viasRoteaveis: g.nVias }, snap, rota, matriz, matrizEsparsa, completarPares, nomes };
+  }
+  function criarMotor(osm) { return criarMotorDeGrafo(construirGrafo(osm)); }
+
+  /* Formato binário do pacote de malha viária (.rgraph): u32 tamanho do cabeçalho JSON | cabeçalho (nomes, contagens) | colunas na ordem fixa. */
+  const COLS = [['lat', Int32Array], ['lon', Int32Array], ['eDe', Int32Array], ['ePara', Int32Array], ['eLen', Float32Array], ['eTempo', Float32Array], ['eNome', Int32Array], ['forte', Uint8Array], ['proibidoPares', Int32Array], ['permitidosPares', Int32Array], ['gChaves', Float64Array], ['gInicios', Int32Array], ['gItens', Int32Array]];
+  function serializarGrafo(g) {
+    const arr = { ...g, gChaves: g.grade.chaves, gInicios: g.grade.inicios, gItens: g.grade.itens };
+    let cab = JSON.stringify({ v: 1, nomes: g.nomes, nRestr: g.nRestr, nVias: g.nVias, n: COLS.map(([k]) => arr[k].length) }); const enc = new TextEncoder(); let cb = enc.encode(cab); const pad = (4 + cb.length) % 8 ? 8 - (4 + cb.length) % 8 : 0; cb = enc.encode(cab + ' '.repeat(pad));
+    const total = 4 + cb.length + COLS.reduce((t, [k]) => t + arr[k].byteLength + ((8 - arr[k].byteLength % 8) % 8), 0), out = new Uint8Array(total); new DataView(out.buffer).setUint32(0, cb.length, true); out.set(cb, 4); let p = 4 + cb.length;
+    for (const [k] of COLS) { out.set(new Uint8Array(arr[k].buffer, arr[k].byteOffset, arr[k].byteLength), p); p += arr[k].byteLength + ((8 - arr[k].byteLength % 8) % 8); } return out;
+  }
+  function abrirGrafo(bytes) {
+    let u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes); if (u8.byteOffset % 8) u8 = Uint8Array.from(u8);
+    const hl = new DataView(u8.buffer, u8.byteOffset).getUint32(0, true), cab = JSON.parse(new TextDecoder().decode(u8.subarray(4, 4 + hl))); let p = u8.byteOffset + 4 + hl; const r = {};
+    COLS.forEach(([k, T], q) => { const n = cab.n[q]; r[k] = new T(u8.buffer, p, n); p += n * T.BYTES_PER_ELEMENT; p += (8 - (n * T.BYTES_PER_ELEMENT) % 8) % 8; });
+    return { v: 1, lat: r.lat, lon: r.lon, eDe: r.eDe, ePara: r.ePara, eLen: r.eLen, eTempo: r.eTempo, eNome: r.eNome, nomes: cab.nomes, forte: r.forte, proibidoPares: r.proibidoPares, permitidosPares: r.permitidosPares, grade: { chaves: r.gChaves, inicios: r.gInicios, itens: r.gItens }, nRestr: cab.nRestr, nVias: cab.nVias };
   }
 
   /* Sequenciamento sobre matriz (custos assimétricos). índice 0 = início; 1..k paradas; k+1 = fim (opcional). */
@@ -215,5 +251,5 @@
   }
   function custoSequencia(C, n, ordemComInicio) { let s = 0; for (let i = 1; i < ordemComInicio.length; i++) s += C[ordemComInicio[i - 1] * n + ordemComInicio[i]]; return s; }
 
-  return Object.freeze({ criarMotor, otimizarMatriz, otimizarEsparso, custoSequencia, haversine });
+  return Object.freeze({ criarMotor, construirGrafo, criarMotorDeGrafo, serializarGrafo, abrirGrafo, otimizarMatriz, otimizarEsparso, custoSequencia, haversine });
 });

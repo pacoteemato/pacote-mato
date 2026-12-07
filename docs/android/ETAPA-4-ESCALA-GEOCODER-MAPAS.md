@@ -66,3 +66,14 @@ Chamada paga = 2 requisições ao Durable Object + 2 escritas; pedidos negados *
 
 ## 8. Ainda NÃO feito (honesto)
 Grafo binário CSR/pacote regional do Engine; comparação com Valhalla/OSRM; merge OSM+CNEFE; Navigator curva a curva; perfis Leve/Equilibrado/Alta e medições por categoria de aparelho; shell Android/APK de teste (nenhum aparelho físico testado); bateria/temperatura.
+
+## 9. Atualização — pacote binário da malha viária (`.rgraph`) e perfis de desempenho
+`construirGrafo` (PC) → `serializarGrafo` → `abrirGrafo` + `criarMotorDeGrafo` (aparelho). TypedArrays (coordenadas 1e-7°, Float32 para custo), grade espacial pré-calculada, restrições de conversão em pares; teste prova que matriz/rota/snap/restrições são iguais ao motor direto.
+| Região | Antes (JSON→objetos) | Depois (`.rgraph`) |
+|---|---|---|
+| Zona Leste (297 mil nós / 566 mil arestas) | 3,6 s, RSS 512 MB | **abrir 145 ms, +44 MB**; arquivo **15,1 MB** (gz **7,1 MB**) |
+| Município de SP (1,24 mi nós / 2,32 mi arestas) | 19,5 s, RSS 1,47 GB | **abrir 565 ms, +156 MB**; arquivo **61,7 MB** (gz **29,3 MB**) |
+Otimização (PC, zona 8×8 km, matriz esparsa + 2-opt/Or-opt, pacote do município): 20 paradas ≈ 1,1 s · 100 ≈ 1,6 s · 200 ≈ 1,5 s · 300 ≈ 5,2 s · 500 ≈ 4,1 s (matriz+otimização; varia com a instância). Zona Leste: 500 paradas ≈ 2,7 s. **São números de desktop; no Android espere várias vezes mais — não comprovado.**
+Decisão: pacotes **por zona/distrito (~15 MB, +45 MB RAM)** são o alvo para celulares de 2–3 GB; o pacote do município inteiro (+156 MB) fica para aparelhos de ≥ 6 GB. CH/ALT continuam sem justificativa para entregas densas; só para paradas muito espalhadas (matriz esparsa de 22–49 s no município inteiro).
+`js/core/perfil-dispositivo.js`: perfis Leve/Equilibrado/Alto, detecção por RAM/núcleos/economia, escolha manual, rebaixo por pressão de memória, GPS adaptativo (navegação sempre ≤ 1 s em qualquer perfil). Perfis ainda não ligados à interface/Android.
+Teste de CI novos: `tests/engine-binario.test.cjs`, `tests/perfil-dispositivo.test.cjs`.

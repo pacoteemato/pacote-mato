@@ -47,6 +47,10 @@ jobs:
         run: node tests/indice-compacto.test.cjs
       - name: Testar Radian Maps (download, retomada, atualizacao incremental)
         run: node tests/radian-maps.test.cjs
+      - name: Testar pacote binario da malha viaria
+        run: node tests/engine-binario.test.cjs
+      - name: Testar perfis de desempenho do aparelho
+        run: node tests/perfil-dispositivo.test.cjs
 
   visual-android:
     runs-on: ubuntu-24.04
