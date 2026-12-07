@@ -13,8 +13,8 @@ android {
         applicationId = "com.pacoteemato.app.radianteste"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1-radian-teste"
+        versionCode = 2
+        versionName = "0.2-radian-teste"
         buildConfigField("boolean", "RADIAN_TESTE", "true")
         buildConfigField("boolean", "BILLING_DIAGNOSTICO_INTERNO", "false")
     }

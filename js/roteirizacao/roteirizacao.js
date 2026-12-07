@@ -2723,7 +2723,12 @@
     global.addEventListener('pemato:map-selection-change', event => atualizarToolbarDesenho(event.detail || {}));
 
     global.addEventListener('pemato:worker:update', () => { renderizarPreferencias(); atualizarDisponibilidadeAcoes(); atualizarAcaoPrincipal(); });
-    global.addEventListener('pemato:geo:update', () => { renderizarResumo(); renderizarLista(); global.PacoteEMatoMapa?.renderizar(); });
+    // Atualizações por parada são AGRUPADAS em um quadro de animação: lista+mapa eram redesenhados a cada endereço (O(n²) no DOM).
+    let geoUpdAgendado = false;
+    global.addEventListener('pemato:geo:update', () => {
+      if (geoUpdAgendado) return; geoUpdAgendado = true;
+      (global.requestAnimationFrame || (f => setTimeout(f, 16)))(() => { geoUpdAgendado = false; renderizarResumo(); renderizarLista(); global.PacoteEMatoMapa?.renderizar(); });
+    });
     global.addEventListener('pemato:geo:progress', event => {
       renderizarResumo();
       const overlay = $('routingBusyOverlay');
