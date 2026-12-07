@@ -183,7 +183,7 @@
       loadTimer = setTimeout(() => { if (!pronto) mostrarFallback('O mapa base não respondeu. Verifique sua conexão. A lista de paradas continua disponível.'); }, 10000);
       return true;
     } catch (erro) {
-      console.warn('Pacote É Mato: não foi possível ativar o mapa base de contingência.', erro);
+      console.warn('Radian: não foi possível ativar o mapa base de contingência.', erro);
       return false;
     }
   }
@@ -372,11 +372,11 @@
       mapa.on('style.load', mapaPronto);
       mapa.on('error', event => {
         const mensagem = event?.error?.message || String(event?.error || '');
-        console.warn('Pacote É Mato: falha no mapa.', mensagem);
+        console.warn('Radian: falha no mapa.', mensagem);
         if (!pronto && !fallbackBaseAtivo) setTimeout(() => { if (!pronto) ativarMapaBaseFallback(); }, 600);
       });
     } catch (erro) {
-      console.error('Pacote É Mato: erro ao iniciar mapa.', erro); mapa = null;
+      console.error('Radian: erro ao iniciar mapa.', erro); mapa = null;
       mostrarFallback('Não foi possível abrir o mapa. A roteirização continua disponível pela lista.');
     }
     return mapa;

@@ -502,7 +502,7 @@
       }, 9000);
       return true;
     } catch (erro) {
-      console.warn('Pacote É Mato: falha ao ativar mapa de contingência na navegação.', erro);
+      console.warn('Radian: falha ao ativar mapa de contingência na navegação.', erro);
       return false;
     }
   }
@@ -646,7 +646,7 @@
 
       mapa.on('error', ev => {
         const mensagem = ev?.error?.message || String(ev?.error || '');
-        console.warn('Pacote É Mato: falha no mapa de navegação.', mensagem);
+        console.warn('Radian: falha no mapa de navegação.', mensagem);
         if (!mapReady) {
           // Dá tempo para o estilo principal terminar antes de acionar contingência.
           setTimeout(() => {
@@ -655,7 +655,7 @@
         }
       });
     } catch (erro) {
-      console.error('Pacote É Mato: erro ao iniciar mapa de navegação.', erro);
+      console.error('Radian: erro ao iniciar mapa de navegação.', erro);
       mostrarFallbackMapa(erro?.message || 'Não foi possível abrir o mapa.');
     }
     return mapa;
@@ -805,7 +805,7 @@
           SOURCE_PROGRESS:global.diagnosticoNavegacaoV81?.SOURCE_PROGRESS || {type:'FeatureCollection',pontos:0},
           modo:modoMapaNavegacao
         });
-        console.info('[PACOTE É MATO][NAVEGAÇÃO][GEOMETRIA]', global.diagnosticoNavegacaoV81);
+        console.info('[RADIAN][NAVEGAÇÃO][GEOMETRIA]', global.diagnosticoNavegacaoV81);
       }
     } catch (_) {}
   }
@@ -1923,7 +1923,7 @@
       rota.status=anterior.status;
       rota.concluidoEm=anterior.concluidoEm;
       rota.conclusaoPendente=anterior.conclusaoPendente;
-      console.warn('Pacote É Mato: falha ao confirmar finalização',erro);
+      console.warn('Radian: falha ao confirmar finalização',erro);
       global.notificar?.('Não foi possível confirmar os resultados. A rota continua visível para conferência.');
     }
     if(!confirmada){finalizandoRota=false;return;}
@@ -1976,7 +1976,7 @@
     if (vozAtiva) moduloVozNavegacao()?.desbloquear?.({confirmar:false});
     await persistirSelecao({motivo:'navegacao_interna',navegacaoProvider:'pacote_emato',modoNavegacao:'navigation-active'});
     if(watchId==null)iniciarGPS();
-    if($('navGpsStatus'))$('navGpsStatus').textContent=emDestinoFinal()?'Navegando até o ponto final':'Navegação Pacote É Mato ativa';
+    if($('navGpsStatus'))$('navGpsStatus').textContent=emDestinoFinal()?'Navegando até o ponto final':'Navegação Radian ativa';
   }
 
   async function iniciar(rotaEntrada){
@@ -1998,7 +1998,7 @@
     garantirMapa(); desenharRota(); atualizarPainel(); atualizarBotaoFollow(); atualizarBotaoVoz();
     if(mapReady) definirModoMapa(modoMapaNavegacao,{duracao:0,acompanhar:retomarAtiva});
     iniciarGPS();
-    if($('navGpsStatus')) $('navGpsStatus').textContent=retomarAtiva?'Navegação Pacote É Mato retomada':(pref!=='pacote_emato'?`GPS ativo · navegação preferida: ${pref==='waze'?'Waze':'Google Maps'}`:'Visualização da rota · toque Navegar para iniciar o GPS guiado');
+    if($('navGpsStatus')) $('navGpsStatus').textContent=retomarAtiva?'Navegação Radian retomada':(pref!=='pacote_emato'?`GPS ativo · navegação preferida: ${pref==='waze'?'Waze':'Google Maps'}`:'Visualização da rota · toque Navegar para iniciar o GPS guiado');
     await persistirSelecao({motivo:'abrir_navegacao',navegacaoProvider:pref,modoNavegacao:modoMapaNavegacao});
     if(!ordemPendente.length && !destinoFinalDaRota())mostrarConclusao();
   }
@@ -2037,7 +2037,7 @@
     else if(modoOverview()) enquadrarOverview(0);
     atualizarPainel(); atualizarBotaoFollow(); atualizarBotaoVoz();
     pararGPS(); iniciarGPS();
-    if($('navGpsStatus'))$('navGpsStatus').textContent=navegacaoInternaAtiva()?'Retorno ao Pacote É Mato · GPS retomado':'Visualização da rota';
+    if($('navGpsStatus'))$('navGpsStatus').textContent=navegacaoInternaAtiva()?'Retorno ao Radian · GPS retomado':'Visualização da rota';
     persistirSelecao({motivo:'retorno_primeiro_plano'});
   }
 

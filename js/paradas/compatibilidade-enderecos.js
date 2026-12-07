@@ -1,5 +1,5 @@
 /*
- * Pacote É Mato — compatibilidade de endereços
+ * Radian — compatibilidade de endereços
  *
  * Este arquivo consolida, SEM ALTERAR A LÓGICA, os helpers globais que antes
  * estavam espalhados em arquivos de correção versionados. Os nomes públicos

@@ -182,7 +182,7 @@
               <option value="novas">Otimizar somente as novas paradas</option>
               <option value="todas">Otimizar a rota inteira</option>
             </select>
-            <small>As opções de otimização usam somente o serviço real configurado no Pacote É Mato.</small>
+            <small>As opções de otimização usam somente o serviço real configurado no Radian.</small>
           </div>
           <div class="pkg-op-review-actions">
             <button id="pkgOpReviewBack" class="pemato-secondary" type="button">Voltar à bipagem</button>
@@ -295,7 +295,7 @@
       try { await global.iniciarScanner?.(); } catch (_) {}
       notificar(`${indice.size} pacote(s) disponíveis. Bipe somente os desejados.`);
     } catch (erro) {
-      console.error('Pacote É Mato: falha ao preparar operação de pacotes.', erro);
+      console.error('Radian: falha ao preparar operação de pacotes.', erro);
       notificar(erro?.message || 'Não foi possível ler a planilha.');
       if (estado && !estado.arquivo) estado = null;
     } finally {
@@ -756,7 +756,7 @@
         await finalizarComSucesso(resultado.rota, `${resultado.removidos.length} pacote(s) removidos da rota.${avisoRecalculo}`);
       }
     } catch (erro) {
-      console.error('Pacote É Mato: operação de pacotes falhou.', erro);
+      console.error('Radian: operação de pacotes falhou.', erro);
       notificar(`${erro?.message || 'Não foi possível concluir a operação.'} A rota anterior foi preservada.`);
       if (btn) { btn.disabled = false; btn.textContent = textoOriginal; }
     } finally {

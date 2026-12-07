@@ -1325,7 +1325,7 @@
       fluxo?.atualizarEtapa?.('Finalizando a importação e preparando o mapa.');
       await confirmarImportacaoPendente();
     } catch (erro) {
-      console.error('Pacote É Mato: falha na importação XLSX.', erro);
+      console.error('Radian: falha na importação XLSX.', erro);
       fluxo?.mostrarErro?.(erro?.message || 'Não foi possível importar a planilha.', file.name);
       definirStatusImportacao(erro?.message || 'Não foi possível importar a planilha.', 'error');
       notificar(erro?.message || 'Falha ao importar planilha.');
@@ -1750,7 +1750,7 @@
           esconderProcessamento();
           return await otimizarRota(Object.assign({}, opcoes || {}, { reparoAutomatico: true }));
         } catch (erroReparo) {
-          console.warn('Pacote É Mato: reparo automático de coordenadas não concluiu.', erroReparo);
+          console.warn('Radian: reparo automático de coordenadas não concluiu.', erroReparo);
         }
       }
 
@@ -2562,7 +2562,7 @@
     } catch (_) { return true; }
     const abrirConfig = await global.PacoteEMatoDialog?.confirmar?.({
       titulo: 'Ative a localização nas Configurações',
-      mensagem: 'A permissão de localização está bloqueada para o Pacote É Mato. Abra Configurações > Localização e permita o acesso, ou continue sem GPS.',
+      mensagem: 'A permissão de localização está bloqueada para o Radian. Abra Configurações > Localização e permita o acesso, ou continue sem GPS.',
       confirmar: 'Abrir configurações',
       cancelar: 'Continuar sem localização'
     });

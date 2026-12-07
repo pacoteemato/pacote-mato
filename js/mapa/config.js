@@ -233,7 +233,7 @@
       return true;
     } catch (error) {
       // Um tema vetorial incompatível não pode derrubar a navegação.
-      try { console.warn('Pacote É Mato: camada visual de ruas indisponível', error); } catch (_) {}
+      try { console.warn('Radian: camada visual de ruas indisponível', error); } catch (_) {}
       return false;
     }
   }
@@ -314,7 +314,7 @@
       }
       return true;
     } catch (error) {
-      try { console.warn('Pacote É Mato: setas de mão única indisponíveis nesta base', error); } catch (_) {}
+      try { console.warn('Radian: setas de mão única indisponíveis nesta base', error); } catch (_) {}
       return false;
     }
   }

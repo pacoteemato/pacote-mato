@@ -49,7 +49,7 @@
     const p = await estadoPermissao();
     if(p === 'granted'){
       tituloConfig('Localização permitida');
-      statusUI('O Pacote É Mato pode usar sua posição durante a rota.', 'ok');
+      statusUI('O Radian pode usar sua posição durante a rota.', 'ok');
       setBotoesBloqueados(false);
       try{
         localStorage.setItem(KEY_OK,'1');
@@ -59,7 +59,7 @@
     }
     if(p === 'denied'){
       tituloConfig('Localização bloqueada pelo Android/WebView');
-      statusUI('A permissão de localização está bloqueada. Abra as configurações do Android para o Pacote É Mato e permita a localização, ou tente novamente pelo botão abaixo.', 'error');
+      statusUI('A permissão de localização está bloqueada. Abra as configurações do Android para o Radian e permita a localização, ou tente novamente pelo botão abaixo.', 'error');
       setBotoesBloqueados(true);
       try{ sessionStorage.setItem(KEY_BLOCKED_SESSION,'1'); }catch(_){}
       return p;
@@ -93,7 +93,7 @@
       const code = String(erro?.code || '');
       if(code === 'GEO_NEGADA'){
         tituloConfig('Localização bloqueada pelo Android/WebView');
-        statusUI('O Android não liberou a localização. Abra as configurações do Pacote É Mato no aparelho e permita a localização, ou continue sem GPS.', 'error');
+        statusUI('O Android não liberou a localização. Abra as configurações do Radian no aparelho e permita a localização, ou continue sem GPS.', 'error');
         setBotoesBloqueados(true);
         try{ sessionStorage.setItem(KEY_BLOCKED_SESSION,'1'); }catch(_){}
       }else if(code === 'CONTEXTO_INSEGURO'){

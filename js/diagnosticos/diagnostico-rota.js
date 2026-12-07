@@ -1,5 +1,5 @@
 /*
- * Pacote É Mato — diagnóstico de rota
+ * Radian — diagnóstico de rota
  *
  * Consolidação dos diagnósticos passivos existentes. Nenhuma destas rotinas
  * altera pacotes, paradas, agrupamento ou bipagem.
@@ -28,7 +28,7 @@ function diagnosticoParadas(listaParadas){
 
     console.clear();
 
-    console.log("===== PACOTE É MATO DIAGNÓSTICO =====");
+    console.log("===== RADIAN DIAGNÓSTICO =====");
 
     console.log("Total de paradas:", listaParadas.length);
 
@@ -79,7 +79,7 @@ window.exportarDiagnosticoParadas = function(){
 /* ===== Preservado de diagnostico-v9.js ===== */
 /*
 ============================================================
-PACOTE É MATO V9
+RADIAN V9
 DIAGNÓSTICO INTEGRADO NO PROCESSAMENTO
 ============================================================
 

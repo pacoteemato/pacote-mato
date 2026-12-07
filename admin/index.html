@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src https:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests">
-  <title>Pacote É Mato · Painel do Dono</title>
-  <link rel="icon" href="../icon-192.png">
+  <title>Radian · Painel do Dono</title>
+  <link rel="icon" href="../assets/brand/favicon.ico?v=radian" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="../assets/brand/favicon-32.png?v=radian">
   <link rel="stylesheet" href="admin.css?v=79">
 </head>
 <body>
@@ -15,7 +15,7 @@
       <img src="../icon-192.png" alt="" class="logo">
       <span class="eyebrow">ACESSO RESTRITO</span>
       <h1>Painel do Dono</h1>
-      <p>Administração do Pacote É Mato em uma área separada do aplicativo dos motoristas.</p>
+      <p>Administração do Radian em uma área separada do aplicativo dos motoristas.</p>
       <form id="loginForm" autocomplete="off">
         <label>E-mail do proprietário<input id="ownerEmail" type="email" autocomplete="username" required maxlength="160" placeholder="seu@email.com"></label>
         <label>PIN administrativo<input id="ownerPin" type="password" inputmode="text" autocomplete="current-password" autocapitalize="none" spellcheck="false" required minlength="6" maxlength="64" placeholder="Letras e números"></label>
@@ -28,7 +28,7 @@
 
   <div id="appView" class="app" hidden>
     <aside class="sidebar">
-      <div class="brand"><img src="../icon-192.png" alt=""><div><strong>PACOTE É MATO</strong><span>Painel do Dono</span></div></div>
+      <div class="brand"><img src="../icon-192.png" alt=""><div><strong>RADIAN</strong><span>Painel do Dono</span></div></div>
       <nav>
         <button data-view="dashboard" class="active">Dashboard</button>
         <button data-view="clientes">Clientes</button>
@@ -77,7 +77,7 @@
 
       <section id="view-problemas" class="view"><section class="panel"><div class="panel-head"><div><span class="eyebrow">DIAGNÓSTICO</span><h3>Central de problemas</h3></div></div><p class="muted">Mostra somente diagnóstico operacional do app: tipo do erro, versão, plataforma e horário. Endereços e conteúdo das rotas não são enviados para esta tela.</p><div id="problemsList" class="admin-data-list"></div></section></section>
 
-      <section id="view-versoes" class="view"><section class="panel"><div class="panel-head"><div><span class="eyebrow">APLICATIVO</span><h3>Versões em uso</h3></div></div><p class="muted">Ajuda a identificar clientes que ainda estão usando uma versão antiga do Pacote É Mato.</p><div id="versionsList" class="version-grid"></div></section></section>
+      <section id="view-versoes" class="view"><section class="panel"><div class="panel-head"><div><span class="eyebrow">APLICATIVO</span><h3>Versões em uso</h3></div></div><p class="muted">Ajuda a identificar clientes que ainda estão usando uma versão antiga do Radian.</p><div id="versionsList" class="version-grid"></div></section></section>
 
       <section id="view-pagamentos" class="view"><section class="panel"><div class="panel-head"><div><span class="eyebrow">FINANCEIRO</span><h3>Pagamentos</h3></div></div><div id="paymentsList" class="payment-list"></div></section></section>
 

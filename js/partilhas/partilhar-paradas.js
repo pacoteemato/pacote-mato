@@ -29,7 +29,7 @@
   function pendentesGravar(list) { try {global.localStorage.setItem(KEY_PENDING,JSON.stringify(list.slice(-50)));}catch(_){} }
   function estaLogado() {
     if (!banco() || !auth()) {
-      status('Entre na sua conta do Pacote É Mato para enviar ou receber paradas.',true);
+      status('Entre na sua conta do Radian para enviar ou receber paradas.',true);
       return false;
     }
     return true;
@@ -70,7 +70,7 @@
     modal.hidden=true;
     modal.innerHTML=String.raw`
       <section class="pemato-share-card" role="dialog" aria-modal="true" aria-labelledby="pematoShareTitle">
-        <header class="pemato-share-head"><div><small>PACOTE É MATO</small><h2 id="pematoShareTitle">Partilhar paradas</h2></div>
+        <header class="pemato-share-head"><div><small>RADIAN</small><h2 id="pematoShareTitle">Partilhar paradas</h2></div>
           <button id="pematoShareClose" aria-label="Fechar" type="button">×</button></header>
         <p id="pematoShareStatus" class="pemato-share-status" role="status"></p>
         <div id="pematoShareSend">
@@ -192,7 +192,7 @@
       observarRecebimento();
       status('Partilha criada. Mostre o QR ou envie o link ao outro entregador.');
     }catch(erro){
-      console.error('Pacote É Mato partilhar:',erro);
+      console.error('Radian partilhar:',erro);
       status(erro?.code==='permission-denied'?'O Firebase ainda não tem as regras de Partilhar paradas habilitadas. Nenhum dado foi enviado.':'Não foi possível criar a partilha: '+(erro.message||erro),true);
     }finally{ocupado=false;$('pematoShareGenerate').disabled=false;}
   }
@@ -215,13 +215,13 @@
     const host=$('pematoShareQr');const canvas=host.querySelector('canvas'),image=host.querySelector('img');
     const src=canvas?.toDataURL?.('image/png') || image?.src;
     if(!src){status('QR indisponível para baixar. Copie o link.',true);return;}
-    const a=document.createElement('a');a.href=src;a.download='Pacote É Mato - QR Partilha '+(partilha?.id?.slice(0,8)||'')+'.png';
+    const a=document.createElement('a');a.href=src;a.download='Radian - QR Partilha '+(partilha?.id?.slice(0,8)||'')+'.png';
     document.body.appendChild(a);a.click();a.remove();status('QR Code pronto para salvar.');
   }
   async function enviarLink() {
     const link=$('pematoShareUrl').value;
     if(global.navigator?.share){
-      try{await global.navigator.share({title:'Pacote É Mato · Partilhar paradas',text:'Receba as paradas que compartilhei com você:',url:link});return;}
+      try{await global.navigator.share({title:'Radian · Partilhar paradas',text:'Receba as paradas que compartilhei com você:',url:link});return;}
       catch(e){if(e.name==='AbortError')return;}
     }
     await copiarLink();

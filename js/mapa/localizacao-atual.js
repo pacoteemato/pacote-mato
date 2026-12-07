@@ -116,7 +116,7 @@
     bloqueada = false;
     try { return await obter({ forcar: false }); }
     catch (erro) {
-      console.info('Pacote É Mato: localização automática não disponível.', erro?.message || erro);
+      console.info('Radian: localização automática não disponível.', erro?.message || erro);
       return null;
     }
   }

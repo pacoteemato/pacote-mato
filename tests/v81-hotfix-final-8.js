@@ -82,7 +82,7 @@ ok(v.V.falarInstrucaoNavegacao({instructionId:'0:1:10:right',fase:'agora',texto:
 c={...c,navigationMode:'navigation-active',navegacaoInternaAtiva:true,modulo:'bipagem'};
 ok(v.V.falarInstrucaoNavegacao({instructionId:'0:1:10:right',fase:'agora',texto:'Vire à direita.',minIntervaloMs:0})===false&&v.spoken.length===0,'Bipagem = 0 frases GPS');
 c={...c,modulo:'navegacao',provider:'waze'};
-ok(v.V.falarInstrucaoNavegacao({instructionId:'0:1:10:right',fase:'agora',texto:'Vire à direita.',minIntervaloMs:0})===false&&v.spoken.length===0,'Waze/Maps externo = 0 voz GPS Pacote É Mato');
+ok(v.V.falarInstrucaoNavegacao({instructionId:'0:1:10:right',fase:'agora',texto:'Vire à direita.',minIntervaloMs:0})===false&&v.spoken.length===0,'Waze/Maps externo = 0 voz GPS Radian');
 c={...c,provider:'pacote_emato'};
 ok(v.V.podeFalarNavegacao()===true,'guard central libera somente navegação interna ativa');
 ok(v.V.falarInstrucaoNavegacao({instructionId:'0:1:10:right',fase:'agora',texto:'Vire à direita.',minIntervaloMs:0})===true,'navegação interna ativa aceita TTS');

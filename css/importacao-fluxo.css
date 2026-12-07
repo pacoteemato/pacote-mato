@@ -1,4 +1,4 @@
-/* Pacote É Mato — fluxo de importação e conferência */
+/* Radian — fluxo de importação e conferência */
 .route-import-flow{position:fixed;z-index:12150;inset:0;display:none;background:rgba(7,11,10,.92);backdrop-filter:blur(12px);color:#fff}
 .route-import-flow.is-open{display:flex}.route-import-flow-shell{box-sizing:border-box;width:min(980px,100%);height:min(820px,100%);margin:auto;display:flex;flex-direction:column;background:#0b100f;border:1px solid rgba(255,255,255,.08);border-radius:24px;overflow:hidden;box-shadow:0 30px 90px rgba(0,0,0,.5)}
 .route-import-loading{flex:1;display:grid;place-items:center;padding:28px;text-align:center}.route-import-loading-card{width:min(440px,100%)}
