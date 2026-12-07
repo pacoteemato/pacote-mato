@@ -53,6 +53,8 @@ jobs:
         run: node tests/engine-binario.test.cjs
       - name: Manobras curva a curva
         run: node tests/manobras.test.cjs
+      - name: GPS nativo (filtro e suavizacao)
+        run: node tests/gps-nativo.test.cjs
       - name: Testar perfis de desempenho do aparelho
         run: node tests/perfil-dispositivo.test.cjs
 

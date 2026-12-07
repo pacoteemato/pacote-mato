@@ -2,7 +2,7 @@
  * Só existe na variante "Radian Teste". Botão flutuante "R" abre o painel. Tudo roda no aparelho; só o download de pacotes usa rede (opcional). */
 (function () {
   'use strict';
-  const BASE = 'radian-teste/mod/'; const MODS = ['mvt-vias.js', 'rtiles.js', 'radian-engine.js', 'radian-geocoder.js', 'indice-compacto.js', 'radian-maps.js', 'perfil-dispositivo.js'];
+  const BASE = 'radian-teste/mod/'; const MODS = ['gps-nativo.js', 'mvt-vias.js', 'rtiles.js', 'radian-engine.js', 'radian-geocoder.js', 'indice-compacto.js', 'radian-maps.js', 'perfil-dispositivo.js'];
   const ESTADO = { perfil: null, maps: null, geo: null, motor: null, regiaoGeo: null, regiaoMalha: null };
   const $ = (t, a, h) => { const e = document.createElement(t); if (a) Object.assign(e, a); if (h != null) e.innerHTML = h; return e; };
   const sha256 = async u => [...new Uint8Array(await crypto.subtle.digest('SHA-256', u))].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -18,7 +18,7 @@
     const info = { deviceMemoryGB: navigator.deviceMemory, nucleos: navigator.hardwareConcurrency, reduzirMovimento: matchMedia('(prefers-reduced-motion: reduce)').matches, economiaDados: !!(navigator.connection && navigator.connection.saveData) };
     ESTADO.info = info; ESTADO.perfil = RadianPerfil.criar(info, { get: k => localStorage.getItem(k), set: (k, v) => localStorage.setItem(k, v) });
     ESTADO.maps = RadianMaps.criar({ rede, armazem, sha256, aoMudar: (id, e) => atualizarRegiao(id, e) });
-    ligarMapaOffline(); window.RadianTeste = ESTADO; ESTADO.usar = usar; ESTADO.registrarGlobais = registrarGlobais;
+    ligarMapaOffline(); ligarGpsNativo(); window.RadianTeste = ESTADO; ESTADO.usar = usar; ESTADO.registrarGlobais = registrarGlobais;
     ESTADO.autoAbrir = async () => { for (const e of (await ESTADO.maps.instalados()).sort((x, y) => (/rtiles$/.test(y.arquivo) ? 1 : 0) - (/rtiles$/.test(x.arquivo) ? 1 : 0))) if (e.completo && !((/rgeo2$/.test(e.arquivo) && ESTADO.geo) || (/rgraph$/.test(e.arquivo) && ESTADO.motor) || (/rtiles$/.test(e.arquivo) && ESTADO.tiles))) { try { await usar(e); } catch (err) { escreve('falha ao abrir ' + e.id + ': ' + err.message); } } };
   }
   function entrarLocal() { localStorage.setItem('rt_local', '1'); const st = document.getElementById('rt-gate') || document.head.appendChild($('style', { id: 'rt-gate' }, '#telaBloqueio{display:none!important}')); try { window.usuarioAtualZap = 'teste-radian'; aplicarAcessoAtivo('teste-radian', { teste: true }); } catch (e) { console.warn('entrarLocal', e); } }
@@ -58,6 +58,18 @@
       Object.defineProperty(cfg, 'mapStyleUrl', { configurable: true, get: () => (usar() ? (ESTADO.tiles || localStorage.getItem('rt_tem_pacote_mapa') === '1' ? RadianMvtVias.estiloPacote(new URL('radian-teste/fontes/', document.baseURI).href + '{fontstack}/{range}.pbf') : RadianMvtVias.estilo()) : original) }); }
   }
   ESTADO.ligarMapaOffline = ligarMapaOffline;
+  // GPS nativo em segundo plano: substitui navigator.geolocation.watchPosition por fixes do serviço em primeiro plano (tela bloqueada / outro app)
+  function ligarGpsNativo() {
+    if (!window.Android || !Android.iniciarGpsNativo || ESTADO.gpsLigado) return; ESTADO.gpsLigado = true;
+    const geo = navigator.geolocation, orig = geo.watchPosition.bind(geo), origClear = geo.clearWatch.bind(geo), pipe = RadianGps.criar(), ws = new Map(); let seq = 1000, nativo = false;
+    const proj = (la, lo, r, b) => motorW.pedir({ tipo: 'projetar', lat: la, lon: lo, raio: r, rumo: b }).then(x => x.r);
+    window.RadianGpsNativo = async fix => { const f = await pipe.processar(fix, Date.now(), ESTADO.motor ? proj : null); if (!f) return; ESTADO.ultimoGps = f; const pos = pipe.aoFormatoGeolocation(f); ws.forEach(cb => { try { cb.ok(pos); } catch (e) { console.warn('gps cb', e); } }); };
+    geo.watchPosition = (ok, er, op) => { const id = ++seq; ws.set(id, { ok, er }); if (!nativo) { pipe.reset(); nativo = !!Android.iniciarGpsNativo('Radian — navegando', 1000); } if (!nativo) { ws.delete(id); return orig(ok, er, op); } return id; };
+    geo.clearWatch = id => { if (ws.delete(id)) { if (!ws.size && nativo) { Android.pararGpsNativo(); nativo = false; } } else origClear(id); };
+  }
+  ESTADO.ligarGpsNativo = ligarGpsNativo;
+  // Scanner nativo (CameraX + ZXing): app.js procura window.RadianScannerNativo ao iniciar a leitura
+  window.RadianScannerNativo = { disponivel: () => !!(window.Android && Android.scannerNativoDisponivel && Android.scannerNativoDisponivel()), abrir: cb => { window.RadianLeituraNativa = j => { try { cb(JSON.parse(j).texto); } catch (e) { console.warn(e); } }; Android.abrirScannerNativo(false); }, resultado: t => Android.scannerResultado(t), fechar: () => Android.fecharScannerNativo() };
   // Pontes para o app principal (servico-rota.js / geocodificacao.js procuram estes objetos globais).
   function registrarGlobais() {
     const E = ESTADO;
@@ -65,6 +77,7 @@
     window.RadianMotorLocal = {
       pronto: () => !!E.motor && !!E.bbox,
       // assíncrono: matriz + otimização + traçado no Worker; devolve {cobre,ordem,legs,...}
+      tracar: pts => motorW.pedir({ tipo: 'tracar', pts }),
       calcular: async (pts, temFim, prog) => { const ws = [motorW, ...ESTADO.ajudantes], k = ws.length, n = pts.length; let mx = null, transf = [];
         if (k > 1 && n >= 40) { prog && prog('matriz'); const partes = Array.from({ length: k }, () => []); for (let i = 0; i < n; i++) partes[i % k].push(i);
           const rs = await Promise.all(ws.map((w, j) => w.pedir({ tipo: 'linhas', pts, linhas: partes[j] }))); const tempo = new Float64Array(n * n).fill(Infinity), metros = new Float64Array(n * n).fill(Infinity), conhecido = new Uint8Array(n * n);

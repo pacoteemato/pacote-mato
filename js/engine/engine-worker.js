@@ -21,6 +21,12 @@ self.onmessage = (ev) => {
       throw new Error('malha não aberta');
     } else if (m.tipo === 'cobre') {
       ok({ cobre: cobre(m.pts) });
+    } else if (m.tipo === 'tracar') { // traça na ordem dada (recálculo de navegação)
+      if (!cobre(m.pts)) { ok({ cobre: false }); return; }
+      const legs = []; for (let i = 1; i < m.pts.length; i++) { const a = m.pts[i - 1], b = m.pts[i], leg = motor.rota(a.lat, a.lon, b.lat, b.lon); if (!leg) throw new Error('trecho sem caminho'); leg.passos = self.RadianManobras.gerar(leg, { destino: i === m.pts.length - 1 ? 'seu destino' : 'a parada ' + i }); legs.push(leg); }
+      ok({ cobre: true, legs });
+    } else if (m.tipo === 'projetar') {
+      ok({ r: motor.projetar(m.lat, m.lon, m.raio, m.rumo) });
     } else if (m.tipo === 'tile') { // tile vetorial offline z/x/y
       const V = self.RadianMvtVias, b = V.tileBox(m.z, m.x, m.y), mg = (b.e - b.w) * 0.05, minCls = m.z >= 14 ? 0 : m.z >= 12 ? 1 : 2;
       const u8 = V.codificar(motor.viasNaCaixa(b.w - mg, b.s - mg, b.e + mg, b.n + mg, minCls, 60000), m.z, m.x, m.y); ok({ bytes: u8.buffer }, [u8.buffer]);

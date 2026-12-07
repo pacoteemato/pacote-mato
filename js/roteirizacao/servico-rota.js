@@ -443,6 +443,19 @@
     const points = removerPontosConsecutivosRepetidos(Array.isArray(pontosOverride) && pontosOverride.length ? pontosOverride.map(coord).filter(Boolean) : pontosDaRota(rota));
     if (points.length < 2) throw new Error('São necessários ao menos dois pontos válidos para calcular a rota.');
 
+    // Radian Engine local (sem rede/créditos): traça na ordem dada, com manobras curva a curva; usado também no recálculo da navegação.
+    const MOTOR_L = global.RadianMotorLocal;
+    if (MOTOR_L && typeof MOTOR_L.tracar === 'function' && typeof MOTOR_L.pronto === 'function' && MOTOR_L.pronto()) {
+      try {
+        const rl = await MOTOR_L.tracar(points);
+        if (rl && rl.cobre) {
+          const coords = [], legs = [], waypoints = [{ location: [points[0].lon, points[0].lat] }]; let d = 0, t = 0;
+          rl.legs.forEach((leg, k) => { (k === 0 ? leg.pontos : leg.pontos.slice(1)).forEach(p => coords.push(p)); d += leg.metros; t += leg.tempoS; legs.push({ distance: leg.metros, time: leg.tempoS, ruas: leg.ruas, steps: leg.passos || [] }); waypoints.push({ location: [points[k + 1].lon, points[k + 1].lat] }); });
+          return { ok: true, provider: 'radian-engine-local', segmentado: false, segmentos: 1, feature: { type: 'Feature', geometry: { type: 'LineString', coordinates: coords }, properties: { distance: d, time: t, legs, waypoints } } };
+        }
+      } catch (erroLocal) { console.warn('Radian Engine local não traçou; usando o fluxo anterior.', erroLocal && erroLocal.message); }
+    }
+
     // V62: blocos menores e divisão adaptativa. Alguns provedores aceitam a
     // otimização, mas falham ao traçar 20+ waypoints de uma vez. Quando isso
     // acontecer, o mesmo trecho é dividido automaticamente, sem descartar paradas.

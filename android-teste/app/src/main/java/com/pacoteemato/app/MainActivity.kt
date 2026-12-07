@@ -101,6 +101,20 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     companion object {
         private const val CAMERA_PERMISSION_CODE = 100
 
+        @Volatile private var instancia: MainActivity? = null
+
+        /** Entrega um código lido pelo scanner nativo ao WebView. */
+        fun enviarLeituraNativa(json: String) {
+            val a = instancia ?: return
+            a.webView.post { a.webView.evaluateJavascript("window.RadianLeituraNativa&&window.RadianLeituraNativa(" + org.json.JSONObject.quote(json) + ")", null) }
+        }
+
+        /** Entrega uma posição do GPS nativo ao WebView (chamado pelo NavegacaoService). */
+        fun enviarFixGps(json: String) {
+            val a = instancia ?: return
+            a.webView.post { a.webView.evaluateJavascript("window.RadianGpsNativo&&window.RadianGpsNativo(" + json + ")", null) }
+        }
+
     }
 
     // Em builds debug, abra o GitHub Pages de testes.
@@ -959,6 +973,36 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
 
 
+        /** GPS nativo em segundo plano (serviço em primeiro plano). Retorna false se falta permissão de localização. */
+        @JavascriptInterface
+        fun iniciarGpsNativo(titulo: String?, intervaloMs: Int): Boolean {
+            if (androidx.core.content.ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) return false
+            val i = Intent(this@MainActivity, NavegacaoService::class.java).putExtra("titulo", titulo ?: "Radian — navegando").putExtra("intervaloMs", intervaloMs.toLong().coerceIn(500L, 15000L))
+            androidx.core.content.ContextCompat.startForegroundService(this@MainActivity, i)
+            return true
+        }
+
+        @JavascriptInterface
+        fun pararGpsNativo() {
+            startService(Intent(this@MainActivity, NavegacaoService::class.java).setAction(NavegacaoService.ACAO_PARAR))
+        }
+
+        @JavascriptInterface
+        fun gpsNativoAtivo(): Boolean = NavegacaoService.ativo
+
+        /** Abre o leitor nativo contínuo (CameraX + ZXing). */
+        @JavascriptInterface
+        fun abrirScannerNativo(multiplo: Boolean) { runOnUiThread { startActivity(Intent(this@MainActivity, ScannerActivity::class.java).putExtra("multiplo", multiplo)) } }
+
+        @JavascriptInterface
+        fun fecharScannerNativo() { runOnUiThread { ScannerActivity.instancia?.finish() } }
+
+        @JavascriptInterface
+        fun scannerResultado(tipo: String?) { runOnUiThread { ScannerActivity.instancia?.resultado(tipo ?: "ok") } }
+
+        @JavascriptInterface
+        fun scannerNativoDisponivel(): Boolean = true
+
         /** Recebe apenas metadados da rota jÃ¡ salva, nunca endereÃ§os/pacotes. */
         @JavascriptInterface
         fun atualizarRotaPendente(ativa: Boolean, nome: String?, pendentes: Int) {
@@ -1109,6 +1153,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        instancia = this
 
         installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -2215,6 +2260,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
      * ==========================================================
      */
     override fun onDestroy() {
+        if (instancia === this) instancia = null
 
         filePathCallback
             ?.onReceiveValue(null)

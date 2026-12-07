@@ -33,3 +33,12 @@ console.log('PASSOU: roteamento, mão única, acesso moto, restrição de conver
   assert.ok(r0.metros < 230 && rr.metros > 380, 'restrição força o desvio: ' + r0.metros + ' → ' + rr.metros);
   const only = q(1, 12, [...els, { type: 'relation', id: 97, tags: { type: 'restriction', restriction: 'only_straight_on' }, members: [{ type: 'way', ref: 4, role: 'from' }, { type: 'node', ref: 11, role: 'via' }, { type: 'way', ref: 2, role: 'to' }] }]).r; assert.ok(only.metros < 230, 'only_* que permite o caminho não o bloqueia'); }
 console.log('PASSOU: restrição decisiva (no_* força desvio; only_* permite).');
+// projeção do GPS na via (segmento), com desempate por rumo
+{
+  const m = E.criarMotor({ elements: [...nos, ...base] }); const A = P(1), B = P(3); // rua 1 (leste-oeste), 222 m
+  const meio = { lat: A.lat + 0.00003, lon: (A.lon + B.lon) / 2 }; // ~3 m ao norte do meio da via
+  const p = m.projetar(meio.lat, meio.lon, 25, 90); assert.ok(p && p.distM < 5, 'projeta no segmento, não só no nó: ' + (p && p.distM));
+  assert.ok(Math.abs(p.lon - meio.lon) < 0.00005, 'mantém a posição ao longo da via');
+  assert.equal(m.projetar(A.lat + 0.01, A.lon, 25, -1), null, 'longe da via → null');
+  console.log('PASSOU: projeção do GPS sobre a via.');
+}

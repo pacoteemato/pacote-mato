@@ -3650,6 +3650,8 @@ document.getElementById('cardRetomarRota').style.display = 'none';
       if (processandoTroca) return;
       processandoTroca = true;
 
+      // Leitor nativo (CameraX + ZXing), quando o aplicativo Android o oferece: leitura contínua, lanterna, bipe e linha animada.
+      if (window.RadianScannerNativo && window.RadianScannerNativo.disponivel()) { processandoTroca = false; window.RadianScannerNativo.abrir(txt => processarCodigo(txt)); return; }
       await finalizarCameraHardware();
       await new Promise(r => setTimeout(r, 150));
 

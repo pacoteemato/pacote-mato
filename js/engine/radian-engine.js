@@ -121,6 +121,17 @@
     }
 
     // heap binário (chave, valor), remoção preguiçosa
+    // Projeta um ponto de GPS sobre a via mais próxima (segmento, não só nó). rumo (graus, opcional) desempata pelo sentido de marcha.
+    function projetar(la, lo, raioM, rumo) {
+      const R = raioM || 30, lim = R + 200, cy = Math.floor(la / CEL), cx = Math.floor(lo / CEL), anel = Math.ceil(lim / 200) + 1, kx = 111320 * Math.cos(la * Math.PI / 180), ky = 110540; let melhor = null;
+      for (let dy = -anel; dy <= anel; dy++) for (let dx = -anel; dx <= anel; dx++) { const qc = achaCelula((cy + dy) * 1000003 + (cx + dx)); if (qc < 0) continue;
+        for (let p = inicios[qc]; p < inicios[qc + 1]; p++) { const i = itens[p]; for (let q = iniOut[i]; q < iniOut[i + 1]; q++) { const e = out[q], j = ePara[e];
+          const ax = (lon[i] - lo) * kx, ay = (lat[i] - la) * ky, bx = (lon[j] - lo) * kx, by = (lat[j] - la) * ky, vx = bx - ax, vy = by - ay, L2 = vx * vx + vy * vy; let t = L2 > 0 ? -(ax * vx + ay * vy) / L2 : 0; t = Math.max(0, Math.min(1, t));
+          const px = ax + t * vx, py = ay + t * vy, d = Math.hypot(px, py); if (d > R) continue; const brg = (Math.atan2(vx, vy) * 180 / Math.PI + 360) % 360; let pen = 0;
+          if (rumo >= 0) { const dif = Math.abs(((brg - rumo + 540) % 360) - 180); pen = dif > 70 ? 1e6 : dif * 0.15; }
+          const custo = d + pen; if (!melhor || custo < melhor.custo) melhor = { custo, lat: la + py / ky, lon: lo + px / kx, distM: d, rumoVia: brg, nome: nomes[eNome[e]] || '', aresta: e }; } } }
+      return melhor && melhor.custo < 1e5 ? melhor : null;
+    }
     // heap binário em arrays tipados (sem alocação por operação); remoção preguiçosa
     class Heap { constructor() { this.cap = 1024; this.k = new Float64Array(this.cap); this.v = new Int32Array(this.cap); this.n = 0; this.rk = 0; this.rv = 0; }
       push(key, val) { if (this.n === this.cap) { this.cap *= 2; const nk = new Float64Array(this.cap), nv = new Int32Array(this.cap); nk.set(this.k); nv.set(this.v); this.k = nk; this.v = nv; } const k = this.k, v = this.v; let i = this.n++; while (i > 0) { const p = (i - 1) >> 1; if (k[p] <= key) break; k[i] = k[p]; v[i] = v[p]; i = p; } k[i] = key; v[i] = val; }
@@ -195,7 +206,7 @@
         const v = eLen[i] / Math.max(eTempo[i], 0.1), cls = v >= 15 ? 2 : v >= 8.5 ? 1 : 0; if (cls < minCls) continue; const k = a < b ? a * nN + b : b * nN + a; if (vistos.has(k)) continue; vistos.add(k); R.push({ a: [lo, la], b: [ob, lb], cls }); if (R.length >= (max || 80000)) break; }
       return R;
     }
-    return { viasNaCaixa, stats: { nosNaComponentePrincipal: forte.reduce((x, y) => x + y, 0), nos: nN, arestas: nE, restricoesAplicadas: nRestr, viasRoteaveis: g.nVias }, snap, rota, matriz, matrizEsparsa, completarPares, nomes };
+    return { viasNaCaixa, projetar, stats: { nosNaComponentePrincipal: forte.reduce((x, y) => x + y, 0), nos: nN, arestas: nE, restricoesAplicadas: nRestr, viasRoteaveis: g.nVias }, snap, rota, matriz, matrizEsparsa, completarPares, nomes };
   }
   function criarMotor(osm) { return criarMotorDeGrafo(construirGrafo(osm)); }
 
@@ -218,7 +229,8 @@
   function otimizarMatriz(C, n, temFim, opc) {
     const o = opc || {}, t0 = Date.now(), lim = o.limiteMs || 3000, k = n - 1 - (temFim ? 1 : 0), c = (a, b) => C[a * n + b];
     const livre = new Set(); for (let i = 1; i <= k; i++) livre.add(i);
-    const r = [0]; let at = 0; while (livre.size) { let b = -1, bd = Infinity; for (const j of livre) { const d = c(at, j); if (d < bd || (d === bd && j < b)) { bd = d; b = j; } } livre.delete(b); r.push(b); at = b; }
+    let r = [0]; let at = 0; if (o.inicial && o.inicial.length === k) { r = [0, ...o.inicial]; livre.clear(); }
+    while (livre.size) { let b = -1, bd = Infinity; for (const j of livre) { const d = c(at, j); if (d < bd || (d === bd && j < b)) { bd = d; b = j; } } livre.delete(b); r.push(b); at = b; }
     if (temFim) r.push(n - 1);
     const custo = () => { let s = 0; for (let i = 1; i < r.length; i++) s += c(r[i - 1], r[i]); return s; };
     if (o.somenteVizinho) return { ordem: r.filter(i => i >= 1 && i <= k), custo: custo(), ms: Date.now() - t0 };
@@ -254,7 +266,7 @@
     const custo = () => { const C = new Float64Array(n * n); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) C[i * n + j] = mx.conhecido[i * n + j] ? mx.tempo[i * n + j] : haversine(pontos[i].lat, pontos[i].lon, pontos[j].lat, pontos[j].lon) * fator; return C; };
     let ord, rodadas = 0, calculados = 0;
     for (; rodadas < 6; rodadas++) {
-      const C = custo(); ord = otimizarMatriz(C, n, !!o.temFim, { limiteMs: o.limiteMs || 3000 }); const seq = [0, ...ord.ordem, ...(o.temFim ? [n - 1] : [])]; const faltam = [];
+      const C = custo(); ord = otimizarMatriz(C, n, !!o.temFim, { limiteMs: (rodadas === 0 ? (o.limiteMs || 3000) : Math.min(o.limiteMs || 3000, 800)), inicial: ord ? ord.ordem : null }); const seq = [0, ...ord.ordem, ...(o.temFim ? [n - 1] : [])]; const faltam = [];
       for (let q = 1; q < seq.length; q++) if (!mx.conhecido[seq[q - 1] * n + seq[q]]) faltam.push([seq[q - 1], seq[q]]);
       if (!faltam.length) break; motor.completarPares(mx, faltam, o.maxS); calculados += faltam.length;
     }
