@@ -44,3 +44,10 @@ console.log('PASSOU: normalização, interpretação, exata/interpolada, e recus
   a4.equal(G4.geocodificar(ix, 'Rua Augusta, 100').nivel, 'alta'); const cep = G4.geocodificar(ix, 'Rua Inexistente Zzz, 5, 01305-000'); a4.equal(cep.ok, false); a4.equal(cep.nivel, 'baixa'); a4.equal(G4.geocodificar(ix, 'Rua Augusta').ok, false);
   console.log('PASSOU: nível de confiança (alta/baixa) sem confirmação automática por CEP.');
 }
+{ // homônimas: o número só existe em um dos trechos distantes → pede confirmação, nunca escolhe por sorte
+  const h = G.criarIndice([{ rua: 'Rua São Bento', numero: 96, lat: -23.618, lon: -46.730 }, { rua: 'Rua São Bento', numero: 100, lat: -23.6185, lon: -46.730 }, { rua: 'Rua São Bento', numero: 10, lat: -23.546, lon: -46.636 }, { rua: 'Rua São Bento', numero: 12, lat: -23.5461, lon: -46.636 }]);
+  const r = G.geocodificar(h, 'Rua São Bento, 96'); assert.equal(r.ok, false); assert.equal(r.motivo, 'ambiguo_homonimo'); assert.equal(r.exigeConfirmacao, true);
+  const longa = G.criarIndice([10, 20, 30, 40].map((n, i) => ({ rua: 'Avenida Longa', numero: n, lat: -23.5 - i * 0.003, lon: -46.6 }))); // rua contínua (≈330 m entre pontos) segue aceita
+  assert.equal(G.geocodificar(longa, 'Avenida Longa, 30').ok, true);
+  console.log('PASSOU: rua homônima em trechos distantes pede confirmação; rua contínua é aceita.');
+}

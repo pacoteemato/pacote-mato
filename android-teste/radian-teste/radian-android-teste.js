@@ -4,7 +4,7 @@
   'use strict';
   const BASE = 'radian-teste/mod/'; const MODS = ['locales.js', 'gps-nativo.js', 'mvt-vias.js', 'rtiles.js', 'radian-engine.js', 'radian-geocoder.js', 'indice-compacto.js', 'radian-maps.js', 'perfil-dispositivo.js', 'diagnostico.js'];
   /* Diagnóstico (só números; relatório anonimizado): ver js/core/diagnostico.js */
-  let DIAG = null; const diag = () => DIAG || (DIAG = RadianDiagnostico.criar({ versao: '0.9-radian-teste', plataforma: window.Android && Android.aparelhoInfo ? String(Android.aparelhoInfo()).split(' / ')[1] : 'web', aparelho: window.Android && Android.aparelhoInfo ? String(Android.aparelhoInfo()).split(' / ')[0] : 'web', ramGB: navigator.deviceMemory, nucleos: navigator.hardwareConcurrency, perfil: ESTADO.perfil && ESTADO.perfil.atual().id }));
+  let DIAG = null; const diag = () => DIAG || (DIAG = RadianDiagnostico.criar({ versao: '0.9.2-radian-teste', plataforma: window.Android && Android.aparelhoInfo ? String(Android.aparelhoInfo()).split(' / ')[1] : 'web', aparelho: window.Android && Android.aparelhoInfo ? String(Android.aparelhoInfo()).split(' / ')[0] : 'web', ramGB: navigator.deviceMemory, nucleos: navigator.hardwareConcurrency, perfil: ESTADO.perfil && ESTADO.perfil.atual().id }));
   let geoMsAcum = 0;
   const ESTADO = { perfil: null, maps: null, geo: null, motor: null, regiaoGeo: null, regiaoMalha: null };
   const $ = (t, a, h) => { const e = document.createElement(t); if (a) Object.assign(e, a); if (h != null) e.innerHTML = h; return e; };
@@ -123,5 +123,6 @@
     const x = $('button', { id: 'rt-entrar-local', type: 'button', textContent: 'Entrar sem conta (modo teste)' }); x.style.cssText = 'position:fixed;left:16px;right:16px;bottom:24px;z-index:2147483002;padding:16px;border-radius:14px;border:2px solid #168B61;background:#fff;color:#0d5c40;font:700 17px system-ui';
     x.onclick = () => { entrarLocal(); x.remove(); }; document.body.appendChild(x);
     const t = setInterval(() => { const g = document.getElementById('telaBloqueio'); if (!g || getComputedStyle(g).display === 'none') { x.remove(); clearInterval(t); } }, 700); }
-  iniciar().then(() => { botaoEntrarSemConta(); ESTADO.autoAbrir(); if (localStorage.getItem('rt_local') === '1') setTimeout(entrarLocal, 1500); const f = $('button', { id: 'rt-fab', textContent: 'R' }); f.style.cssText = 'position:fixed;right:10px;bottom:90px;z-index:2147483000;width:46px;height:46px;border-radius:50%;border:0;background:#168B61;color:#fff;font:700 20px system-ui;opacity:.9'; f.onclick = abrirPainel; document.body.appendChild(f); }).catch(e => console.error('RadianTeste', e));
+  if (localStorage.getItem('rt_local') === '1') document.head.appendChild($('style', { id: 'rt-gate' }, '#telaBloqueio{display:none!important}')); // já entrou sem conta antes: nunca mostra a tela de login (sem clarão)
+  iniciar().then(() => { botaoEntrarSemConta(); ESTADO.autoAbrir(); if (localStorage.getItem('rt_local') === '1') setTimeout(entrarLocal, 100); const f = $('button', { id: 'rt-fab', textContent: 'R' }); f.style.cssText = 'position:fixed;right:10px;bottom:90px;z-index:2147483000;width:46px;height:46px;border-radius:50%;border:0;background:#168B61;color:#fff;font:700 20px system-ui;opacity:.9'; f.onclick = abrirPainel; document.body.appendChild(f); }).catch(e => console.error('RadianTeste', e));
 })();

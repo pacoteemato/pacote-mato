@@ -46,7 +46,7 @@
   }
   async function diagnosticar() {
     const linhas = [
-      'RADIAN — TESTE22 — DIAGNÓSTICO DE SESSÃO',
+      'RADIAN — DIAGNÓSTICO DE SESSÃO',
       'Versão: 1 (somente leitura, sem dados pessoais)',
       'Estado do aplicativo: ' + (document.body.dataset.pematoAccessState || 'não informado'),
       'Aviso de renovação visível: ' + yes(!!document.getElementById('avisoRenovacao') && getComputedStyle(document.getElementById('avisoRenovacao')).display !== 'none'),
@@ -108,7 +108,7 @@
     const container = document.createElement('section');
     container.id = 'pemato-diagnostico-sessao-v81';
     container.style.cssText = 'margin:12px 0;padding:10px;background:#f0fdf4;border:1px solid #86efac;border-radius:10px;color:#163a29';
-    const title = document.createElement('strong'); title.textContent = 'Diagnóstico de sessão — TESTE22';
+    const title = document.createElement('strong'); title.textContent = 'Diagnóstico de sessão';
     const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = 'Verificar por que a assinatura aparece expirada';
     btn.style.cssText = 'display:block;width:100%;padding:10px;margin:8px 0;background:#166534;color:white;border:0;border-radius:8px';
     const copy = document.createElement('button'); copy.type = 'button'; copy.textContent = 'Copiar resultado';

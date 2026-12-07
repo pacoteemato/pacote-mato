@@ -153,7 +153,7 @@
         throw new Error('Ainda não existe uma conta Google vinculada neste UID do Firebase.');
       if (!memorizarVinculo(sessao.uid, sessao.zap, sessao.user))
         throw new Error('O aparelho não conseguiu salvar a confirmação. Verifique o armazenamento do aplicativo.');
-      status('Google confirmado neste aparelho! Agora desconecte e use Continuar com Google (TESTE22).');
+      status('Google confirmado neste aparelho! Agora desconecte e use Continuar com Google.');
     } catch (e) {
       status(e?.message || 'Não foi possível confirmar o Google neste aparelho.', true);
     } finally {
@@ -298,7 +298,7 @@
     b.id = 'pemato-btn-google-login-v81';
     b.type = 'button';
     b.style.cssText = 'width:100%;background:#fff;color:#243a2e;border:1px solid #b6c7bc;border-radius:12px;padding:12px 16px;font-weight:700;';
-    b.textContent = 'Continuar com Google (TESTE22)';
+    b.textContent = 'Continuar com Google';
     const aviso = document.createElement('div');
     aviso.setAttribute('role', 'status');
     aviso.setAttribute('aria-live', 'polite');

@@ -129,3 +129,12 @@ Sem funcionalidades novas de produto; só consolidação medida:
 - Estado honesto do produto: `ESTADO-DO-PRODUTO.md`.
 - Emulador (20 paradas): tela "Rota calculada" correta; matriz ≈15 s no perfil Leve (emulador, não representa aparelho real).
 Nada foi medido em celular físico.
+
+### 0.9.2 (correções, versionCode 11)
+- Geocoder: rua com trechos separados >1,5 km sem CEP/bairro agora **pede confirmação** (antes aceitava "exata" até 21 km errada). Erradas 1,2% → 0,4% (endereço completo); exatas automáticas 63,9% → 51,3%. Ver `benchmarks/RESULTADOS-GEOCODER.md`.
+- "Otimizar rota" desabilitado sem entregas pendentes.
+- Entrar sem conta: tela de login escondida desde o início quando já se entrou antes (sem clarão); entrada local após 100 ms (antes 1,5 s).
+- Removido "TESTE22" de textos visíveis (botão Google, diagnóstico de sessão).
+- Abertura a frio no emulador (DCL ≈28 s): ~250 recursos, bibliotecas grandes carregadas de forma bloqueante (xlsx, maplibre, jspdf, pdf.js, firebase×3, ~12 s cada em paralelo no emulador). Só otimizar com medida em aparelho real.
+- Traçado progressivo: não implementado — com A* o traçado caiu ~58%, o ganho de torná-lo preguiçoso não compensa o risco agora.
+- Plano de migração nativa: `PLANO-MIGRACAO-NATIVA.md`.

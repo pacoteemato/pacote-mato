@@ -52,4 +52,22 @@ Achados:
 Login Google nativo, integração segura das contas atuais, painel administrativo central, gestão de usuários/assinaturas, monitoramento de erros/consumo, expansão nacional/internacional. Tudo com orçamento R$ 0,00 e sem tocar nos assinantes atuais.
 
 ## 9. Geocoder — teste independente multi-bairro
-(preencher com resultado da seção abaixo)
+Amostra: endereços do OSM (voluntários) como "verdade" contra um índice do CNEFE (IBGE): fontes distintas, então o erro não é circular. Limites: o OSM também tem erro (mediana OSM×CNEFE ≈11 m); só ~14% dos endereços OSM têm bairro, então a separação foi por **zona** (distância ao centro) e **tipo de via**, não por bairro. Tabelas completas: `benchmarks/RESULTADOS-GEOCODER.md` (1.500 endereços × 4 variantes; o teste de 6.000 era lento demais — a busca por digitação errada varre a cidade inteira — e foi substituído por este, com os mesmos dados).
+
+**Defeito encontrado e corrigido:** com o endereço completo, ~1,2% das respostas "exata/alta" estavam erradas, algumas a 12–21 km (rua homônima em outro bairro, e o número só existia lá). Agora, se a rua tem trechos separados por mais de 1,5 km e nem CEP nem bairro decidem, o geocoder **pede confirmação** em vez de chutar.
+
+| endereço completo | antes | depois |
+|---|---|---|
+| exata ≤40 m | 63,9% | 51,3% |
+| aceita e ERRADA (>150 m) | 1,2% | **0,4%** (3 de 6 erros entre 150–300 m; nenhum >5 km nesta amostra exceto 1) |
+| pede confirmação (ambígua) | 2,7% | 17,8% |
+
+Custo real: menos acertos automáticos, mais confirmações. É a troca pedida: prefere perguntar a errar. Por zona (completo, depois): centro 48,6% exata / 0,6% errada; intermediária 62,5% / 0,0%; periferia 21,6% / 1,2% (e 16,8% não achada: o CNEFE-SP cobre pior as ruas periféricas pequenas). Letra faltando: 46,5% exata, 0,6% errada. Letras trocadas: 42,0%, 0,5% errada, 10,9% não achada. Sem número: 0% aceitas, 97% pedem confirmação (correto). Via por tipo: ruas e avenidas bem; alameda 48,6% ambígua (nomes repetidos).
+Pendente: a busca por digitação errada leva ~0,2 s por endereço na cidade inteira (aceitável por parada, lento em 500). Vale indexar por prefixo/trigramas antes do 1.0.
+
+**Fontes alternativas (pesquisa; nada foi baixado nem redistribuído):**
+- CNEFE/IBGE: licença específica **não confirmada** (política federal de dados abertos exige citar a fonte e cada órgão define a licença do conjunto; precisa ler os metadados do conjunto no IBGE). Seguir sem distribuir.
+- GeoSampa: idem, não confirmada.
+- Overture Maps (endereços): agrega 175+ fontes; licenças permissivas (preferência CDLA-P v2), algumas com atribuição/termos próprios. A entrada do Brasil não pôde ser verificada. Antes de usar: abrir `docs.overturemaps.org/attribution`, listar as fontes brasileiras e suas licenças. Se vier do próprio OSM, vale ODbL (atribuição + compartilhamento).
+- OpenAddresses: cada fonte mantém a licença original (muitas exigem atribuição ou compartilhamento igual); sem garantia. Só usar fontes brasileiras uma a uma, com licença lida.
+- Caminho sem risco hoje: OSM (ODbL) já usado + correções manuais dos próprios usuários (dado do próprio app) + aprender com entregas confirmadas.

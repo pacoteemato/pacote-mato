@@ -846,7 +846,8 @@
     if ($('routingInvertBtn')) $('routingInvertBtn').style.display = routeReady ? '' : 'none';
     const mainOptimize = $('routingMainOptimizeBtn');
     if (mainOptimize) {
-      mainOptimize.disabled = !rotaAtual?.paradas?.length;
+      const temPendente = (rotaAtual?.paradas || []).some(p => !['entregue', 'concluida', 'nao_entregue'].includes(p.statusEntrega)); // sem entrega pendente não há o que otimizar
+      mainOptimize.disabled = !temPendente;
       mainOptimize.dataset.serviceReady = serviceReady ? 'true' : 'false';
       mainOptimize.title = serviceReady ? 'Otimizar a sequência pela rede viária' : 'Serviço seguro de otimização ainda não configurado';
     }

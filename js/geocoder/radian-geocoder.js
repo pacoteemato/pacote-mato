@@ -77,6 +77,8 @@
     if (!saida.length && n.nucleo.length >= 4) for (const r of idx.ruas.values()) { if (Math.abs(r.nucleo.length - n.nucleo.length) > 2) continue; const d = lev(n.nucleo, r.nucleo, n.nucleo.length >= 6 ? 2 : 1); if (d <= (n.nucleo.length >= 6 ? 2 : 1)) saida.push({ r, score: 0.85 - 0.1 * d }); } // erro de digitação
     return saida.sort((a, b) => b.score - a.score).slice(0, 3);
   }
+  /** Representantes dos trechos separados por mais de `gap` metros (um por trecho): ruas homônimas ou trechos desconexos. */
+  function grupos(pts, gap) { const cel = gap / 111000, m = new Map(); for (const p of pts) { const k = Math.floor(p.lat / cel) + ':' + Math.floor(p.lon / cel); if (!m.has(k)) m.set(k, p); } const pai = new Map(); const f = k => { while (pai.get(k) !== k) { pai.set(k, pai.get(pai.get(k))); k = pai.get(k); } return k; }; for (const k of m.keys()) pai.set(k, k); for (const k of m.keys()) { const [x, y] = k.split(':').map(Number); for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { const v = (x + dx) + ':' + (y + dy); if (m.has(v)) pai.set(f(k), f(v)); } } const rep = new Map(); for (const [k, p] of m) { const r = f(k); if (!rep.has(r)) rep.set(r, p); } return [...rep.values()]; }
   function pontosDoCep(idx, cep) { if (!idx.__porCep) { const m = new Map(); for (const r of idx.ruas.values()) for (const p of r.pontos) if (p.cep) { if (!m.has(p.cep)) m.set(p.cep, []); m.get(p.cep).push(Object.assign({ rua: r.nome }, p)); } idx.__porCep = m; } return idx.__porCep.get(cep); }
   function centro(pts) { return pts.reduce((a, p) => ({ lat: a.lat + p.lat / pts.length, lon: a.lon + p.lon / pts.length }), { lat: 0, lon: 0 }); }
   /** Resolve uma linha de endereço. Nunca devolve coordenada sem declarar a precisão. */
@@ -100,8 +102,8 @@
     if (e.numero != null) {
       const ex = pts.filter(p => p.numero === e.numero);
       if (ex.length) { // ruas homônimas em lugares diferentes: sem CEP/bairro para decidir, NÃO escolhe por sorte
-        const longe = ex.filter(p => dist(p, ex[0]) > (o.raioHomonimo || 300));
-        if (longe.length) return { ok: false, motivo: 'ambiguo_homonimo', exigeConfirmacao: true, rua: r.nome, opcoes: ex.map(p => ({ bairro: p.bairro, cep: p.cep, lat: p.lat, lon: p.lon })).filter((q, i, v) => v.findIndex(w => w.bairro === q.bairro && w.cep === q.cep) === i).slice(0, 8) };
+        const longe = ex.filter(p => dist(p, ex[0]) > (o.raioHomonimo || 300)), reps = longe.length ? ex : grupos(pts, o.gapHomonimo || 1500); // a rua tem trechos separados (mesmo nome em outro lugar da cidade) e o número só existe em um deles: acertar seria sorte
+        if (longe.length || reps.length > 1) return { ok: false, motivo: 'ambiguo_homonimo', exigeConfirmacao: true, rua: r.nome, opcoes: (longe.length ? ex : reps).map(p => ({ bairro: p.bairro, cep: p.cep, lat: p.lat, lon: p.lon })).filter((q, i, v) => v.findIndex(w => w.bairro === q.bairro && w.cep === q.cep) === i).slice(0, 8) };
         const p = ex[0]; return { ok: true, lat: p.lat, lon: p.lon, precisao: 'exata', confianca: +(0.97 * score).toFixed(2), rua: r.nome, bairro: p.bairro || undefined, cep: p.cep || undefined, fonte: p.fonte };
       }
       // interpolação só entre vizinhos do MESMO bairro/CEP (homônimos não se misturam)
