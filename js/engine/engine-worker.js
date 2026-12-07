@@ -25,6 +25,8 @@ self.onmessage = (ev) => {
       if (!cobre(m.pts)) { ok({ cobre: false }); return; }
       const legs = []; for (let i = 1; i < m.pts.length; i++) { const a = m.pts[i - 1], b = m.pts[i], leg = motor.rota(a.lat, a.lon, b.lat, b.lon); if (!leg) throw new Error('trecho sem caminho'); leg.passos = self.RadianManobras.gerar(leg, { destino: i === m.pts.length - 1 ? 'seu destino' : 'a parada ' + i }); legs.push(leg); }
       ok({ cobre: true, legs });
+    } else if (m.tipo === 'inserir') {
+      ok({ r: E.inserirParada(motor, m.pts, m.ordem, m.novo, { fim: m.fim, k: m.k }) });
     } else if (m.tipo === 'projetar') {
       ok({ r: motor.projetar(m.lat, m.lon, m.raio, m.rumo) });
     } else if (m.tipo === 'tile') { // tile vetorial offline z/x/y

@@ -78,6 +78,7 @@
       pronto: () => !!E.motor && !!E.bbox,
       // assíncrono: matriz + otimização + traçado no Worker; devolve {cobre,ordem,legs,...}
       tracar: pts => motorW.pedir({ tipo: 'tracar', pts }),
+      inserir: (pts, ordem, novo, fim) => motorW.pedir({ tipo: 'inserir', pts, ordem, novo, fim }).then(x => x.r),
       calcular: async (pts, temFim, prog) => { const ws = [motorW, ...ESTADO.ajudantes], k = ws.length, n = pts.length; let mx = null, transf = [];
         if (k > 1 && n >= 40) { prog && prog('matriz'); const partes = Array.from({ length: k }, () => []); for (let i = 0; i < n; i++) partes[i % k].push(i);
           const rs = await Promise.all(ws.map((w, j) => w.pedir({ tipo: 'linhas', pts, linhas: partes[j] }))); const tempo = new Float64Array(n * n).fill(Infinity), metros = new Float64Array(n * n).fill(Infinity), conhecido = new Uint8Array(n * n);

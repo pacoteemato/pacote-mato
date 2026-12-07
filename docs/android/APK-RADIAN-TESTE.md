@@ -79,3 +79,26 @@ O orçamento de ILS é por perfil (Leve 1,5 s · Equilibrado 3 s · Alto 6 s), m
 - Emulador (2 núcleos, máquina sem outra carga): 100 paradas 2,2 s · 200 → 3,5 s · 500 → 6,1 s (inclui matriz, ILS e traçado). Medições anteriores no emulador estavam inflacionadas por carga concorrente no PC — comparar só dentro de uma mesma sessão.
 - **CH/ALT (avaliação, não implementado):** o grafo é por arestas (com restrições de conversão), o que complica CH; ALT ajuda consulta ponto a ponto, não a matriz um-para-muitos usada na otimização. Com matriz em ~1–2 s no PC para 300 paradas espalhadas, o ganho prioritário veio da qualidade (ILS). CH segue como opção só se medições em celular fraco mostrarem a matriz como gargalo.
 - **Geocoder neutro de país:** `js/geocoder/locales.js` (pt-BR, en, es) define tipo de via (prefixo/sufixo), títulos, ordem número/rua e código postal; `criarIndice(pontos, localidade)` e `geocodificar(..., {localidade})`. Teste: "100 N Main St, Springfield, IL 62704" resolve no índice `en`; pt-BR inalterado. Falta: pacotes de endereços de outros países (fonte livre, p. ex. OpenAddresses/OSM) e declarar a localidade no catálogo de regiões.
+
+## Versão 0.7
+
+**Engine (PC, Zona Leste de SP, mesmas entregas/malha/custo = tempo de moto exato na malha; `tests/bench/comparar-algoritmos.bench.cjs`)** — custo real em min / km:
+
+| Cenário | Vizinho mais próximo | + Or-opt/2-opt | + ILS 2 s | + ILS 6 s |
+|---|---|---|---|---|
+| próximas 200 | 499,3 / 212 | 435,0 / 177 | 414,5 / 169 | 406,5 / 165 |
+| espalhadas 200 | 540,0 / 251 | 490,2 / 222 | 473,3 / 211 | 469,6 / 209 |
+| espalhadas 300 | 724,6 / 342 | 703,2 / 321 | 693,4 / 316 | 661,0 / 296 |
+
+O vizinho mais próximo sozinho perde 15–18 % para a busca local em entregas próximas; ILS reduz mais 5–6 %.
+Mão única, acesso de moto e restrições de conversão já entram no grafo (`radian-engine.js`); pontes/barreiras são tratadas porque só existe rota pelo grafo real (sem caminho = ponto marcado, nunca reta). Não implementamos CH/ALT: a medição não mostrou a matriz como gargalo no PC e falta medir em celular.
+
+**Inserção em rota ativa (`inserirParada`)**: 10 entregas novas numa rota de 200 espalhadas — +17,1 min, 1,3 s (60 rotas exatas) contra 7,5 s para reotimizar tudo; a rota inserida ficou 0,5 % pior que a reotimização completa (490,4 × 488,0 min). Boa para o entregador que recebe pedidos durante a rota; reotimizar tudo continua disponível. Ponte: `RadianMotorLocal.inserir(pts, ordem, novo, fim)` (ainda sem botão na interface).
+
+**Geocodificador** (`tests/bench/geocoder-independente.bench.cjs`, amostra independente do índice): "não encontrado" por erro de digitação caiu de 18,8 % para 5,3 %. Mesclagem OSM+CNEFE (`js/geocoder/mesclar-fontes.js`, `scripts/mesclar-enderecos.cjs`): com reserva de teste, +3,7 p.p. de acertos exatos; divergências > limite viram `ambiguo`, nunca coordenada inventada. Resultados sempre reportados separados: exato / aproximado / ambíguo / não encontrado.
+**Licenças**: OSM (ODbL) pode ser redistribuído com atribuição e compartilhamento pela mesma licença. CNEFE/IBGE e GeoSampa: redistribuição **não confirmada** → uso apenas local, não vai para o catálogo público nem no APK.
+
+**Benchmark contra concorrentes**: `node scripts/benchmark-rota.cjs <malha.rgraph> <entregas.csv>` (CSV `id,lat,lon[,ordem_externa]`). Avalia a ordem do Radian e a ordem exportada do Spoke/Circuit com o mesmo custo (min, km, trechos sem caminho) e tempo de processamento. Memória, bateria e celular fraco só em aparelho físico: protocolo — mesmas 100/200 entregas, bateria 100 %, brilho fixo, `adb shell dumpsys batterystats --reset` antes e `dumpsys meminfo <pacote>` e `batterystats` depois, 3 repetições por app; anotar modelo/RAM. **Nenhum resultado contra Circuit/Spoke foi medido ainda; não afirmamos superioridade.**
+
+**Expansão internacional**: ver `docs/android/ARQUITETURA-INTERNACIONAL.md`.
+**Ainda exige celular físico**: GPS/navegação/voz em movimento, câmera/leitura de código (ZXing × ML Kit), bateria, fluidez do mapa, velocidade da matriz em aparelho de 2–3 GB.

@@ -50,3 +50,12 @@ console.log('PASSOU: restrição decisiva (no_* força desvio; only_* permite).'
   assert.ok(b.custo <= a.custo + 1e-9, `ILS não piora: ${a.custo.toFixed(2)} → ${b.custo.toFixed(2)}`); assert.ok(b.ms < 1500, 'respeita o tempo'); assert.equal(new Set(b.ordem).size, 30, 'permutação válida');
   console.log(`PASSOU: ILS (${a.custo.toFixed(1)} → ${b.custo.toFixed(1)}, ${b.iter} iterações).`);
 }
+// Inserção em rota ativa: a nova parada vai para a posição de menor custo extra, sem reordenar as demais
+{
+  const m = E.criarMotor({ elements: [...nos, ...mu] }); const ids = [1, 3, 21, 23, 12], pts = ids.map(id => ({ lat: P(id).lat, lon: P(id).lon }));
+  const ordem = [1, 2, 3, 4], novo = { lat: P(12).lat + 0.00001, lon: P(12).lon };
+  const r = E.inserirParada(m, pts, ordem, novo); assert.ok(r && r.posicao >= 0 && r.posicao <= ordem.length, 'posição válida');
+  assert.ok(r.custoExtraS >= 0 && Number.isFinite(r.custoExtraS), 'custo extra finito');
+  assert.equal(E.inserirParada(m, pts, ordem, { lat: -10, lon: 10 }), null, 'fora da malha → null (nunca inventa posição)');
+  console.log(`PASSOU: inserção em rota ativa (posição ${r.posicao}, +${r.custoExtraS.toFixed(0)} s).`);
+}

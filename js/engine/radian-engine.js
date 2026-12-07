@@ -274,14 +274,27 @@
     const custo = () => { const C = new Float64Array(n * n); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) C[i * n + j] = mx.conhecido[i * n + j] ? mx.tempo[i * n + j] : haversine(pontos[i].lat, pontos[i].lon, pontos[j].lat, pontos[j].lon) * fator; return C; };
     let ord, rodadas = 0, calculados = 0;
     for (; rodadas < 6; rodadas++) {
-      const C = custo(); ord = otimizarMatriz(C, n, !!o.temFim, { limiteMs: (rodadas === 0 ? (o.limiteMs || 3000) : Math.min(o.limiteMs || 3000, 800)), ilsMs: Math.round((o.ilsMs || 0) * (rodadas === 0 ? 0.6 : 0.4 / 3)), /* ILS: 60% do orçamento na 1ª rodada, 40% repartido nas seguintes */ inicial: ord ? ord.ordem : null }); const seq = [0, ...ord.ordem, ...(o.temFim ? [n - 1] : [])]; const faltam = [];
+      const C = custo(); ord = otimizarMatriz(C, n, !!o.temFim, { limiteMs: (rodadas === 0 ? (o.limiteMs || 3000) : Math.min(o.limiteMs || 3000, 800)), somenteVizinho: !!o.somenteVizinho, ilsMs: Math.round((o.ilsMs || 0) * (rodadas === 0 ? 0.6 : 0.4 / 3)), /* ILS: 60% do orçamento na 1ª rodada, 40% repartido nas seguintes */ inicial: ord ? ord.ordem : null }); const seq = [0, ...ord.ordem, ...(o.temFim ? [n - 1] : [])]; const faltam = [];
       for (let q = 1; q < seq.length; q++) if (!mx.conhecido[seq[q - 1] * n + seq[q]]) faltam.push([seq[q - 1], seq[q]]);
       if (!faltam.length) break; motor.completarPares(mx, faltam, o.maxS); calculados += faltam.length;
     }
     const C = custo(), seq = [0, ...ord.ordem, ...(o.temFim ? [n - 1] : [])]; let exato = true; for (let q = 1; q < seq.length; q++) if (!mx.conhecido[seq[q - 1] * n + seq[q]]) exato = false;
     return { ordem: ord.ordem, custo: custoSequencia(C, n, seq), exato, rodadas: rodadas + 1, arcosCompletados: calculados, fatorEstimativa: fator, ms: Date.now() - t0 };
   }
+  /* Inserção de UMA entrega nova numa rota já em andamento, sem reordenar o resto.
+   * pts: [{lat,lon}] com pts[0] = posição atual; ordem: índices (de pts) na ordem atual das paradas restantes; novo: {lat,lon}; fim: ponto final fixo (opcional).
+   * Escolhe as K posições mais baratas por estimativa (haversine) e decide pelas rotas EXATAS na malha. Devolve {posicao, ordemNova, custoExtraS, avaliadas}. */
+  function inserirParada(motor, pts, ordem, novo, opc) {
+    const o = Object.assign({ k: 6 }, opc || {}), seq = [0, ...ordem].map(i => pts[i]); if (o.fim) seq.push(o.fim);
+    const est = []; for (let i = 0; i + 1 < seq.length; i++) { const a = seq[i], b = seq[i + 1]; est.push({ i, d: haversine(a.lat, a.lon, novo.lat, novo.lon) + haversine(novo.lat, novo.lon, b.lat, b.lon) - haversine(a.lat, a.lon, b.lat, b.lon) }); }
+    est.push({ i: seq.length - 1, d: haversine(seq[seq.length - 1].lat, seq[seq.length - 1].lon, novo.lat, novo.lon) }); // no fim (só se não há ponto final fixo)
+    const cand = est.filter(e => !(o.fim && e.i === seq.length - 1)).sort((a, b) => a.d - b.d).slice(0, o.k); let melhor = null, avaliadas = 0;
+    const t = (a, b) => { const r = motor.rota(a.lat, a.lon, b.lat, b.lon); return r ? r.tempoS : Infinity; };
+    for (const c of cand) { const a = seq[c.i], b = seq[c.i + 1]; const ida = t(a, novo), volta = b ? t(novo, b) : 0, direto = b ? t(a, b) : 0; avaliadas++; const extra = ida + volta - direto; if (!melhor || extra < melhor.extra) melhor = { i: c.i, extra }; }
+    if (!melhor || !Number.isFinite(melhor.extra)) return null; // sem caminho viável: o chamador decide (nunca insere às cegas)
+    return { posicao: melhor.i, custoExtraS: melhor.extra, avaliadas };
+  }
   function custoSequencia(C, n, ordemComInicio) { let s = 0; for (let i = 1; i < ordemComInicio.length; i++) s += C[ordemComInicio[i - 1] * n + ordemComInicio[i]]; return s; }
 
-  return Object.freeze({ criarMotor, construirGrafo, criarMotorDeGrafo, serializarGrafo, abrirGrafo, otimizarMatriz, otimizarEsparso, custoSequencia, haversine });
+  return Object.freeze({ criarMotor, construirGrafo, criarMotorDeGrafo, serializarGrafo, abrirGrafo, otimizarMatriz, otimizarEsparso, inserirParada, custoSequencia, haversine });
 });

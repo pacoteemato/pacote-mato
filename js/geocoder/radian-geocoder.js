@@ -20,7 +20,10 @@
     const L = locDe(loc); if (L && L.id !== 'pt-BR') return normalizarGenerico(txt, L);
     let s = SEM_ACENTO(String(txt || '').toLowerCase()).replace(/[.,;:()º°ª]/g, ' ').replace(/[-–—/]/g, ' ').replace(/\s+/g, ' ').trim();
     const toks = s.split(' ').filter(Boolean); let tipo = null;
+    // tipo colado ao nome ("RuaHarmonia", "AvenidaRebouças"): separa quando o resto tem ≥ 3 letras
+    if (toks.length && !TIPOS[toks[0]]) for (const k of Object.keys(TIPOS)) if (k.length >= 3 && toks[0].startsWith(k) && toks[0].length - k.length >= 3) { toks.splice(0, 1, k, toks[0].slice(k.length)); break; }
     if (toks.length && TIPOS[toks[0]]) tipo = TIPOS[toks.shift()];
+    else if (toks.length > 1 && toks[0].length >= 2) { const t0 = toks[0]; for (const k of Object.keys(TIPOS)) if (k.length >= 3 && Math.abs(k.length - t0.length) <= 1 && lev(t0, k, 1) <= 1) { tipo = TIPOS[k]; toks.shift(); break; } }
     const nuc = toks.map(t => TITULOS[t] || t).filter(t => !STOP.has(t));
     return { tipo, nucleo: nuc.join(' '), tokens: nuc };
   }
@@ -59,11 +62,19 @@
     const porToken = new Map(); for (const r of ruas.values()) for (const t of new Set(r.nucleo.split(' '))) { const a = porToken.get(t); if (a) a.push(r); else porToken.set(t, [r]); }
     return { ruas, porToken, total: pontos.length, localidade: localidade || "pt-BR" };
   }
+  // Palavra desconhecida do índice (erro de digitação) → palavra conhecida mais próxima (1 letra; 2 se ≥ 8). Só corrige quando há UM candidato claro.
+  function corrigirTokens(idx, toks) {
+    if (!idx._vocab) { const v = [...idx.porToken.keys()]; const b = new Map(); for (const w of v) { const a = b.get(w.length); if (a) a.push(w); else b.set(w.length, [w]); } idx._vocab = b; }
+    return toks.map(t => { if (idx.porToken.has(t) || t.length < 4 || /d/.test(t)) return t; const max = t.length >= 8 ? 2 : 1; let melhor = null, bd = max + 1, empate = false;
+      for (let L = t.length - max; L <= t.length + max; L++) for (const w of idx._vocab.get(L) || []) { const d = lev(t, w, max); if (d < bd) { bd = d; melhor = w; empate = false; } else if (d === bd && melhor !== w) empate = true; }
+      return melhor && !empate ? melhor : t; }).filter((t, _, a) => a.length < 2 || t.length > 3 || idx.porToken.has(t)); // palavra curta desconhecida ("ds", "os" no lugar de "dos") é ruído
+  }
   function candidatasRua(idx, n) {
     const exata = idx.ruas.get(n.nucleo); if (exata) return [{ r: exata, score: 1 }];
-    const cont = new Map(); for (const t of n.tokens) { for (const r of idx.porToken.get(t) || []) cont.set(r, (cont.get(r) || 0) + 1); }
-    const saida = []; for (const [r, c] of cont) { const tr = r.nucleo.split(' '), uni = new Set([...tr, ...n.tokens]).size; const j = c / uni; if (j >= 0.6) saida.push({ r, score: j * 0.9 }); }
-    if (!saida.length && n.nucleo.length >= 6) for (const r of idx.ruas.values()) { if (Math.abs(r.nucleo.length - n.nucleo.length) > 2) continue; const d = lev(n.nucleo, r.nucleo, 2); if (d <= 2) saida.push({ r, score: 0.85 - 0.1 * d }); } // erro de digitação
+    const toksQ = corrigirTokens(idx, n.tokens);
+    const cont = new Map(); for (const t of toksQ) { for (const r of idx.porToken.get(t) || []) cont.set(r, (cont.get(r) || 0) + 1); }
+    const saida = []; for (const [r, c] of cont) { const tr = r.nucleo.split(' '), uni = new Set([...tr, ...toksQ]).size; const j = c / uni; if (j >= 0.6) saida.push({ r, score: j * 0.9 }); }
+    if (!saida.length && n.nucleo.length >= 4) for (const r of idx.ruas.values()) { if (Math.abs(r.nucleo.length - n.nucleo.length) > 2) continue; const d = lev(n.nucleo, r.nucleo, n.nucleo.length >= 6 ? 2 : 1); if (d <= (n.nucleo.length >= 6 ? 2 : 1)) saida.push({ r, score: 0.85 - 0.1 * d }); } // erro de digitação
     return saida.sort((a, b) => b.score - a.score).slice(0, 3);
   }
   /** Resolve uma linha de endereço. Nunca devolve coordenada sem declarar a precisão. */
