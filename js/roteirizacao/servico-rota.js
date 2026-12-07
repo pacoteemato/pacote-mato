@@ -1,7 +1,18 @@
 (function iniciarServicoRota(global) {
   'use strict';
 
-  function cfg() { return global.PEMATO_MAP_CONFIG || {}; }
+  // Experimentos locais por aparelho (localStorage 'pemato_exp'), ex.: {"otimizacaoLocal":true}.
+  // Só aceita flags booleanas conhecidas; não altera a configuração publicada.
+  const FLAGS_EXPERIMENTAIS = ['otimizacaoLocal', 'modoEconomico'];
+  function experimentos() {
+    try {
+      const bruto = JSON.parse(global.localStorage?.getItem('pemato_exp') || '{}');
+      const saida = {};
+      FLAGS_EXPERIMENTAIS.forEach(k => { if (typeof bruto?.[k] === 'boolean') saida[k] = bruto[k]; });
+      return saida;
+    } catch (_) { return {}; }
+  }
+  function cfg() { return { ...(global.PEMATO_MAP_CONFIG || {}), ...experimentos() }; }
 
   function endpoint(nome) {
     // V66: não usa mais endpoints antigos salvos no aparelho.
@@ -662,6 +673,29 @@
       comparacao:{objetivo, modo: economico ? 'economico' : 'completo', avaliadas:candidatos.map(c => ({origem:c.origem,tipo:c.tipo,distancia:c.distance,tempo:c.drivingTime})), falhas}};
   }
 
+  // Teste A/B seguro: NÃO altera a rota. Compara o percurso atual (já calculado) com a sequência local
+  // medida pela rede viária. Custo: apenas o percurso da sequência local (≈ 2 créditos por trecho).
+  async function compararOtimizacaoLocal(rota) {
+    const L = global.PacoteEMatoOtimizadorLocal;
+    if (!L) throw new Error('Otimizador local indisponível.');
+    const grupos = gruposFisicosPendentes(rota);
+    if (!grupos.length) throw new Error('Não existem paradas pendentes.');
+    const pseudo = { pontoInicial: rota.pontoInicial, pontoFinal: rota.pontoFinal, retornarAoInicio: rota.retornarAoInicio,
+      paradas: grupos.map(g => ({ id: String(g.representante.id), latitude: coord(g.representante).lat, longitude: coord(g.representante).lon, statusEntrega: 'pendente' })) };
+    const t0 = Date.now(); const local = L.otimizarRota(pseudo); const msLocal = Date.now() - t0;
+    const ordemFinal = normalizarOrdemPorParadaFisica(JSON.parse(JSON.stringify(rota)), expandirOrdemFisica(grupos, local.orderIds));
+    const teste = JSON.parse(JSON.stringify(rota)); teste.ordem = ordemFinal;
+    const t1 = Date.now(); const route = await calcularRotaPelasRuas(teste); const msRota = Date.now() - t1;
+    const dLocal = Number(route.feature.properties.distance), tLocal = Number(route.feature.properties.time);
+    const dAtual = Number(rota.distanciaGeometriaMetros || rota.distanciaTotalMetros || 0), tAtual = Number(rota.duracaoGeometriaSegundos || rota.duracaoDirecaoSegundos || 0);
+    const pct = (a, b) => b ? +(((a - b) / b) * 100).toFixed(1) : null;
+    return { paradasFisicas: grupos.length,
+      atual: { km: +(dAtual / 1000).toFixed(1), minutos: +(tAtual / 60).toFixed(0) },
+      local: { km: +(dLocal / 1000).toFixed(1), minutos: +(tLocal / 60).toFixed(0), msOrdenacao: msLocal, msPercursoViario: msRota },
+      diferencaKmPct: pct(dLocal, dAtual), diferencaTempoPct: pct(tLocal, tAtual),
+      creditosEstimadosGastosNoTeste: Math.max(0, (pontosDaRota(teste).length - 1) * 2) };
+  }
+
   function textoInstrucao(step) {
     const instrucao = step?.instruction;
     if (typeof instrucao === 'string') return instrucao;
@@ -753,5 +787,5 @@
   }
 
 
-  global.PacoteEMatoServicoRota = Object.freeze({ endpoint, healthEndpoint, verificarServico, perfilVeiculo, tipoRota, otimizar, otimizarComparando, ordenarParadas, calcularRotaPelasRuas, pontosDaRota, extrairInstrucoes, coord, geometriaValida, gruposFisicosPendentes, chaveFisicaParada, normalizarOrdemPorParadaFisica });
+  global.PacoteEMatoServicoRota = Object.freeze({ endpoint, healthEndpoint, verificarServico, perfilVeiculo, tipoRota, otimizar, otimizarComparando, compararOtimizacaoLocal, ordenarParadas, calcularRotaPelasRuas, pontosDaRota, extrairInstrucoes, coord, geometriaValida, gruposFisicosPendentes, chaveFisicaParada, normalizarOrdemPorParadaFisica });
 })(window);
