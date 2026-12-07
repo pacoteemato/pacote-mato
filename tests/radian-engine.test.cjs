@@ -1,0 +1,35 @@
+'use strict';
+const assert = require('node:assert/strict');
+const E = require('../js/engine/radian-engine.js');
+// Mini-cidade sintética (quadrado 3x3). Nós: id = 10*linha + coluna (linha 0 ao norte).
+const nos = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) nos.push({ type: 'node', id: 10 * r + c + 1, lat: -23.5 - r * 0.001, lon: -46.6 + c * 0.001 });
+const way = (id, ns, tags) => ({ type: 'way', id, nodes: ns, tags: { highway: 'residential', ...tags } });
+const base = [
+  way(1, [1, 2, 3], {}), way(2, [11, 12, 13], {}), way(3, [21, 22, 23], {}),
+  way(4, [1, 11, 21], {}), way(5, [2, 12, 22], {}), way(6, [3, 13, 23], {})
+];
+const P = (id) => nos.find(n => n.id === id);
+const q = (a, b, extra) => { const m = E.criarMotor({ elements: [...nos, ...(extra || base)] }); return { m, r: m.rota(P(a).lat, P(a).lon, P(b).lat, P(b).lon) }; };
+// 1) rota simples
+let { r } = q(1, 3); assert.ok(r && r.metros > 200 && r.metros < 230, 'aprox. 222 m em linha reta pela rua 1: ' + r?.metros);
+// 2) mão única: 1→3 só ida; 3→1 precisa contornar (mais longo)
+const mu = base.map(w => w.id === 1 ? way(1, [1, 2, 3], { oneway: 'yes' }) : w);
+const ida = q(1, 3, mu).r, volta = q(3, 1, mu).r; assert.ok(volta.metros > ida.metros * 1.5, 'volta contorna pela mão única: ' + ida.metros + ' x ' + volta.metros);
+// 3) acesso: via com motorcycle=no é ignorada
+const sem = base.map(w => w.id === 1 ? way(1, [1, 2, 3], { motorcycle: 'no' }) : w); const rs = q(1, 3, sem).r; assert.ok(rs.metros > ida.metros * 1.5, 'via proibida a moto é evitada');
+const calcada = [...base.filter(w => w.id !== 1), way(7, [1, 2, 3], { highway: 'footway' })]; assert.ok(q(1, 3, calcada).r.metros > ida.metros * 1.5, 'calçada não é roteável');
+// 4) restrição de conversão: proibido ir do nó 1→2 (via 1) e seguir 2→... : no_straight_on from way4 via 11? usar: de 1→11 (way4) proibido virar para 12 (way2) em 11.
+const comRestr = [...base, { type: 'relation', id: 99, tags: { type: 'restriction', restriction: 'no_right_turn' }, members: [{ type: 'way', ref: 4, role: 'from' }, { type: 'node', ref: 11, role: 'via' }, { type: 'way', ref: 2, role: 'to' }] }];
+const livre = q(1, 13).r, prib = q(1, 13, comRestr); assert.equal(prib.m.stats.restricoesAplicadas, 1); assert.ok(prib.r.metros >= livre.metros, 'restrição não encurta'); assert.ok(prib.r.metros > 0);
+const exc = comRestr.map(x => x.id === 99 ? { ...x, tags: { ...x.tags, except: 'motorcycle' } } : x); assert.equal(q(1, 13, exc).m.stats.restricoesAplicadas, 0, 'exceção para motocicleta é respeitada');
+// 5) matriz assimétrica e otimização
+const m = E.criarMotor({ elements: [...nos, ...mu] }); const pts = [1, 3, 21, 23, 12].map(id => ({ lat: P(id).lat, lon: P(id).lon }));
+const mx = m.matriz(pts); assert.ok(mx.metros[0 * 5 + 1] !== mx.metros[1 * 5 + 0], 'matriz assimétrica por causa da mão única');
+const ot = E.otimizarMatriz(mx.tempo, 5, false); assert.deepEqual([...ot.ordem].sort(), [1, 2, 3, 4]); assert.ok(ot.custo <= E.otimizarMatriz(mx.tempo, 5, false, { somenteVizinho: true }).custo + 1e-9);
+console.log('PASSOU: roteamento, mão única, acesso moto, restrição de conversão (+exceção), matriz assimétrica e sequenciamento.');
+// 6) restrição decisiva: o único caminho curto exige a conversão proibida
+{ const els = [way(4, [1, 11], {}), way(2, [11, 12], {}), way(8, [1, 2, 3, 13, 12], {})];
+  const r0 = q(1, 12, els).r, rr = q(1, 12, [...els, { type: 'relation', id: 98, tags: { type: 'restriction', restriction: 'no_right_turn' }, members: [{ type: 'way', ref: 4, role: 'from' }, { type: 'node', ref: 11, role: 'via' }, { type: 'way', ref: 2, role: 'to' }] }]).r;
+  assert.ok(r0.metros < 230 && rr.metros > 380, 'restrição força o desvio: ' + r0.metros + ' → ' + rr.metros);
+  const only = q(1, 12, [...els, { type: 'relation', id: 97, tags: { type: 'restriction', restriction: 'only_straight_on' }, members: [{ type: 'way', ref: 4, role: 'from' }, { type: 'node', ref: 11, role: 'via' }, { type: 'way', ref: 2, role: 'to' }] }]).r; assert.ok(only.metros < 230, 'only_* que permite o caminho não o bloqueia'); }
+console.log('PASSOU: restrição decisiva (no_* força desvio; only_* permite).');

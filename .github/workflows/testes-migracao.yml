@@ -37,6 +37,8 @@ jobs:
         run: node tests/gps-mapa-livre-v842.test.cjs
       - name: Testar otimizador local (sequência offline)
         run: node tests/otimizador-local.test.cjs
+      - name: Testar Radian Engine (roteamento local)
+        run: node tests/radian-engine.test.cjs
 
   visual-android:
     runs-on: ubuntu-24.04
