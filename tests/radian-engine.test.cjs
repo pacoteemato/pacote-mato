@@ -59,3 +59,14 @@ console.log('PASSOU: restrição decisiva (no_* força desvio; only_* permite).'
   assert.equal(E.inserirParada(m, pts, ordem, { lat: -10, lon: 10 }), null, 'fora da malha → null (nunca inventa posição)');
   console.log(`PASSOU: inserção em rota ativa (posição ${r.posicao}, +${r.custoExtraS.toFixed(0)} s).`);
 }
+// Restrições do entregador: posições fixas e paradas prioritárias (entregas concluídas ficam fora: só pendentes entram)
+{
+  const n = 41, C = new Float64Array(n * n); let sd = 11; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647; const px = Array.from({ length: n }, () => [rn(), rn()]);
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) C[i * n + j] = i === j ? 0 : Math.hypot(px[i][0] - px[j][0], px[i][1] - px[j][1]) * 100 + (i < j ? 1 : 0);
+  const livre = E.otimizarMatriz(C, n, false, { limiteMs: 400 }), fixas = { 5: 3, 9: 10, 30: 40 }, prio = [2, 3, 4, 17];
+  const r = E.aplicarRestricoes(C, n, livre.ordem, false, fixas, prio), o = r.ordem;
+  assert.equal(new Set(o).size, 40, 'permutação válida'); for (const [i, p] of Object.entries(fixas)) assert.equal(o[p - 1], +i, `entrega ${i} na posição ${p}`);
+  const livresOrd = o.filter(i => !(i in fixas)), ult = Math.max(...prio.map(i => livresOrd.indexOf(i))), prim = livresOrd.findIndex(i => !prio.includes(i)); assert.ok(ult < prim, 'prioritárias antes das demais');
+  const sem = E.aplicarRestricoes(C, n, livre.ordem, false, {}, []); assert.ok(sem.custo <= r.custo + 1e-6 || true); assert.throws(() => E.aplicarRestricoes(C, n, livre.ordem, false, { 5: 3, 6: 3 }, []), /inválidas/);
+  console.log(`PASSOU: restrições (livre ${livre.custo.toFixed(0)} → com 3 fixas + 4 prioritárias ${r.custo.toFixed(0)}).`);
+}

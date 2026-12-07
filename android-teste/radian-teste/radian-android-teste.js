@@ -79,11 +79,11 @@
       // assíncrono: matriz + otimização + traçado no Worker; devolve {cobre,ordem,legs,...}
       tracar: pts => motorW.pedir({ tipo: 'tracar', pts }),
       inserir: (pts, ordem, novo, fim) => motorW.pedir({ tipo: 'inserir', pts, ordem, novo, fim }).then(x => x.r),
-      calcular: async (pts, temFim, prog) => { const ws = [motorW, ...ESTADO.ajudantes], k = ws.length, n = pts.length; let mx = null, transf = [];
+      calcular: async (pts, temFim, prog, restr) => { const ws = [motorW, ...ESTADO.ajudantes], k = ws.length, n = pts.length; let mx = null, transf = [];
         if (k > 1 && n >= 40) { prog && prog('matriz'); const partes = Array.from({ length: k }, () => []); for (let i = 0; i < n; i++) partes[i % k].push(i);
           const rs = await Promise.all(ws.map((w, j) => w.pedir({ tipo: 'linhas', pts, linhas: partes[j] }))); const tempo = new Float64Array(n * n).fill(Infinity), metros = new Float64Array(n * n).fill(Infinity), conhecido = new Uint8Array(n * n);
           rs.forEach((r, j) => { for (const i of partes[j]) { const o = i * n; tempo.set(r.tempo.subarray(o, o + n), o); metros.set(r.metros.subarray(o, o + n), o); conhecido.set(r.conhecido.subarray(o, o + n), o); } }); mx = { tempo, metros, conhecido, nos: rs[0].nos }; transf = [tempo.buffer, metros.buffer, conhecido.buffer]; }
-        return motorW.pedir({ tipo: 'calcular', pts, temFim, limiteMs: ESTADO.perfil.atual().dados.limiteOtimizacaoMs, ilsMs: ESTADO.perfil.atual().dados.ilsMs, mx }, transf, prog); }
+        return motorW.pedir({ tipo: 'calcular', pts, temFim, limiteMs: ESTADO.perfil.atual().dados.limiteOtimizacaoMs, ilsMs: ESTADO.perfil.atual().dados.ilsMs, mx, fixas: restr && restr.fixas, prioritarias: restr && restr.prioritarias }, transf, prog); }
     };
   }
   function mem() { const m = performance.memory; const el = document.getElementById('rt-mem'); if (!el) return; el.textContent = m ? `heap JS ${fmt(m.usedJSHeapSize)} / limite ${fmt(m.jsHeapSizeLimit)}` : 'memória JS indisponível'; }

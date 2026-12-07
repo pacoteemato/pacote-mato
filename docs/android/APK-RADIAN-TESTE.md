@@ -102,3 +102,11 @@ Mão única, acesso de moto e restrições de conversão já entram no grafo (`r
 
 **Expansão internacional**: ver `docs/android/ARQUITETURA-INTERNACIONAL.md`.
 **Ainda exige celular físico**: GPS/navegação/voz em movimento, câmera/leitura de código (ZXing × ML Kit), bateria, fluidez do mapa, velocidade da matriz em aparelho de 2–3 GB.
+
+## Versão 0.8 (consolidação)
+
+- **Engine**: restrições do entregador — `prioritaria` (vem antes das demais pendentes) e `posicaoFixa` (entrega exatamente na N-ésima posição entre as pendentes) em `aplicarRestricoes/otimizarComRestricoes`; editor de parada ganhou os dois campos; concluídas ficam fora da reorganização. Custo de restringir é real e vem à tona: no conjunto espalhadas-100, 3 fixas + 5 prioritárias subiram o deslocamento de 357 para 513 min (restrições arbitrárias em polos distantes). **Adicionar entrega em rota ativa**: ao escolher "manter ordem atual", a parada nova entra na posição de menor custo extra (`inserirNaMelhorPosicao`, rotas reais), sem mexer nas demais; "otimizar novamente" continua disponível.
+- **ILS**: busca local restrita à janela da perturbação (mais iterações no mesmo tempo) e Or-opt com segmentos até 10 (antes 3). Teste de 5 variantes em 4 conjuntos (ILS 3 s): média 449,5 min com janela+Or-10 contra 463,0 do ILS global anterior (−2,9%); resultado varia por instância (espalhadas-100 piorou 344,7→356,6 contra a variante anterior com janela e Or-3). Não é ganho uniforme.
+- **Geocoder**: CEP/bairro agora desempatam nomes parecidos e são preferência, não exigência (CEP da base pode diferir). Rua desconhecida com CEP vira *candidato por CEP* (nunca resposta confirmada): na amostra independente, 57,8% dos candidatos ficaram a ≤150 m; antes eram 0. Pacotes de localidade `fr` e `it` (além de pt-BR, en, es).
+- **Benchmark reproduzível**: `benchmarks/conjuntos/{proximas,espalhadas}-{20,50,100,200,300,500}.csv`, geração com semente fixa (`scripts/gerar-conjuntos-benchmark.cjs`), execução `scripts/rodar-conjuntos-benchmark.cjs`, resultados em `benchmarks/RESULTADOS-PC.md`. Para comparar com Spoke/Circuit: importar o CSV no app deles, exportar a ordem e passar `--externo=ordem.csv` (colunas `id,ordem_externa`).
+- Auditoria: `docs/android/AUDITORIA-0.8.md`. Nenhuma comparação com concorrentes foi medida.

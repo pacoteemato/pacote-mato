@@ -1270,6 +1270,10 @@
           <div><label class="form-label-pro">Status</label><select id="routeEdit_status" class="pemato-field"><option value="pendente">Pendente</option><option value="entregue">Entregue</option><option value="nao_entregue">Não entregue</option></select></div>
           <div><label class="form-label-pro">Motivo de não entrega</label><select id="routeEdit_motivo" class="pemato-field"><option value="">Selecione</option><option value="cliente_ausente">Cliente ausente</option><option value="endereco_incorreto">Endereço incorreto</option><option value="estabelecimento_fechado">Estabelecimento fechado</option><option value="recusado">Recusado</option><option value="outro">Outro</option></select></div>
         </div>
+        <div class="route-editor-wide route-editor-status-grid">
+          <div><label class="form-label-pro">Prioridade</label><select id="routeEdit_prioritaria" class="pemato-field"><option value="">Normal</option><option value="1">Prioritária (entregar antes das demais)</option></select></div>
+          <div><label class="form-label-pro">Posição fixa na rota (opcional)</label><input id="routeEdit_posicaoFixa" class="pemato-field" type="number" min="1" inputmode="numeric" placeholder="ex.: 3 = terceira entrega pendente"></div>
+        </div>
         <div class="route-editor-wide"><label class="form-label-pro">Observação da não entrega</label><textarea id="routeEdit_observacaoNaoEntrega" class="pemato-field" rows="2"></textarea></div>
         </div>
       </div>

@@ -494,6 +494,15 @@
 
   // Cada alternativa é medida na rede viária, no sentido real de deslocamento.
   // Não usamos distâncias simétricas/em linha reta para escolher a vencedora.
+  /* Restrições do entregador por grupo físico (índice 1-based em pts): paradas prioritárias e posições fixas entre as PENDENTES. */
+  function restricoesDosGrupos(grupos) {
+    const prioritarias = [], fixas = {}, usadas = new Set();
+    (grupos || []).forEach((g, i) => { const ps = [g.representante, ...(g.paradas || g.itens || [])].filter(Boolean);
+      if (ps.some(p => p.prioritaria === true)) prioritarias.push(i + 1);
+      const pf = ps.map(p => Number(p.posicaoFixa)).find(v => Number.isInteger(v) && v >= 1 && v <= grupos.length);
+      if (pf && !usadas.has(pf)) { usadas.add(pf); fixas[i + 1] = pf; } });
+    return { prioritarias, fixas };
+  }
   async function otimizarComparando(rota, progresso = () => {}) {
     const ativas = (rota.paradas || []).filter(p => !['entregue','concluida','nao_entregue'].includes(p.statusEntrega));
     if (!coord(rota.pontoInicial) || !ativas.length || ativas.some(p => !coord(p))) throw new Error('Confira as coordenadas de todas as paradas antes de otimizar.');
@@ -514,7 +523,7 @@
         // Caminho assíncrono (Web Worker): a interface não trava durante matriz/otimização/traçado.
         if (typeof MOTOR.calcular === 'function') {
           progresso('Calculando a sequência', 'Ordenando as paradas no seu aparelho (Radian Engine)…');
-          const rw = await MOTOR.calcular(pts, !!fimC, t => progresso(t === 'tracando' ? 'Calculando o percurso' : 'Calculando a sequência', t === 'tracando' ? 'Traçando o caminho pelas ruas no aparelho…' : 'Ordenando as paradas no seu aparelho (Radian Engine)…'));
+          const restr = restricoesDosGrupos(grupos); const rw = await MOTOR.calcular(pts, !!fimC, t => progresso(t === 'tracando' ? 'Calculando o percurso' : 'Calculando a sequência', t === 'tracando' ? 'Traçando o caminho pelas ruas no aparelho…' : 'Ordenando as paradas no seu aparelho (Radian Engine)…'), restr);
           if (rw && rw.cobre) {
             const ordemGrupos = rw.ordem.map(i => grupos[i - 1]);
             const ordemFinal = normalizarOrdemPorParadaFisica(copia(), expandirOrdemFisica(grupos, ordemGrupos.map(g => String(g.representante.id))));

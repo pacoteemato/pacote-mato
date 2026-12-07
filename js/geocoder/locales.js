@@ -19,6 +19,16 @@
     tipos: { c: 'calle', calle: 'calle', cl: 'calle', av: 'avenida', avda: 'avenida', avenida: 'avenida', pza: 'plaza', plaza: 'plaza', ps: 'paseo', paseo: 'paseo', cra: 'carrera', carrera: 'carrera', cll: 'calle', ctra: 'carretera', carretera: 'carretera' },
     titulos: { dr: 'doctor', gral: 'general', pdte: 'presidente', sta: 'santa', sto: 'santo' }, stop: ['de', 'del', 'la', 'las', 'el', 'los', 'y'], postal: /\b(\d{4,5})\b/, postalNormaliza: m => m[1]
   };
-  const registro = { 'pt-BR': pt, pt, en, 'en-US': en, 'en-GB': en, es };
+  const fr = {
+    id: 'fr', tipoPosicao: 'prefixo', numeroAntes: true,
+    tipos: { r: 'rue', rue: 'rue', av: 'avenue', ave: 'avenue', avenue: 'avenue', bd: 'boulevard', bld: 'boulevard', boulevard: 'boulevard', pl: 'place', place: 'place', all: 'allee', allee: 'allee', imp: 'impasse', impasse: 'impasse', ch: 'chemin', chemin: 'chemin', qu: 'quai', quai: 'quai', rte: 'route', route: 'route' },
+    titulos: { st: 'saint', ste: 'sainte', dr: 'docteur', gal: 'general', pdt: 'president', mal: 'marechal' }, stop: ['de', 'du', 'des', 'la', 'le', 'les', 'l', 'd'], postal: /\b(\d{5})\b/, postalNormaliza: m => m[1]
+  };
+  const it = {
+    id: 'it', tipoPosicao: 'prefixo', numeroAntes: false,
+    tipos: { v: 'via', via: 'via', vle: 'viale', viale: 'viale', p: 'piazza', pza: 'piazza', piazza: 'piazza', c: 'corso', cso: 'corso', corso: 'corso', vic: 'vicolo', vicolo: 'vicolo', l: 'largo', largo: 'largo', str: 'strada', strada: 'strada' },
+    titulos: { s: 'san', sn: 'san', sta: 'santa', dr: 'dottor', gen: 'generale' }, stop: ['di', 'del', 'della', 'dei', 'delle', 'degli', 'dello', 'e'], postal: /\b(\d{5})\b/, postalNormaliza: m => m[1]
+  };
+  const registro = { 'pt-BR': pt, pt, en, 'en-US': en, 'en-GB': en, es, fr, 'fr-FR': fr, it, 'it-IT': it };
   return Object.freeze({ obter: id => registro[id] || registro[String(id || '').split('-')[0]] || pt, registrar: l => { registro[l.id] = l; }, ids: () => Object.keys(registro) });
 });

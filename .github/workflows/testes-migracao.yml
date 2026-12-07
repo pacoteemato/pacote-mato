@@ -55,6 +55,8 @@ jobs:
         run: node tests/manobras.test.cjs
       - name: GPS nativo (filtro e suavizacao)
         run: node tests/gps-nativo.test.cjs
+      - name: Protocolo do worker do Radian Engine
+        run: node tests/engine-worker.test.cjs
       - name: Mesclagem de fontes de enderecos
         run: node tests/mesclar-fontes.test.cjs
       - name: Testar perfis de desempenho do aparelho

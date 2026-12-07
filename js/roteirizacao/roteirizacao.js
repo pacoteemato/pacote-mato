@@ -695,6 +695,26 @@
     rotaAtual.otimizadoEm = null;
   }
 
+  /* Radian Engine: "manter a ordem atual" coloca a parada nova na posição de menor custo extra (rotas reais pelas ruas), sem mexer nas demais
+   * nem nas entregas já concluídas. Sem malha local aberta, mantém o comportamento anterior (parada no fim). Devolve true se inseriu. */
+  async function inserirNaMelhorPosicao(p) {
+    const M = global.RadianMotorLocal; if (!rotaAtual || !p || !M || typeof M.inserir !== 'function' || !M.pronto()) return false;
+    const fim = s => ['entregue', 'concluida', 'nao_entregue'].includes(String(s?.statusEntrega || '')), ll = x => ({ lat: Number(x.latitude), lon: Number(x.longitude) }), ok = x => Number.isFinite(x.lat) && Number.isFinite(x.lon);
+    const mapa = new Map(rotaAtual.paradas.map(x => [x.id, x])), seq = (rotaAtual.ordem || []).map(id => mapa.get(id)).filter(Boolean);
+    const pend = seq.filter(x => x.id !== p.id && !fim(x)), feitas = seq.filter(x => fim(x)), ult = feitas.length ? ll(feitas[feitas.length - 1]) : null;
+    const ini = ult && ok(ult) ? ult : (pontoValido(rotaAtual.pontoInicial) ? { lat: Number(rotaAtual.pontoInicial.lat ?? rotaAtual.pontoInicial.latitude), lon: Number(rotaAtual.pontoInicial.lon ?? rotaAtual.pontoInicial.lng ?? rotaAtual.pontoInicial.longitude) } : null);
+    const novo = ll(p); if (!ini || !ok(ini) || !ok(novo) || !pend.length || pend.some(x => !ok(ll(x)))) return false;
+    try {
+      const fimPt = rotaAtual.pontoFinal && pontoValido(rotaAtual.pontoFinal) ? { lat: Number(rotaAtual.pontoFinal.lat ?? rotaAtual.pontoFinal.latitude), lon: Number(rotaAtual.pontoFinal.lon ?? rotaAtual.pontoFinal.lng ?? rotaAtual.pontoFinal.longitude) } : null;
+      const r = await M.inserir([ini, ...pend.map(ll)], pend.map((_, i) => i + 1), novo, fimPt && ok(fimPt) ? fimPt : null);
+      if (!r || !Number.isFinite(r.posicao)) return false;
+      const antes = r.posicao < pend.length ? pend[r.posicao].id : null; rotaAtual.ordem = rotaAtual.ordem.filter(id => id !== p.id);
+      const at = antes ? rotaAtual.ordem.indexOf(antes) : rotaAtual.ordem.length; rotaAtual.ordem.splice(at < 0 ? rotaAtual.ordem.length : at, 0, p.id);
+      p.inseridaNaPosicao = r.posicao + 1; p.custoExtraInsercaoS = Math.round(r.custoExtraS); await global.PacoteEMatoRotaStore.salvarRota(rotaAtual, { ativa: true });
+      notificar('Parada inserida na melhor posição: +' + Math.max(1, Math.round(r.custoExtraS / 60)) + ' min no percurso.'); return true;
+    } catch (_) { return false; }
+  }
+
   async function recalcularOrdemAtual() {
     if (!rotaAtual) return false;
     if (!pontoValido(rotaAtual.pontoInicial)) {
@@ -2132,7 +2152,7 @@
           ? 'O endereço foi atualizado. Você pode manter a ordem atual ou otimizar novamente usando a rede viária.'
           : 'A nova parada foi adicionada. Você pode manter a ordem atual ou otimizar novamente usando a rede viária.');
         if (decisao === 'otimizar') await otimizarRota();
-        else await recalcularOrdemAtual();
+        else { if (eraNova) await inserirNaMelhorPosicao(p); await recalcularOrdemAtual(); }
       }
       notificar(atual ? 'Endereço da parada atualizado.' : 'Parada adicionada.');
     } catch (erro) {
@@ -2186,6 +2206,8 @@
     esconderSugestoesEm('routeEditAddressSuggestions');
     if ($('routeEdit_pacotes')) $('routeEdit_pacotes').value = (p.pacotes || []).join('\n');
     if ($('routeEdit_status')) $('routeEdit_status').value = p.statusEntrega || 'pendente';
+    if ($('routeEdit_prioritaria')) $('routeEdit_prioritaria').value = p.prioritaria ? '1' : '';
+    if ($('routeEdit_posicaoFixa')) $('routeEdit_posicaoFixa').value = p.posicaoFixa || '';
     if ($('routeEdit_motivo')) $('routeEdit_motivo').value = p.motivoNaoEntrega || '';
     if ($('routeEdit_observacaoNaoEntrega')) $('routeEdit_observacaoNaoEntrega').value = p.observacaoNaoEntrega || '';
     if ($('routeStopEditorTitle')) $('routeStopEditorTitle').textContent = modoEdicaoNovo ? 'Adicionar parada' : 'Editar parada';
@@ -2242,6 +2264,8 @@
     dados.observacao = dados.observacao || '';
     dados.pacotes = pacotesDoCampo($('routeEdit_pacotes')?.value || '');
     dados.statusEntrega = String($('routeEdit_status')?.value || 'pendente');
+    dados.prioritaria = $('routeEdit_prioritaria')?.value === '1';
+    { const pf = Math.floor(Number($('routeEdit_posicaoFixa')?.value)); dados.posicaoFixa = pf >= 1 ? pf : null; }
     dados.motivoNaoEntrega = dados.statusEntrega === 'nao_entregue' ? String($('routeEdit_motivo')?.value || '') : '';
     dados.observacaoNaoEntrega = dados.statusEntrega === 'nao_entregue' ? String($('routeEdit_observacaoNaoEntrega')?.value || '') : '';
     if (!dados.logradouro) return notificar('Informe o endereço/logradouro da parada.');

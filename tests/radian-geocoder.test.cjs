@@ -29,3 +29,12 @@ console.log('PASSOU: normalização, interpretação, exata/interpolada, e recus
   const br = G2.criarIndice([{ rua: 'Rua Augusta', numero: 100, lat: -23.55, lon: -46.65 }]); assert2.ok(G2.geocodificar(br, 'R. Augusta, 100').ok, 'pt-BR continua igual');
   console.log('PASSOU: localidades (en/pt-BR) no mesmo motor.');
 }
+// mais países: francês (número antes, tipo prefixo) e italiano
+{
+  require('../js/geocoder/locales.js'); const G3 = require('../js/geocoder/radian-geocoder.js'), as3 = require('node:assert/strict');
+  const fr = G3.criarIndice([{ rua: 'Rue de la Paix', numero: 12, lat: 48.8686, lon: 2.3314, cep: '75002' }, { rua: 'Rue de la Paix', numero: 14, lat: 48.8688, lon: 2.3315, cep: '75002' }], 'fr');
+  as3.ok(G3.geocodificar(fr, '12 R. de la Paix, 75002 Paris', { localidade: 'fr' }).ok, 'fr'); const it3 = G3.criarIndice([{ rua: 'Via Giuseppe Garibaldi', numero: 5, lat: 45.07, lon: 7.68 }], 'it');
+  as3.ok(G3.geocodificar(it3, 'V. Giuseppe Garibaldi 5, Torino', { localidade: 'it' }).ok, 'it');
+  const c = G3.geocodificar(fr, 'Rue Inconnue Xyz, 75002 Paris', { localidade: 'fr' }); as3.equal(c.ok, false); as3.equal(c.candidato && c.candidato.precisao, 'cep', 'CEP vira candidato, nunca resposta confirmada');
+  console.log('PASSOU: francês/italiano e candidato por código postal (sempre com confirmação).');
+}

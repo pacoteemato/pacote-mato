@@ -77,17 +77,24 @@
     if (!saida.length && n.nucleo.length >= 4) for (const r of idx.ruas.values()) { if (Math.abs(r.nucleo.length - n.nucleo.length) > 2) continue; const d = lev(n.nucleo, r.nucleo, n.nucleo.length >= 6 ? 2 : 1); if (d <= (n.nucleo.length >= 6 ? 2 : 1)) saida.push({ r, score: 0.85 - 0.1 * d }); } // erro de digitação
     return saida.sort((a, b) => b.score - a.score).slice(0, 3);
   }
+  function pontosDoCep(idx, cep) { if (!idx.__porCep) { const m = new Map(); for (const r of idx.ruas.values()) for (const p of r.pontos) if (p.cep) { if (!m.has(p.cep)) m.set(p.cep, []); m.get(p.cep).push(Object.assign({ rua: r.nome }, p)); } idx.__porCep = m; } return idx.__porCep.get(cep); }
+  function centro(pts) { return pts.reduce((a, p) => ({ lat: a.lat + p.lat / pts.length, lon: a.lon + p.lon / pts.length }), { lat: 0, lon: 0 }); }
   /** Resolve uma linha de endereço. Nunca devolve coordenada sem declarar a precisão. */
   function geocodificar(idx, linha, opc) {
     const o = opc || {}, loc = o.localidade || idx.localidade || 'pt-BR', e = interpretarEndereco(linha, loc), n = normalizarLogradouro(e.logradouro, loc);
     if (!n.nucleo) return { ok: false, motivo: 'sem_logradouro' };
-    const cand = candidatasRua(idx, n); if (!cand.length) return { ok: false, motivo: 'rua_nao_encontrada' };
-    if (cand.length > 1 && cand[0].score - cand[1].score < 0.05 && cand[0].score < 1) return { ok: false, motivo: 'ambiguo', opcoes: cand.map(c => c.r.nome) };
+    let cand = candidatasRua(idx, n); const restoTxt = semAcento(e.resto || '');
+    if (!cand.length) { const pc = e.cep && pontosDoCep(idx, e.cep); if (pc && pc.length) { const c = centro(pc); return { ok: false, motivo: 'rua_nao_encontrada', candidato: { lat: c.lat, lon: c.lon, precisao: 'cep', rua: pc[0].rua, cep: e.cep }, exigeConfirmacao: true }; } return { ok: false, motivo: 'rua_nao_encontrada' }; }
+    if (cand.length > 1 && cand[0].score - cand[1].score < 0.05 && cand[0].score < 1) { // nomes parecidos: CEP/bairro informados desempatam; sem eles, continua pedindo confirmação
+      const casa = c => c.r.pontos.some(p => (e.cep && p.cep === e.cep) || (restoTxt.length >= 3 && p.bairro && restoTxt.includes(semAcento(p.bairro)))), ok = cand.filter(casa);
+      if (ok.length === 1) cand = ok; else return { ok: false, motivo: 'ambiguo', opcoes: cand.map(c => c.r.nome) }; }
     const { r, score } = cand[0];
     // filtro por CEP/bairro quando houver, para homônimos
-    let pts = o.excluir ? r.pontos.filter(p => !o.excluir(p)) : r.pontos; if (e.cep) { const f = pts.filter(p => p.cep === e.cep); if (f.length) pts = f; }
+    let pts = o.excluir ? r.pontos.filter(p => !o.excluir(p)) : r.pontos; const ptsTodos = pts; if (e.cep) { const f = pts.filter(p => p.cep === e.cep); if (f.length) pts = f; }
     // bairro citado no texto ("... - Pinheiros") escolhe entre ruas homônimas
     const resto = semAcento(e.resto || ''); if (resto.length >= 3) { const f = pts.filter(p => p.bairro && resto.includes(semAcento(p.bairro))); if (f.length) pts = f; }
+    const ptsFiltrados = pts; // CEP/bairro são preferência, não exigência: se o número não existe entre os filtrados, tenta com todos da rua (CEP da base pode ser outro)
+    for (const conj of (ptsFiltrados === ptsTodos ? [ptsTodos] : [ptsFiltrados, ptsTodos])) { pts = conj;
     if (e.numero != null) {
       const ex = pts.filter(p => p.numero === e.numero);
       if (ex.length) { // ruas homônimas em lugares diferentes: sem CEP/bairro para decidir, NÃO escolhe por sorte
@@ -104,6 +111,7 @@
         }
       }
     }
+    } pts = ptsFiltrados;
     // só a rua: devolve o ponto mais central MAS marca como não utilizável para parada sem confirmação
     const c = pts.reduce((a, p) => ({ lat: a.lat + p.lat / pts.length, lon: a.lon + p.lon / pts.length }), { lat: 0, lon: 0 });
     return { ok: false, motivo: e.numero == null ? 'sem_numero' : 'numero_nao_encontrado', candidato: { lat: c.lat, lon: c.lon, precisao: 'rua', rua: r.nome }, exigeConfirmacao: true };

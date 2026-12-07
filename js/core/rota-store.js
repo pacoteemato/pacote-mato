@@ -61,6 +61,7 @@
     p.pacotesBipados = Array.isArray(p.pacotesBipados)
       ? [...new Set(p.pacotesBipados.map(v => String(v || '').trim()).filter(v => p.pacotes.includes(v)))]
       : [];
+    p.prioritaria = p.prioritaria === true; p.posicaoFixa = Number.isInteger(Number(p.posicaoFixa)) && Number(p.posicaoFixa) >= 1 ? Number(p.posicaoFixa) : null; // restrições do entregador (Radian Engine)
     p.quantidadePacotes = p.pacotes.length || numero(p.quantidadePacotes, 0);
     p.quantidadeBipada = p.pacotesBipados.length || Math.max(0, numero(p.quantidadeBipada, 0));
     p.latitude = numeroCoordenada(p.latitude);
