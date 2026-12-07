@@ -1,11 +1,11 @@
-# Pacote É Mato — V81 HOTFIX FINAL 8
+# Radian — V81 HOTFIX FINAL 8
 
 Base obrigatória: `Pacote-Em-Mato-V81-HOTFIX-FINAL-7`.
 
 Este hotfix altera **somente**:
 
 1. corte definitivo do trecho percorrido em todas as layers visuais da rota;
-2. robustez e escopo da voz GPS/TTS da navegação interna `Navegar > Pacote É Mato`.
+2. robustez e escopo da voz GPS/TTS da navegação interna `Navegar > Radian`.
 
 ## Rota percorrida
 
@@ -28,7 +28,7 @@ O módulo `js/navegacao/voz-navegacao.js` agora possui guard central `podeFalarN
 A voz GPS só pode falar quando:
 
 - `navigationMode === "navigation-active"`;
-- a navegação interna Pacote É Mato está ativa;
+- a navegação interna Radian está ativa;
 - a preferência de voz GPS está habilitada;
 - o módulo atual é navegação;
 - existe instrução válida.
@@ -86,3 +86,11 @@ O projeto entregue não contém o wrapper Android nativo/Gradle/Manifest do app 
 ## Relatório
 
 `docs/historico/RELATORIO-V81-HOTFIX-FINAL-8-ROTA-VOZ-ANDROID.md`
+
+## Identidade visual — Radian
+
+O aplicativo anteriormente chamado "Pacote É Mato" passou a se chamar **Radian**.
+A mudança é apenas de marca: identificadores internos (chaves de armazenamento, bancos IndexedDB,
+globais `PacoteEMato*`, classes `pemato-*`, valor `pacote_emato` das configurações, Firebase, domínios
+e Workers) foram mantidos de propósito para preservar dados e contas dos usuários.
+Arquivos da marca: `assets/brand/`, `icon-192.png`, `icon-512.png`.

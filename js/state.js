@@ -178,7 +178,7 @@
   LEGACY_KEYS.forEach((chave) => {
     const descritorExistente = Object.getOwnPropertyDescriptor(global, chave);
     if (descritorExistente && descritorExistente.configurable === false) {
-      throw new Error(`Pacote É Mato: não foi possível vincular o estado global "${chave}".`);
+      throw new Error(`Radian: não foi possível vincular o estado global "${chave}".`);
     }
     Object.defineProperty(global, chave, {
       configurable: true,

@@ -1,7 +1,7 @@
 (function iniciarExportacaoPdf(global) {
   'use strict';
 
-  const APP_NAME = 'Pacote É Mato';
+  const APP_NAME = 'Radian';
   const GREEN = [52, 166, 111];
   const GREEN_DARK = [20, 105, 72];
   const GREEN_LIGHT = [239, 249, 244];

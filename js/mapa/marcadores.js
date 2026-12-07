@@ -521,7 +521,7 @@
       }).setLngLat(centro).setDOMContent(painel).addTo(mapa);
       return true;
     } catch (erro) {
-      try { console.warn('Pacote É Mato: detalhes de pacotes indisponíveis', erro); } catch (_) {}
+      try { console.warn('Radian: detalhes de pacotes indisponíveis', erro); } catch (_) {}
       return false;
     }
   }

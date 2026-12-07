@@ -648,7 +648,7 @@ function tocarIntroPs2Audio() {
     const db = firebase.firestore();
     // HOTFIX FINAL 2: persistência explícita LOCAL. Fechar WebView/app não é logout.
     const authPersistenceReady = auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(erro => {
-      console.warn('Pacote É Mato: não foi possível confirmar persistência LOCAL do Firebase Auth.', erro?.message || erro);
+      console.warn('Radian: não foi possível confirmar persistência LOCAL do Firebase Auth.', erro?.message || erro);
       return null;
     });
     let usuarioAtualZap = localStorage.getItem('usuario_zap_salvo') || '';
@@ -1106,7 +1106,7 @@ function tocarIntroPs2Audio() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             valor: valor,
-            descricao: `Pacote É Mato - ${nomePlano}`,
+            descricao: `Radian - ${nomePlano}`,
             zap: zap
           })
         });
@@ -1706,7 +1706,7 @@ function tocarIntroPs2Audio() {
           const doc = await db.collection('usuarios').doc(zap).get({ source: 'server' });
           return avaliarDocumentoSessao(zap, doc, { confirmadoServidor: true, motivo });
         } catch (erro) {
-          console.warn('Pacote É Mato: confirmação de acesso temporariamente indisponível.', erro?.message || erro);
+          console.warn('Radian: confirmação de acesso temporariamente indisponível.', erro?.message || erro);
           mostrarErroTemporarioAcesso('Não foi possível confirmar seu acesso agora. Verifique sua conexão.');
           return false;
         } finally {
@@ -1733,7 +1733,7 @@ function tocarIntroPs2Audio() {
         { includeMetadataChanges: true },
         (doc) => avaliarDocumentoSessao(zap, doc, { confirmadoServidor: doc?.metadata?.fromCache !== true, motivo: 'monitoramento' }),
         (erro) => {
-          console.warn('Pacote É Mato: monitoramento de sessão temporariamente indisponível.', erro?.message || erro);
+          console.warn('Radian: monitoramento de sessão temporariamente indisponível.', erro?.message || erro);
           mostrarErroTemporarioAcesso('Não foi possível atualizar sua assinatura agora. Verifique sua conexão.');
         }
       );
@@ -1873,7 +1873,7 @@ function tocarIntroPs2Audio() {
         localStorage.setItem('usuario_zap_salvo', zap);
         return zap;
       } catch (erro) {
-        console.warn('Pacote É Mato: não foi possível recuperar vínculo da sessão pelo UID.', erro?.message || erro);
+        console.warn('Radian: não foi possível recuperar vínculo da sessão pelo UID.', erro?.message || erro);
         return '';
       }
     }
@@ -1942,7 +1942,7 @@ function tocarIntroPs2Audio() {
         notificar("Faça login antes de compartilhar sua indicação.");
         return;
       }
-      let texto = ` Baixe o app *Pacote É Mato* para organizar e otimizar suas entregas!\n\n Use meu código de indicação *${zap}* ao entrar e ganhe *dias grátis adicionais*!\n\nAcesse: ${window.location.origin}`;
+      let texto = ` Baixe o app *Radian* para organizar e otimizar suas entregas!\n\n Use meu código de indicação *${zap}* ao entrar e ganhe *dias grátis adicionais*!\n\nAcesse: ${window.location.origin}`;
       
       navigator.clipboard.writeText(texto);
       notificar(" Link e texto de convite copiados!");
@@ -2221,7 +2221,7 @@ function tocarIntroPs2Audio() {
       let blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       let link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
-      link.download = `pacote_e_mato_clientes_${Date.now()}.csv`;
+      link.download = `radian_clientes_${Date.now()}.csv`;
       link.click();
       notificar(" Relatório CSV baixado com sucesso!");
     }
@@ -2797,7 +2797,7 @@ function tocarIntroPs2Audio() {
         sistemaConfigGlobalAtual = doc.exists ? (doc.data() || {}) : {};
         atualizarCamadasSistemaConfig();
       }, erro => {
-        console.warn('Pacote É Mato: não foi possível atualizar avisos/manutenção.', erro);
+        console.warn('Radian: não foi possível atualizar avisos/manutenção.', erro);
         atualizarCamadasSistemaConfig();
       });
     }
@@ -6536,7 +6536,7 @@ document.getElementById('cardRetomarRota').style.display = 'none';
         }));
         window.diagnosticoAgrupamentoV81.forEach(item => {
           if (item.entregas.length < 2) return;
-          console.groupCollapsed(`[PACOTE É MATO][AGRUPAMENTO] JUNTAS · MESMO_LOGRADOURO_NUMERO`);
+          console.groupCollapsed(`[RADIAN][AGRUPAMENTO] JUNTAS · MESMO_LOGRADOURO_NUMERO`);
           item.entregas.forEach(e => console.log(
             `Entrega ${e.entregaPdf}:\n${e.enderecoBruto}\nrua = ${e.ruaNormalizada}\nnumero principal = ${e.numero}\ncomplemento (informativo) = ${e.complementoNormalizado}\nchave física = ${e.chaveFisicaFinal}`
           ));
@@ -6544,7 +6544,7 @@ document.getElementById('cardRetomarRota').style.display = 'none';
           console.groupEnd();
         });
       } catch (erroDiagnostico) {
-        console.warn('[PACOTE É MATO][AGRUPAMENTO] diagnóstico indisponível', erroDiagnostico);
+        console.warn('[RADIAN][AGRUPAMENTO] diagnóstico indisponível', erroDiagnostico);
       }
 
       gruposOrdenados.forEach((grupo, indiceFisico) => {
@@ -6663,7 +6663,7 @@ document.getElementById('cardRetomarRota').style.display = 'none';
             };
           })
         };
-        console.groupCollapsed('[PACOTE É MATO][DIAGNÓSTICO ROTA REAL]');
+        console.groupCollapsed('[RADIAN][DIAGNÓSTICO ROTA REAL]');
         console.log('TOTAL DE PACOTES:', window.diagnosticoRotaReal.totalPacotes);
         console.log('TOTAL DE ENTREGAS DO PDF:', window.diagnosticoRotaReal.totalEntregas);
         console.log('TOTAL DE PARADAS FÍSICAS:', window.diagnosticoRotaReal.totalParadas);
@@ -6782,7 +6782,7 @@ document.getElementById('cardRetomarRota').style.display = 'none';
         if (!endKey && decomposicaoLegada?.numero === 'sn') endKey = `sem_numero|entrega:${numeroParada}`;
 
         if (!endKey || (!fisicoLegado && !decomposicaoLegada)) {
-          console.warn('Pacote É Mato: registro PDF ignorado por endereço incompleto.', { numeroParada, linhaEndereco, codigos });
+          console.warn('Radian: registro PDF ignorado por endereço incompleto.', { numeroParada, linhaEndereco, codigos });
           continue;
         }
 
@@ -6827,7 +6827,7 @@ document.getElementById('cardRetomarRota').style.display = 'none';
           if (!endKey && fisicoLegado?.semNumero) endKey = `sem_numero|entrega:${numeroParada}`;
           if (!endKey && decomposicaoLegada?.numero === 'sn') endKey = `sem_numero|entrega:${numeroParada}`;
           if (!endKey || (!fisicoLegado && !decomposicaoLegada)) {
-            console.warn('Pacote É Mato: pacote sem endereço estrutural foi descartado do fallback.', { numeroParada, linhaEndereco, codigos });
+            console.warn('Radian: pacote sem endereço estrutural foi descartado do fallback.', { numeroParada, linhaEndereco, codigos });
             return;
           }
 

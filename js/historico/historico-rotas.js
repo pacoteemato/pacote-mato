@@ -181,7 +181,7 @@
       global.notificar?.('Rota disponível novamente. Inicie-a manualmente quando quiser.');
       return true;
     } catch(erro) {
-      console.warn('Pacote É Mato: falha ao desfazer conclusão',erro);
+      console.warn('Radian: falha ao desfazer conclusão',erro);
       global.notificar?.('Não foi possível confirmar a reabertura. A rota deve ser revisada no Histórico.');
       return false;
     } finally { desfazendoConclusao=false; }

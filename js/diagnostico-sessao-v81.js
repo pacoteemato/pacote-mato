@@ -1,4 +1,4 @@
-/* Pacote É Mato — diagnóstico somente de leitura, exclusivo do TESTE22.
+/* Radian — diagnóstico somente de leitura, exclusivo do TESTE22.
    Não grava Firestore, não autentica, não muda assinatura nem revela identidades. */
 (() => {
   'use strict';
@@ -46,7 +46,7 @@
   }
   async function diagnosticar() {
     const linhas = [
-      'PACOTE É MATO — TESTE22 — DIAGNÓSTICO DE SESSÃO',
+      'RADIAN — TESTE22 — DIAGNÓSTICO DE SESSÃO',
       'Versão: 1 (somente leitura, sem dados pessoais)',
       'Estado do aplicativo: ' + (document.body.dataset.pematoAccessState || 'não informado'),
       'Aviso de renovação visível: ' + yes(!!document.getElementById('avisoRenovacao') && getComputedStyle(document.getElementById('avisoRenovacao')).display !== 'none'),

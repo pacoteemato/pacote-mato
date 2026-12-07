@@ -1,4 +1,4 @@
-/* Pacote É Mato - V81 - FASE 1: vincular Google ao Firebase UID existente.
+/* Radian - V81 - FASE 1: vincular Google ao Firebase UID existente.
  * Sem criação de conta, alteração de assinaturas, Firestore writes ou Billing.
  */
 (function () {
@@ -267,7 +267,7 @@
         const anterior = recuperarVinculo();
         if (!anterior) throw new Error('É necessário vincular a conta novamente pelo WhatsApp.');
         if (extrairSubGoogle(token) !== anterior.googleSub) {
-          throw new Error('Você escolheu outro Google. Selecione a conta vinculada ao Pacote É Mato. Nenhuma conta nova foi criada.');
+          throw new Error('Você escolheu outro Google. Selecione a conta vinculada ao Radian. Nenhuma conta nova foi criada.');
         }
         // Um provedor Google já vinculado à conta antiga conserva o Firebase UID.
         const credential = firebase.auth.GoogleAuthProvider.credential(String(token));

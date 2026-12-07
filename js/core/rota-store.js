@@ -320,7 +320,7 @@
       });
       return rotas;
     } catch (erro) {
-      console.warn('Pacote É Mato: leitura do histórico remoto indisponível; usando dados locais.', erro?.message || erro);
+      console.warn('Radian: leitura do histórico remoto indisponível; usando dados locais.', erro?.message || erro);
       return [];
     }
   }
@@ -341,7 +341,7 @@
         .set(payload, { merge: true });
       return true;
     } catch (erro) {
-      console.warn('Pacote É Mato: rota salva localmente; espelhamento Firestore indisponível.', erro?.message || erro);
+      console.warn('Radian: rota salva localmente; espelhamento Firestore indisponível.', erro?.message || erro);
       return false;
     }
   }

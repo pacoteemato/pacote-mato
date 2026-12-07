@@ -106,7 +106,7 @@ ok(/\.nav-maneuver-icon svg\{[^}]*width:56px/i.test(css),'SVG principal tem tama
 ok(/\.nav-maneuver-next-icon svg\{[^}]*width:26px/i.test(css),'segunda manobra usa SVG menor');
 ok(/zoom = 18\.65/.test(nav)&&/else zoom = 18\.20/.test(nav)&&/pitch:interna\?56:0/.test(nav),'câmera urbana usa zoom 18.2–18.65 e pitch 56°');
 ok(/yDesejado=topo\+\(fundo-topo\)\*0\.70/.test(nav),'veículo permanece em aproximadamente 70% da altura útil');
-ok(/moduloVozNavegacao\(\)\?\.desbloquear/.test(nav),'TTS é desbloqueado após Navegar > Pacote É Mato');
+ok(/moduloVozNavegacao\(\)\?\.desbloquear/.test(nav),'TTS é desbloqueado após Navegar > Radian');
 ok(/diagnosticoManobrasReal/.test(nav)&&/diagnosticoNavegacaoVozV81/.test(nav),'diagnósticos de manobra e voz disponíveis');
 ok(/if \(!mapa \|\| !mapReady \|\| navegacaoInternaAtiva\(\)\) return;[\s\S]*fitBounds/.test(nav),'fitBounds geral protegido durante navigation-active');
 ok(!/speechSynthesis\.cancel\?\.\(\)[\s\S]{0,160}atualizarInstrucao/.test(nav),'atualização GPS não cancela TTS continuamente');

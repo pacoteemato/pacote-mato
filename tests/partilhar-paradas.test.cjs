@@ -51,7 +51,7 @@ assert.equal(importadas[1].statusEntrega,'pendente');
 assert.match(codigo,/status:'pendente'/);
 assert.match(codigo,/modoRemocao:remocao\?'retirar':'manter'/);
 assert.match(codigo,/new global.QRCode\(/);
-assert.match(codigo,/a.download='Pacote É Mato - QR Partilha '/);
+assert.match(codigo,/a.download='Radian - QR Partilha '/);
 assert.match(codigo,/navigator\.share\(/);
 assert.match(codigo,/global[.]navigator[?][.]clipboard[?][.]writeText|global[.]navigator[.]clipboard[.]writeText/);
 assert.match(codigo,/Html5Qrcode\(/);

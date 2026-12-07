@@ -102,7 +102,7 @@
         documentoPendente = null;
         global.Android?.confirmarArquivoCompartilhado?.(token);
       } catch (erro) {
-        console.warn('Pacote É Mato: importação externa aguardando interface:', erro?.message || erro);
+        console.warn('Radian: importação externa aguardando interface:', erro?.message || erro);
         // Não descarta a planilha nem confirma recebimento ao Android.
         avisar('Não foi possível importar ainda: ' + String(erro?.message || erro));
       } finally { importacaoEmCurso = false; }
