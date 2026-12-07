@@ -82,3 +82,9 @@ console.log('PASSOU: restrição decisiva (no_* força desvio; only_* permite).'
   assert.throws(() => E.verificarOrdem([1, 2, 2], 3), /perdida ou duplicada/); assert.throws(() => E.verificarOrdem([1, 2, 3], 3, { 1: 2 }), /fixa/);
   console.log(`PASSOU: invariantes em 60 instâncias aleatórias (pior acréscimo por restrições: ${(100 * (maxAcr - 1)).toFixed(0)}%).`);
 }
+// A* do traçado dá exatamente o mesmo caminho/tempo que a matriz (Dijkstra), inclusive com mão única e restrição
+{
+  const m2 = E.criarMotor({ elements: [...nos, ...mu] }), p2 = [1, 3, 21, 23, 12].map(id => ({ lat: P(id).lat, lon: P(id).lon })), mx2 = m2.matriz(p2), n2 = p2.length; let cmp = 0;
+  for (let i = 0; i < n2; i++) for (let j = 0; j < n2; j++) if (i !== j) { const r = m2.rota(p2[i].lat, p2[i].lon, p2[j].lat, p2[j].lon), t = mx2.tempo[i * n2 + j]; if (t === Infinity) assert.equal(r, null); else { assert.ok(Math.abs(r.tempoS - t) < 1e-6 && Math.abs(r.metros - mx2.metros[i * n2 + j]) < 1e-6, `A* ≠ Dijkstra em ${i}→${j}`); cmp++; } }
+  console.log(`PASSOU: A* do traçado idêntico ao Dijkstra (${cmp} pares).`);
+}

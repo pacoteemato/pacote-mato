@@ -158,12 +158,28 @@
       }
       return achados;
     }
+    /* A* de UM destino (traçado das ruas): heurística = distância em linha reta ÷ velocidade máxima do grafo (consistente → resultado idêntico ao Dijkstra, explorando bem menos). */
+    let vmax = 0; const velMax = () => { if (!vmax) { for (let e = 0; e < nE; e++) if (eTempo[e] > 0) { const v = eLen[e] / eTempo[e]; if (v > vmax) vmax = v; } vmax = vmax || 40; } return vmax; };
+    function varrerA(origem, alvo) {
+      for (let q = 0; q < tocados; q++) T[tocadosL[q]] = Infinity; tocados = 0; const h = heapUnico; h.n = 0; const vm = velMax() * 1.001, la0 = lat[alvo], lo0 = lon[alvo], kx = Math.cos(la0 * Math.PI / 180) * 111000, ky = 110000;
+      const H = v => { const dx = (lon[v] - lo0) * kx, dy = (lat[v] - la0) * ky; return Math.sqrt(dx * dx + dy * dy) / vm; };
+      for (let q = iniOut[origem]; q < iniOut[origem + 1]; q++) { const e = out[q]; T[e] = eTempo[e]; M[e] = eLen[e]; P[e] = -1; tocar(e); h.push(T[e] + H(ePara[e]), e); }
+      while (h.n) {
+        h.pop(); const k = h.rk, e = h.rv, v = ePara[e]; if (k > T[e] + H(v) + 1e-9) continue; if (v === alvo) return e;
+        const rev = eDe[e];
+        for (let q = iniOut[v]; q < iniOut[v + 1]; q++) {
+          const f = out[q]; if (!permitida(e, f)) continue; if (ePara[f] === rev && iniOut[v + 1] - iniOut[v] > 1) continue;
+          const nt = T[e] + eTempo[f]; if (nt < T[f]) { if (T[f] === Infinity) tocar(f); T[f] = nt; M[f] = M[e] + eLen[f]; P[f] = e; h.push(nt + H(ePara[f]), f); }
+        }
+      }
+      return undefined;
+    }
     function caminho(eFinal) { const ns = []; let e = eFinal; const arestas = []; while (e !== -1) { arestas.push(e); e = P[e]; } arestas.reverse(); arestas.forEach((x, i) => { if (i === 0) ns.push(eDe[x]); ns.push(ePara[x]); }); return { nos: ns, arestas }; }
 
     function rota(la1, lo1, la2, lo2) {
       const a = snap(la1, lo1), b = snap(la2, lo2); if (!a || !b) return null;
       if (a.no === b.no) return { tempoS: 0, metros: 0, pontos: [[lon[a.no], lat[a.no]]], ruas: [] };
-      const ach = varrer(a.no, new Map([[b.no, true]])); const ef = ach.get(b.no); if (ef === undefined) return null;
+      const ef = varrerA(a.no, b.no); if (ef === undefined) return null;
       const c = caminho(ef), ruas = []; c.arestas.forEach(x => { const n = nomes[eNome[x]]; if (n && ruas[ruas.length - 1] !== n) ruas.push(n); });
       return { tempoS: T[ef], metros: M[ef], pontos: c.nos.map(i => [lon[i], lat[i]]), ruas, segNomes: c.arestas.map(x => nomes[eNome[x]] || ''), segMetros: c.arestas.map(x => eLen[x]), segTempo: c.arestas.map(x => eTempo[x]) };
     }
@@ -258,14 +274,18 @@
     buscaLocal(lim);
     // Busca local iterada (ILS): perturba com double-bridge numa janela curta (preserva sentido, serve p/ custos assimétricos) e só aceita se melhorar.
     let iter = 0, ganhos = 0;
-    /* ILS multiestratégia dentro do MESMO orçamento: (1) janela local + Or-opt 10, (2) busca global + Or-opt 3, (3) janela local com outra semente.
-     * Cada fase parte da melhor solução até agora e só a substitui se o custo cair → o resultado nunca é pior que a fase anterior (sem regressão). */
-    if (o.ilsMs > 0 && k >= 8) { let melhor = r.slice(), melhorC = custo(); const fases = o.semJanela ? [{ w: 1, janela: false, or: orMax0, seed: 12345 }] : [{ w: 0.5, janela: true, or: orMax0, seed: 12345 }, { w: 0.2, janela: false, or: 3, seed: 777 }, { w: 0.3, janela: true, or: orMax0, seed: 99991 }];
-      for (const fase of fases) { const fimFase = Date.now() + o.ilsMs * fase.w; let sd = fase.seed; orMax = fase.or; r.length = 0; for (const x of melhor) r.push(x);
+    /* ILS multiestratégia dentro do MESMO orçamento. Fase 1: 3 reinícios independentes (sementes diferentes) a partir da solução inicial — a variação entre sementes
+     * é de ~1% (dp), e o melhor de vários reinícios curtos iguala o melhor de sementes longas; fase 2: busca global; fase 3: refino local. Cada fase parte da melhor
+     * solução até então e só a substitui se o custo cair → nunca pior que a solução anterior. */
+    if (o.ilsMs > 0 && k >= 8) { const inicio = r.slice(); let melhor = inicio, melhorC = custo();
+      const fases = o.semJanela ? [{ w: 1, janela: false, or: orMax0, seed: 12345 }] : [{ w: 0.15, janela: true, or: orMax0, seed: 12345, reinicio: true }, { w: 0.15, janela: true, or: 3, seed: 22345, reinicio: true }, { w: 0.15, janela: true, or: orMax0, seed: 32345, reinicio: true }, { w: 0.2, janela: false, or: 3, seed: 777 }, { w: 0.35, janela: true, or: orMax0, seed: 99991 }];
+      const rodar = (base, fase) => { let sd = (fase.seed + (o.semente || 0) * 7919) & 0x7fffffff; orMax = fase.or; r.length = 0; for (const x of base) r.push(x); let bestL = base.slice(), bestC = custo(); const fimFase = Date.now() + o.ilsMs * fase.w;
         const rn = m => (sd = (sd * 1103515245 + 12345) & 0x7fffffff) % m;
         while (Date.now() < fimFase) { iter++; const W = Math.min(k, 40), a = 1 + rn(Math.max(1, L - 1 - W)), i1 = a + 1 + rn(Math.max(1, W / 3 | 0)), i2 = i1 + 1 + rn(Math.max(1, W / 3 | 0)), i3 = Math.min(L, i2 + 1 + rn(Math.max(1, W / 3 | 0)));
           if (!(a < i1 && i1 < i2 && i2 < i3 && i3 <= L)) continue; const novo = r.slice(0, i1).concat(r.slice(i2, i3), r.slice(i1, i2), r.slice(i3)); r.length = 0; for (const x of novo) r.push(x);
-          if (fase.janela) buscaLocal(Infinity, Math.max(1, a - 3), Math.min(L - 1, i3 + 3)); else buscaLocal(Infinity); const cc = custo(); if (cc + 1e-9 < melhorC) { melhorC = cc; melhor = r.slice(); ganhos++; } else { r.length = 0; for (const x of melhor) r.push(x); } } }
+          if (fase.janela) buscaLocal(Infinity, Math.max(1, a - 3), Math.min(L - 1, i3 + 3)); else buscaLocal(Infinity); const cc = custo(); if (cc + 1e-9 < bestC) { bestC = cc; bestL = r.slice(); ganhos++; } else { r.length = 0; for (const x of bestL) r.push(x); } }
+        return { ordem: bestL, custo: bestC }; };
+      for (const fase of fases) { const res = rodar(fase.reinicio ? inicio : melhor, fase); if (res.custo + 1e-9 < melhorC) { melhor = res.ordem; melhorC = res.custo; } }
       r.length = 0; for (const x of melhor) r.push(x); }
     return { ordem: r.filter(i => i >= 1 && i <= k), custo: custo(), ms: Date.now() - t0, passes, iter, ganhos };
   }
@@ -279,7 +299,7 @@
     const custo = () => { const C = new Float64Array(n * n); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) C[i * n + j] = mx.conhecido[i * n + j] ? mx.tempo[i * n + j] : haversine(pontos[i].lat, pontos[i].lon, pontos[j].lat, pontos[j].lon) * fator; return C; };
     let ord, rodadas = 0, calculados = 0;
     for (; rodadas < 6; rodadas++) {
-      const C = custo(); ord = otimizarMatriz(C, n, !!o.temFim, { limiteMs: (rodadas === 0 ? (o.limiteMs || 3000) : Math.min(o.limiteMs || 3000, 800)), somenteVizinho: !!o.somenteVizinho, orMax: o.orMax, semJanela: o.semJanela, ilsMs: Math.round((o.ilsMs || 0) * (rodadas === 0 ? 0.6 : 0.4 / 3)), /* ILS: 60% do orçamento na 1ª rodada, 40% repartido nas seguintes */ inicial: ord ? ord.ordem : null }); const seq = [0, ...ord.ordem, ...(o.temFim ? [n - 1] : [])]; const faltam = [];
+      const C = custo(); ord = otimizarMatriz(C, n, !!o.temFim, { limiteMs: (rodadas === 0 ? (o.limiteMs || 3000) : Math.min(o.limiteMs || 3000, 800)), somenteVizinho: !!o.somenteVizinho, orMax: o.orMax, semJanela: o.semJanela, semente: o.semente, ilsMs: Math.round((o.ilsMs || 0) * (rodadas === 0 ? 0.6 : 0.4 / 3)), /* ILS: 60% do orçamento na 1ª rodada, 40% repartido nas seguintes */ inicial: ord ? ord.ordem : null }); const seq = [0, ...ord.ordem, ...(o.temFim ? [n - 1] : [])]; const faltam = [];
       for (let q = 1; q < seq.length; q++) if (!mx.conhecido[seq[q - 1] * n + seq[q]]) faltam.push([seq[q - 1], seq[q]]);
       if (!faltam.length) break; motor.completarPares(mx, faltam, o.maxS); calculados += faltam.length;
     }

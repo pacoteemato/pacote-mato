@@ -119,3 +119,13 @@ Mão única, acesso de moto e restrições de conversão já entram no grafo (`r
 - **Diagnóstico** (painel "R" → seção 4): tempos de geocodificação/matriz/otimização/total, km e minutos, memória (heap JS + PSS nativo), precisão do GPS, perfil. "Copiar" ou "Compartilhar relatório" (folha de compartilhamento do Android) gera JSON só com números e rótulos fixos — sem endereços, coordenadas, códigos, nomes ou credenciais (teste `diagnostico.test.cjs`).
 - Investigação de desvios (`tests/bench/desvios-retornos.bench.cjs`): em trechos curtos (<500 m em linha reta), 4–7% têm caminho >2,5× a reta; somam 2,2–6,1% dos km. Parte vem de mão única/canteiros entre pistas. Não implementado: considerar os dois lados da avenida.
 - Critérios e bloqueios do 1.0: `docs/android/CRITERIOS-VERSAO-1.0.md`.
+
+## 0.9.1 (consolidação, versionCode 10)
+Sem funcionalidades novas de produto; só consolidação medida:
+- Rota única com **A\***: mesma saída (182 pares, 0 divergências), traçado ~58% mais rápido em PC.
+- ILS em 5 fases com 3 reinícios e opção `semente`; cada fase só aceita melhoria. Média 0,6–1,4% melhor em 200 paradas; variância entre sementes ≈1%.
+- Lado da avenida/retornos: potencial medido ≤2,4%; não implementado (ganho pequeno, risco de regressão).
+- Créditos OSM no painel "R" (seção 5) e em `CREDITOS-E-LICENCAS.md`.
+- Estado honesto do produto: `ESTADO-DO-PRODUTO.md`.
+- Emulador (20 paradas): tela "Rota calculada" correta; matriz ≈15 s no perfil Leve (emulador, não representa aparelho real).
+Nada foi medido em celular físico.
