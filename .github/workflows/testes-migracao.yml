@@ -41,6 +41,8 @@ jobs:
         run: node tests/radian-engine.test.cjs
       - name: Testar contador de consumo do Worker (lógica e concorrência)
         run: node tests/consumo-worker.test.mjs
+      - name: Testar Worker V79 com contador (nenhum caminho ignora o contador)
+        run: node tests/worker-com-contador.test.mjs
       - name: Testar Radian Geocoder (nunca inventa coordenadas)
         run: node tests/radian-geocoder.test.cjs
       - name: Testar indice compacto do geocoder
