@@ -145,7 +145,25 @@
       }
       return { n, tempo, metros, nos };
     }
-    return { stats: { nosNaComponentePrincipal: forte.reduce((x, y) => x + y, 0), nos: nN, arestas: nE, restricoesAplicadas: nRestr, viasRoteaveis: vias.length }, snap, rota, matriz, nomes };
+    // Matriz ESPARSA: cada parada só mede as k vizinhas mais próximas (e para cedo). O resto fica "desconhecido".
+    function matrizEsparsa(pontos, k, maxS) {
+      const n = pontos.length, tempo = new Float64Array(n * n).fill(Infinity), metros = new Float64Array(n * n).fill(Infinity), conhecido = new Uint8Array(n * n), nos = pontos.map(p => { const sn = snap(p.lat, p.lon); return sn ? sn.no : -1; });
+      for (let i = 0; i < n; i++) {
+        if (nos[i] < 0) continue; tempo[i * n + i] = 0; metros[i * n + i] = 0; conhecido[i * n + i] = 1;
+        const cand = []; for (let j = 0; j < n; j++) if (j !== i && nos[j] >= 0) cand.push([haversine(pontos[i].lat, pontos[i].lon, pontos[j].lat, pontos[j].lon), j]);
+        cand.sort((a, b) => a[0] - b[0]); const alvos = new Map(), porNo = new Map();
+        for (const [, j] of cand.slice(0, k || 12)) { if (nos[j] === nos[i]) { tempo[i * n + j] = 0; metros[i * n + j] = 0; conhecido[i * n + j] = 1; continue; } alvos.set(nos[j], true); const a = porNo.get(nos[j]); if (a) a.push(j); else porNo.set(nos[j], [j]); }
+        if (alvos.size) { const ach = varrer(nos[i], alvos, maxS); ach.forEach((e, v) => { for (const j of porNo.get(v) || []) { tempo[i * n + j] = T[e]; metros[i * n + j] = M[e]; conhecido[i * n + j] = 1; } }); for (const [, js] of porNo) for (const j of js) conhecido[i * n + j] = 1; }
+      }
+      return { n, tempo, metros, conhecido, nos };
+    }
+    // Calcula exatamente apenas os pares pedidos [[i,j],...] (agrupados por origem).
+    function completarPares(mx, pares, maxS) {
+      const n = mx.n, porOrigem = new Map(); for (const [i, j] of pares) { const a = porOrigem.get(i); if (a) a.push(j); else porOrigem.set(i, [j]); }
+      for (const [i, js] of porOrigem) { const alvos = new Map(), porNo = new Map(); for (const j of js) { if (mx.nos[j] === mx.nos[i]) { mx.tempo[i * n + j] = 0; mx.metros[i * n + j] = 0; mx.conhecido[i * n + j] = 1; continue; } alvos.set(mx.nos[j], true); const a = porNo.get(mx.nos[j]); if (a) a.push(j); else porNo.set(mx.nos[j], [j]); }
+        if (!alvos.size) continue; const ach = varrer(mx.nos[i], alvos, maxS); ach.forEach((e, v) => { for (const j of porNo.get(v) || []) { mx.tempo[i * n + j] = T[e]; mx.metros[i * n + j] = M[e]; mx.conhecido[i * n + j] = 1; } }); for (const [, js2] of porNo) for (const j of js2) mx.conhecido[i * n + j] = 1; }
+    }
+    return { stats: { nosNaComponentePrincipal: forte.reduce((x, y) => x + y, 0), nos: nN, arestas: nE, restricoesAplicadas: nRestr, viasRoteaveis: vias.length }, snap, rota, matriz, matrizEsparsa, completarPares, nomes };
   }
 
   /* Sequenciamento sobre matriz (custos assimétricos). índice 0 = início; 1..k paradas; k+1 = fim (opcional). */
@@ -178,7 +196,24 @@
     }
     return { ordem: r.filter(i => i >= 1 && i <= k), custo: custo(), ms: Date.now() - t0, passes };
   }
+  /* Otimização com matriz esparsa: custos desconhecidos são ESTIMADOS (haversine calibrado pelos pares conhecidos), a solução é
+   * otimizada, e só os arcos realmente usados (e ainda desconhecidos) são calculados de verdade. Repete até todos os arcos
+   * da solução serem exatos (máx. 6 rodadas). Resultado final: custo EXATO da sequência na malha. */
+  function otimizarEsparso(motor, pontos, mx, opc) {
+    const n = mx.n, o = opc || {}; const t0 = Date.now(); const razoes = [];
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (i !== j && mx.conhecido[i * n + j]) { const h = haversine(pontos[i].lat, pontos[i].lon, pontos[j].lat, pontos[j].lon); if (h > 50 && Number.isFinite(mx.tempo[i * n + j])) razoes.push(mx.tempo[i * n + j] / h); }
+    razoes.sort((a, b) => a - b); const fator = (razoes.length ? razoes[razoes.length >> 1] : 0.15) * 1.25; // 1,25 = margem: estimativa pessimista evita escolher arcos "bons demais para ser verdade"
+    const custo = () => { const C = new Float64Array(n * n); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) C[i * n + j] = mx.conhecido[i * n + j] ? mx.tempo[i * n + j] : haversine(pontos[i].lat, pontos[i].lon, pontos[j].lat, pontos[j].lon) * fator; return C; };
+    let ord, rodadas = 0, calculados = 0;
+    for (; rodadas < 6; rodadas++) {
+      const C = custo(); ord = otimizarMatriz(C, n, !!o.temFim, { limiteMs: o.limiteMs || 3000 }); const seq = [0, ...ord.ordem, ...(o.temFim ? [n - 1] : [])]; const faltam = [];
+      for (let q = 1; q < seq.length; q++) if (!mx.conhecido[seq[q - 1] * n + seq[q]]) faltam.push([seq[q - 1], seq[q]]);
+      if (!faltam.length) break; motor.completarPares(mx, faltam, o.maxS); calculados += faltam.length;
+    }
+    const C = custo(), seq = [0, ...ord.ordem, ...(o.temFim ? [n - 1] : [])]; let exato = true; for (let q = 1; q < seq.length; q++) if (!mx.conhecido[seq[q - 1] * n + seq[q]]) exato = false;
+    return { ordem: ord.ordem, custo: custoSequencia(C, n, seq), exato, rodadas: rodadas + 1, arcosCompletados: calculados, fatorEstimativa: fator, ms: Date.now() - t0 };
+  }
   function custoSequencia(C, n, ordemComInicio) { let s = 0; for (let i = 1; i < ordemComInicio.length; i++) s += C[ordemComInicio[i - 1] * n + ordemComInicio[i]]; return s; }
 
-  return Object.freeze({ criarMotor, otimizarMatriz, custoSequencia, haversine });
+  return Object.freeze({ criarMotor, otimizarMatriz, otimizarEsparso, custoSequencia, haversine });
 });

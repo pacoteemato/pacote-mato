@@ -1,0 +1,73 @@
+/* Radian Geocoder (prova de conceito) — endereços brasileiros → coordenadas, 100% local.
+ * Fontes previstas: CNEFE/IBGE (pontos por endereço), OpenStreetMap (addr:*), cadastro do próprio usuário.
+ * REGRA: nunca inventar coordenada. Cada resultado traz precisão ('exata' | 'interpolada' | 'rua' | null) e confiança.
+ * 'rua' = só o logradouro foi encontrado (centro da via): NÃO serve como parada sem confirmação manual. */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  if (root) root.RadianGeocoder = api;
+})(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : null), function () {
+  'use strict';
+  const SEM_ACENTO = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const TIPOS = { r: 'rua', rua: 'rua', av: 'avenida', avenida: 'avenida', al: 'alameda', alameda: 'alameda', tv: 'travessa', trav: 'travessa', travessa: 'travessa', pc: 'praca', pca: 'praca', praca: 'praca', est: 'estrada', estr: 'estrada', estrada: 'estrada', rod: 'rodovia', rodovia: 'rodovia', lg: 'largo', lgo: 'largo', largo: 'largo', vl: 'vila', viela: 'viela', bc: 'beco', beco: 'beco', pq: 'parque', parque: 'parque', jd: 'jardim', jardim: 'jardim', cj: 'conjunto', cond: 'condominio' };
+  const TITULOS = { dr: 'doutor', dra: 'doutora', prof: 'professor', profa: 'professora', cel: 'coronel', gal: 'general', cap: 'capitao', ten: 'tenente', mal: 'marechal', eng: 'engenheiro', pe: 'padre', pres: 'presidente', sta: 'santa', sto: 'santo', sao: 'sao', s: 'sao', n: 'nossa', ns: 'nossa', sra: 'senhora', vis: 'visconde', bar: 'barao', min: 'ministro', des: 'desembargador', dep: 'deputado', vereador: 'vereador', ver: 'vereador', cons: 'conselheiro' };
+  const STOP = new Set(['de', 'da', 'do', 'das', 'dos', 'e']);
+
+  /** "R. Dr. João da Silva" → { tipo:'rua', nucleo:'doutor joao silva' } */
+  function normalizarLogradouro(txt) {
+    let s = SEM_ACENTO(String(txt || '').toLowerCase()).replace(/[.,;:()º°ª]/g, ' ').replace(/[-–—/]/g, ' ').replace(/\s+/g, ' ').trim();
+    const toks = s.split(' ').filter(Boolean); let tipo = null;
+    if (toks.length && TIPOS[toks[0]]) tipo = TIPOS[toks.shift()];
+    const nuc = toks.map(t => TITULOS[t] || t).filter(t => !STOP.has(t));
+    return { tipo, nucleo: nuc.join(' '), tokens: nuc };
+  }
+  /** Extrai { logradouro, numero, cep, complemento } de uma linha livre: "Rua X, 123 apto 4 - Bairro, 05413-010" */
+  function interpretarEndereco(linha) {
+    let s = String(linha || '').trim(); const cepM = s.match(/\b(\d{5})-?(\d{3})\b/); const cep = cepM ? cepM[1] + cepM[2] : null; if (cepM) s = s.replace(cepM[0], ' ');
+    const partes = s.split(/\s*[,;–—-]\s+|\s*,\s*/).map(x => x.trim()).filter(Boolean);
+    let logradouro = partes[0] || '', numero = null, resto = partes.slice(1);
+    const m = logradouro.match(/^(.*?)[\s,]+(?:n[º°o.]?\s*)?(\d{1,5})\s*([a-z]?)\s*$/i);
+    if (m) { logradouro = m[1]; numero = parseInt(m[2], 10); }
+    else for (const p of resto) { const n = p.match(/^(?:n[º°o.]?\s*)?(\d{1,5})(?:\b|$)/i); if (n) { numero = parseInt(n[1], 10); break; } }
+    if (/\bs\/?n\b|sem numero|sem número/i.test(String(linha))) numero = null;
+    return { logradouro, numero, cep, resto };
+  }
+  const lev = (a, b, max) => { if (Math.abs(a.length - b.length) > max) return max + 1; const dp = Array.from({ length: b.length + 1 }, (_, j) => j); for (let i = 1; i <= a.length; i++) { let prev = dp[0]; dp[0] = i; let melhor = dp[0]; for (let j = 1; j <= b.length; j++) { const t = dp[j]; dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; melhor = Math.min(melhor, dp[j]); } if (melhor > max) return max + 1; } return dp[b.length]; };
+  const dist = (a, b) => { const r = Math.PI / 180, x = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lon - a.lon) * r / 2) ** 2; return 12742000 * Math.asin(Math.sqrt(x)); };
+
+  /** pontos: [{rua, numero, lat, lon, cep?, bairro?, fonte?}] */
+  function criarIndice(pontos) {
+    const ruas = new Map(); // chave normalizada (tipo? + núcleo) → { tipo, nucleo, nomeOriginal, pontos:[] }
+    for (const p of pontos) { if (!p.rua || !Number.isFinite(p.lat) || !Number.isFinite(p.lon)) continue; const n = normalizarLogradouro(p.rua); if (!n.nucleo) continue; const k = n.nucleo; let r = ruas.get(k); if (!r) { r = { tipo: n.tipo, nucleo: n.nucleo, nome: p.rua, pontos: [] }; ruas.set(k, r); } r.pontos.push({ numero: Number.isFinite(p.numero) ? p.numero : null, lat: p.lat, lon: p.lon, cep: p.cep || null, bairro: p.bairro || null, fonte: p.fonte || null }); }
+    const porToken = new Map(); for (const r of ruas.values()) for (const t of new Set(r.nucleo.split(' '))) { const a = porToken.get(t); if (a) a.push(r); else porToken.set(t, [r]); }
+    return { ruas, porToken, total: pontos.length };
+  }
+  function candidatasRua(idx, n) {
+    const exata = idx.ruas.get(n.nucleo); if (exata) return [{ r: exata, score: 1 }];
+    const cont = new Map(); for (const t of n.tokens) { for (const r of idx.porToken.get(t) || []) cont.set(r, (cont.get(r) || 0) + 1); }
+    const saida = []; for (const [r, c] of cont) { const tr = r.nucleo.split(' '), uni = new Set([...tr, ...n.tokens]).size; const j = c / uni; if (j >= 0.6) saida.push({ r, score: j * 0.9 }); }
+    if (!saida.length && n.nucleo.length >= 6) for (const r of idx.ruas.values()) { if (Math.abs(r.nucleo.length - n.nucleo.length) > 2) continue; const d = lev(n.nucleo, r.nucleo, 2); if (d <= 2) saida.push({ r, score: 0.85 - 0.1 * d }); } // erro de digitação
+    return saida.sort((a, b) => b.score - a.score).slice(0, 3);
+  }
+  /** Resolve uma linha de endereço. Nunca devolve coordenada sem declarar a precisão. */
+  function geocodificar(idx, linha, opc) {
+    const o = opc || {}, e = interpretarEndereco(linha), n = normalizarLogradouro(e.logradouro);
+    if (!n.nucleo) return { ok: false, motivo: 'sem_logradouro' };
+    const cand = candidatasRua(idx, n); if (!cand.length) return { ok: false, motivo: 'rua_nao_encontrada' };
+    if (cand.length > 1 && cand[0].score - cand[1].score < 0.05 && cand[0].score < 1) return { ok: false, motivo: 'ambiguo', opcoes: cand.map(c => c.r.nome) };
+    const { r, score } = cand[0];
+    // filtro por CEP/bairro quando houver, para homônimos
+    let pts = r.pontos; if (e.cep) { const f = pts.filter(p => p.cep === e.cep); if (f.length) pts = f; }
+    if (e.numero != null) {
+      const ex = pts.filter(p => p.numero === e.numero); if (ex.length) { const p = ex[0]; return { ok: true, lat: p.lat, lon: p.lon, precisao: 'exata', confianca: +(0.97 * score).toFixed(2), rua: r.nome, fonte: p.fonte }; }
+      const num = pts.filter(p => p.numero != null).sort((a, b) => a.numero - b.numero); const menor = [...num].reverse().find(p => p.numero < e.numero), maior = num.find(p => p.numero > e.numero);
+      if (menor && maior && (maior.numero - menor.numero) <= (o.maxIntervalo || 60) && dist(menor, maior) <= (o.maxDistInterp || 250) && (menor.numero % 2) === (e.numero % 2) && (maior.numero % 2) === (e.numero % 2)) {
+        const f = (e.numero - menor.numero) / (maior.numero - menor.numero); return { ok: true, lat: menor.lat + f * (maior.lat - menor.lat), lon: menor.lon + f * (maior.lon - menor.lon), precisao: 'interpolada', confianca: +(0.7 * score).toFixed(2), rua: r.nome, entre: [menor.numero, maior.numero], exigeConfirmacao: true };
+      }
+    }
+    // só a rua: devolve o ponto mais central MAS marca como não utilizável para parada sem confirmação
+    const c = pts.reduce((a, p) => ({ lat: a.lat + p.lat / pts.length, lon: a.lon + p.lon / pts.length }), { lat: 0, lon: 0 });
+    return { ok: false, motivo: e.numero == null ? 'sem_numero' : 'numero_nao_encontrado', candidato: { lat: c.lat, lon: c.lon, precisao: 'rua', rua: r.nome }, exigeConfirmacao: true };
+  }
+  return Object.freeze({ normalizarLogradouro, interpretarEndereco, criarIndice, geocodificar, dist });
+});
