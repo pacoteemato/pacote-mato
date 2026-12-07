@@ -39,6 +39,8 @@ jobs:
         run: node tests/otimizador-local.test.cjs
       - name: Testar Radian Engine (roteamento local)
         run: node tests/radian-engine.test.cjs
+      - name: Testar contador de consumo do Worker (lógica e concorrência)
+        run: node tests/consumo-worker.test.mjs
 
   visual-android:
     runs-on: ubuntu-24.04

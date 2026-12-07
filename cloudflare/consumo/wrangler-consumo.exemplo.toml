@@ -1,0 +1,13 @@
+# EXEMPLO — não aplicado. Acrescentar ao wrangler.toml do Worker de rotas SOMENTE com autorização para publicar.
+# Durable Objects no plano Workers Free exigem classes com armazenamento SQLite (new_sqlite_classes).
+[[durable_objects.bindings]]
+name = "CONSUMO"
+class_name = "ConsumoDO"
+
+[[migrations]]
+tag = "v1-consumo"
+new_sqlite_classes = ["ConsumoDO"]
+
+[vars]
+GEOAPIFY_COTA_DIARIA = "3000"
+CONSUMO_FRACAO = "0.9"
