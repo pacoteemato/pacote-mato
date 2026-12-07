@@ -33,6 +33,7 @@
     return { logradouro, numero, cep, resto };
   }
   const lev = (a, b, max) => { if (Math.abs(a.length - b.length) > max) return max + 1; const dp = Array.from({ length: b.length + 1 }, (_, j) => j); for (let i = 1; i <= a.length; i++) { let prev = dp[0]; dp[0] = i; let melhor = dp[0]; for (let j = 1; j <= b.length; j++) { const t = dp[j]; dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; melhor = Math.min(melhor, dp[j]); } if (melhor > max) return max + 1; } return dp[b.length]; };
+  const semAcento = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
   const dist = (a, b) => { const r = Math.PI / 180, x = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lon - a.lon) * r / 2) ** 2; return 12742000 * Math.asin(Math.sqrt(x)); };
 
   /** pontos: [{rua, numero, lat, lon, cep?, bairro?, fonte?}] */
@@ -57,12 +58,23 @@
     if (cand.length > 1 && cand[0].score - cand[1].score < 0.05 && cand[0].score < 1) return { ok: false, motivo: 'ambiguo', opcoes: cand.map(c => c.r.nome) };
     const { r, score } = cand[0];
     // filtro por CEP/bairro quando houver, para homônimos
-    let pts = r.pontos; if (e.cep) { const f = pts.filter(p => p.cep === e.cep); if (f.length) pts = f; }
+    let pts = o.excluir ? r.pontos.filter(p => !o.excluir(p)) : r.pontos; if (e.cep) { const f = pts.filter(p => p.cep === e.cep); if (f.length) pts = f; }
+    // bairro citado no texto ("... - Pinheiros") escolhe entre ruas homônimas
+    const resto = semAcento(e.resto || ''); if (resto.length >= 3) { const f = pts.filter(p => p.bairro && resto.includes(semAcento(p.bairro))); if (f.length) pts = f; }
     if (e.numero != null) {
-      const ex = pts.filter(p => p.numero === e.numero); if (ex.length) { const p = ex[0]; return { ok: true, lat: p.lat, lon: p.lon, precisao: 'exata', confianca: +(0.97 * score).toFixed(2), rua: r.nome, fonte: p.fonte }; }
-      const num = pts.filter(p => p.numero != null).sort((a, b) => a.numero - b.numero); const menor = [...num].reverse().find(p => p.numero < e.numero), maior = num.find(p => p.numero > e.numero);
-      if (menor && maior && (maior.numero - menor.numero) <= (o.maxIntervalo || 60) && dist(menor, maior) <= (o.maxDistInterp || 250) && (menor.numero % 2) === (e.numero % 2) && (maior.numero % 2) === (e.numero % 2)) {
-        const f = (e.numero - menor.numero) / (maior.numero - menor.numero); return { ok: true, lat: menor.lat + f * (maior.lat - menor.lat), lon: menor.lon + f * (maior.lon - menor.lon), precisao: 'interpolada', confianca: +(0.7 * score).toFixed(2), rua: r.nome, entre: [menor.numero, maior.numero], exigeConfirmacao: true };
+      const ex = pts.filter(p => p.numero === e.numero);
+      if (ex.length) { // ruas homônimas em lugares diferentes: sem CEP/bairro para decidir, NÃO escolhe por sorte
+        const longe = ex.filter(p => dist(p, ex[0]) > (o.raioHomonimo || 300));
+        if (longe.length) return { ok: false, motivo: 'ambiguo_homonimo', exigeConfirmacao: true, rua: r.nome, opcoes: ex.map(p => ({ bairro: p.bairro, cep: p.cep, lat: p.lat, lon: p.lon })).filter((q, i, v) => v.findIndex(w => w.bairro === q.bairro && w.cep === q.cep) === i).slice(0, 8) };
+        const p = ex[0]; return { ok: true, lat: p.lat, lon: p.lon, precisao: 'exata', confianca: +(0.97 * score).toFixed(2), rua: r.nome, bairro: p.bairro || undefined, cep: p.cep || undefined, fonte: p.fonte };
+      }
+      // interpolação só entre vizinhos do MESMO bairro/CEP (homônimos não se misturam)
+      const grupo = {}; for (const p of pts) if (p.numero != null) (grupo[(p.bairro || '') + '|' + (p.cep || '')] ||= []).push(p);
+      for (const g of Object.values(grupo)) {
+        const num = g.sort((a, b) => a.numero - b.numero); let menor = null, maior = null; for (const p of num) { if (p.numero < e.numero) menor = p; else if (p.numero > e.numero) { maior = p; break; } }
+        if (menor && maior && (maior.numero - menor.numero) <= (o.maxIntervalo || 60) && dist(menor, maior) <= (o.maxDistInterp || 250) && (menor.numero % 2) === (e.numero % 2) && (maior.numero % 2) === (e.numero % 2)) {
+          const f = (e.numero - menor.numero) / (maior.numero - menor.numero); return { ok: true, lat: menor.lat + f * (maior.lat - menor.lat), lon: menor.lon + f * (maior.lon - menor.lon), precisao: 'interpolada', confianca: +(0.7 * score).toFixed(2), rua: r.nome, bairro: menor.bairro || undefined, entre: [menor.numero, maior.numero], exigeConfirmacao: true };
+        }
       }
     }
     // só a rua: devolve o ponto mais central MAS marca como não utilizável para parada sem confirmação

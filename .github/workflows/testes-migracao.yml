@@ -43,6 +43,10 @@ jobs:
         run: node tests/consumo-worker.test.mjs
       - name: Testar Radian Geocoder (nunca inventa coordenadas)
         run: node tests/radian-geocoder.test.cjs
+      - name: Testar indice compacto do geocoder
+        run: node tests/indice-compacto.test.cjs
+      - name: Testar Radian Maps (download, retomada, atualizacao incremental)
+        run: node tests/radian-maps.test.cjs
 
   visual-android:
     runs-on: ubuntu-24.04

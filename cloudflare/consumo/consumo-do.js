@@ -18,7 +18,8 @@ export class ConsumoDO {
     else if (url.pathname === '/erro') { registrarErro(this.est, agora, String(corpo.codigo || 'erro').slice(0, 60), corpo.detalhe); saida = { ok: true }; }
     else if (url.pathname === '/resumo') return Response.json(resumo(this.est, agora, this.cfg));
     else return new Response('not found', { status: 404 });
-    await this.ctx.storage.put('estado', this.est);
+    // Pedido NEGADO não grava no armazenamento (só em memória): um ataque de requisições não consome a cota gratuita de escritas do Durable Object.
+    if (url.pathname !== '/reservar' || saida.ok) await this.ctx.storage.put('estado', this.est);
     return Response.json(saida);
   }
 }

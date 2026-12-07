@@ -45,3 +45,32 @@ assert.equal(reservar(estadoInicial(T0), { uid: 'u', tipo: 'planejador', credito
   let negou = null, onda = 0; while (!negou && onda < 200) { const rs = await Promise.all(Array.from({ length: 4 }, (_, i) => comGuarda(env, { uid: 'U' + ((onda * 4 + i) % 60), tipo: 'rota', creditos: 100, chave: 'o' + onda + '_' + i }, async () => new Response('{}', { status: 200 })))); negou = rs.find(r => r.negado && r.corpo429.motivo === 'limite_diario'); onda++; }
   const s = await (await stub.fetch('https://consumo/resumo', { method: 'POST', body: '{}' })).json(); assert.ok(negou, 'chegou ao teto'); assert.ok(s.usadoDia <= 2700 && s.usadoDia >= 2600, 'gasto final ' + s.usadoDia); assert.deepEqual(s.alertasDisparados, [0.7, 0.85, 0.95]);
   console.log('PASSOU: ondas concorrentes fecham em ' + s.usadoDia + '/2700 (reserva de 300 intacta), alertas ' + s.alertasDisparados.join('/')); }
+// 7) REINICIALIZAÇÃO: o estado persiste quando o Durable Object é recriado (eviction/deploy); virada de dia e de mês zeram o que devem
+{ const mem = new Map(); const mk = () => { const ctx = { storage: { get: async k => mem.get(k), put: async (k, v) => { mem.set(k, JSON.parse(JSON.stringify(v))); } }, blockConcurrencyWhile: async f => f() }; return new ConsumoDO(ctx, { GEOAPIFY_COTA_DIARIA: '3000' }); };
+  const chamar = async (o, rota, corpo) => (await o.fetch(new Request('https://consumo/' + rota, { method: 'POST', body: JSON.stringify(corpo) }))).json();
+  let o = mk(); await new Promise(r => setTimeout(r, 5)); const r = await chamar(o, 'reservar', { uid: 'u', tipo: 'rota', creditos: 200, chave: 'p1' }); assert.ok(r.ok); await chamar(o, 'concluir', { reservaId: r.reservaId, status: 200 });
+  o = mk(); await new Promise(r => setTimeout(r, 5)); let s = await (await o.fetch(new Request('https://consumo/resumo', { method: 'POST', body: '{}' }))).json(); assert.equal(s.usadoDia, 200, 'reiniciou e manteve o contador');
+  // reinício no meio de uma chamada: a reserva persistida expira pelo lease e devolve os créditos (não trava nem duplica cobrança)
+  const r2 = await chamar(o, 'reservar', { uid: 'u2', tipo: 'rota', creditos: 100, chave: 'p2' }); assert.ok(r2.ok); o = mk(); await new Promise(r => setTimeout(r, 5)); assert.equal(Object.keys(o.est.reservas).length, 1, 'reserva sobreviveu ao reinício');
+  const E = estadoInicial(T0); const a = reservar(E, { uid: 'u', tipo: 'rota', creditos: 100 }, T0); concluir(E, a.reservaId, 200, T0);
+  assert.equal(E.usadoDia, 100); reservar(E, { uid: 'u', tipo: 'rota', creditos: 1 }, T0 + 86400_000); assert.equal(E.usadoDia, 1, 'dia novo zera diário'); assert.equal(E.usadoMes, 101, 'mesmo mês mantém o mensal');
+  reservar(E, { uid: 'u', tipo: 'rota', creditos: 1 }, Date.UTC(2027, 0, 5)); assert.equal(E.usadoMes, 1, 'mês novo zera o mensal');
+  console.log('PASSOU: reinicialização do contador (estado persistido, reserva órfã, virada de dia e mês).'); }
+// 8) INDISPONIBILIDADE em todas as formas: exceção, HTTP 500, resposta que não é JSON, e provedor lançando erro (reserva é concluída/devolvida)
+{ let chamou = 0; const provedor = async () => { chamou++; return new Response('{}'); };
+  for (const falha of [async () => { throw new Error('fora'); }, async () => new Response('erro', { status: 500 }), async () => new Response('<html>', { status: 200 })]) {
+    const env = { CONSUMO: { idFromName: () => 'g', get: () => ({ fetch: falha }) } }; const r = await comGuarda(env, { uid: 'u', tipo: 'rota', creditos: 10 }, provedor); assert.equal(r.negado, true); }
+  assert.equal(chamou, 0, 'nenhuma chamada paga com o controle indisponível');
+  const mem = new Map(); const ctx = { storage: { get: async k => mem.get(k), put: async (k, v) => { mem.set(k, JSON.parse(JSON.stringify(v))); } }, blockConcurrencyWhile: async f => f() }; const objeto = new ConsumoDO(ctx, {}); await new Promise(r => setTimeout(r, 5));
+  const env = { CONSUMO: { idFromName: () => 'g', get: () => ({ fetch: (u, i) => objeto.fetch(new Request(u, i)) }) } };
+  await assert.rejects(comGuarda(env, { uid: 'u', tipo: 'rota', creditos: 10 }, async () => { throw new Error('rede'); })); assert.equal(Object.keys(objeto.est.reservas).length, 0, 'erro do provedor não deixa reserva presa'); assert.equal(objeto.est.usadoDia, 0, 'e devolve os créditos');
+  // requisições duplicadas simultâneas: só uma passa
+  let passou = 0; await Promise.all(Array.from({ length: 10 }, () => comGuarda(env, { uid: 'u', tipo: 'rota', creditos: 10, chave: 'igual' }, async () => { await new Promise(r => setTimeout(r, 5)); passou++; return new Response('{}'); })));
+  assert.equal(passou, 1, 'dez pedidos idênticos simultâneos → uma chamada paga');
+  console.log('PASSOU: indisponibilidade (exceção/500/não-JSON) falha fechada, erro do provedor devolve créditos, 10 duplicadas → 1 chamada.'); }
+// 9) CUSTO OPERACIONAL do próprio contador: pedidos negados não gravam no armazenamento; chamada paga = 2 requisições DO + 2 escritas
+{ let escritas = 0; const mem = new Map(); const ctx = { storage: { get: async k => mem.get(k), put: async (k, v) => { escritas++; mem.set(k, JSON.parse(JSON.stringify(v))); } }, blockConcurrencyWhile: async f => f() }; const o = new ConsumoDO(ctx, { GEOAPIFY_COTA_DIARIA: '3000' }); await new Promise(r => setTimeout(r, 5));
+  const env = { CONSUMO: { idFromName: () => 'g', get: () => ({ fetch: (u, i) => o.fetch(new Request(u, i)) }) } };
+  await comGuarda(env, { uid: 'u', tipo: 'rota', creditos: 10, chave: 'a' }, async () => new Response('{}')); assert.equal(escritas, 2, 'uma chamada paga = 2 escritas (reservar + concluir)');
+  const antes = escritas; for (let i = 0; i < 500; i++) await comGuarda(env, { uid: 'u', tipo: 'rota', creditos: 99999 }, async () => new Response('{}')); assert.equal(escritas, antes, '500 pedidos negados = 0 escritas');
+  console.log('PASSOU: custo operacional do contador (2 req + 2 escritas por chamada paga; negados não escrevem). No teto de 2.700 créditos/dia: ≤ ~5.400 req e ≤ ~5.400 escritas/dia, contra 100.000 e 100.000 da cota gratuita.'); }
