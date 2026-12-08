@@ -10,3 +10,9 @@ assert.equal(r.otimizacoes[0].paradas, 200); assert.equal(r.geocodificacao.consu
 assert.equal(r.memoria.nativoMB.max, 190); assert.equal(r.eventos.semGps, 1); assert.ok(d.texto().includes('200 paradas'));
 console.log('PASSOU: diagnóstico (agregação e relatório sem dados pessoais).');
 { const v = D.criar({}).relatorio(); assert.equal(v.geocodificacao.p50Ms, null); assert.equal(v.gps.precisaoMedianaM, null); console.log('PASSOU: relatório vazio usa null (não 0).'); }
+
+// testes guiados: só nomes fixos e números/enums seguros; texto livre é descartado; persistem via restaurarTestes
+{ const assert = require('node:assert'), D = require('../js/core/diagnostico.js'), d = D.criar({ versao: 't' });
+  d.registrarTeste('geocoder', { modo: 'nativo', ms: 12.345, consulta: 'Rua Fulano 123', ok: true, 'chave ruim': 1 }); d.registrarTeste('inventado', { a: 1 });
+  const t = d.relatorio().testes; assert.strictEqual(t.length, 1); assert.strictEqual(t[0].ms, 12.35); assert.ok(!('consulta' in t[0]) && !JSON.stringify(t).includes('Fulano'));
+  const d2 = D.criar({}); d2.restaurarTestes(t); assert.strictEqual(d2.relatorio().testes.length, 1); console.log('PASSOU: testes guiados anonimizados e restauráveis.'); }

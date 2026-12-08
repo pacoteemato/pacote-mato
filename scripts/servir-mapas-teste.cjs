@@ -11,4 +11,13 @@ http.createServer((req, res) => {
   const tam = fs.statSync(f).size, m = /bytes=(\d+)-(\d*)/.exec(req.headers.range || '');
   if (m) { const a = +m[1], b = m[2] ? Math.min(+m[2], tam - 1) : tam - 1; res.writeHead(206, { 'Content-Range': `bytes ${a}-${b}/${tam}`, 'Content-Length': b - a + 1, 'Content-Type': 'application/octet-stream' }); fs.createReadStream(f, { start: a, end: b }).pipe(res); }
   else { res.writeHead(200, { 'Content-Length': tam, 'Content-Type': f.endsWith('.json') ? 'application/json' : 'application/octet-stream' }); fs.createReadStream(f).pipe(res); }
-}).listen(porta, '0.0.0.0', () => { console.log('Servindo', dir, 'na porta', porta); for (const [n, l] of Object.entries(os.networkInterfaces())) for (const i of l) if (i.family === 'IPv4' && !i.internal) console.log(`  celular (mesmo Wi-Fi): http://${i.address}:${porta}/catalogo.json   [${n}]`); console.log('  emulador: http://10.0.2.2:' + porta + '/catalogo.json'); });
+}).listen(porta, '0.0.0.0', () => { console.log('Servindo', dir, 'na porta', porta);
+  const priv = a => /^(192.168.|10.|172.(1[6-9]|2d|3[01]).)/.test(a); const todos = []; for (const [n, l] of Object.entries(os.networkInterfaces())) for (const i of l) if (i.family === 'IPv4' && !i.internal) todos.push({ n, a: i.address });
+  const certos = todos.filter(x => priv(x.a)), url = a => 'http://' + a + ':' + porta + '/catalogo.json';
+  console.log('');
+  console.log('  ===== NO CELULAR, no app Radian Teste (painel R > campo do catalogo), digite: =====');
+  for (const x of (certos.length ? certos : todos)) console.log('     ' + url(x.a) + '    [' + x.n + ']');
+  if (certos.length > 1) console.log('  (varias redes: use a do seu Wi-Fi; normalmente comeca com 192.168)');
+  if (certos.length) { try { require('node:child_process').spawnSync('clip', { input: url(certos[0].a) }); console.log('  O primeiro endereco ja foi copiado (Ctrl+V).'); } catch (_) {} }
+  console.log('  emulador: http://10.0.2.2:' + porta + '/catalogo.json');
+  console.log('  Deixe esta janela aberta durante o teste; feche para parar o servidor.'); });
