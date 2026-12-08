@@ -1034,6 +1034,14 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         @JavascriptInterface fun geoNativoGeocodificar(linha: String?, opcJson: String?): String? = try { geoNativo.geocodificar(linha ?: "", opcJson) } catch (e: Throwable) { null }
         @JavascriptInterface fun geoNativoInfo(): String = geoNativo.info()
         @JavascriptInterface fun geoNativoDesligar() { geoNativo.desligar() }
+        /** Diagnóstico: roda o sequenciador Kotlin sobre a matriz (Float64 LE em base64) enviada pelo JS. Não afeta as rotas. */
+        @JavascriptInterface fun sequenciadorBenchmark(matrizB64: String?, n: Int, ilsMs: Int, sementes: Int): String = try {
+            val bb = java.nio.ByteBuffer.wrap(android.util.Base64.decode(matrizB64 ?: "", android.util.Base64.DEFAULT)).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            val c = DoubleArray(n * n) { bb.getDouble(it * 8) }
+            val ls = com.pacoteemato.app.engine.OtimizadorMatriz.otimizar(c, n, true, com.pacoteemato.app.engine.OtimizadorMatriz.Opc(limiteMs = 120000))
+            val rs = (0 until sementes).joinToString(",") { s -> val r = com.pacoteemato.app.engine.OtimizadorMatriz.otimizar(c, n, true, com.pacoteemato.app.engine.OtimizadorMatriz.Opc(limiteMs = ilsMs.toLong(), ilsMs = ilsMs.toLong(), semente = s)); "{\"custo\":${r.custo},\"iter\":${r.iter}}" }
+            "{\"buscaMs\":${ls.ms},\"r\":[$rs]}"
+        } catch (e: Throwable) { "{\"erro\":\"${e.message}\"}" }
 
         /** Abre o leitor nativo contínuo (CameraX + ZXing). */
         @JavascriptInterface
