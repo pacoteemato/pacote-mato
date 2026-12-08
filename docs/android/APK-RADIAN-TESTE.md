@@ -162,3 +162,8 @@ Nada foi medido em celular físico.
 ## 0.9.5-radian-teste (versionCode 14)
 - Novo botão no painel "R": **Testar sequenciador: JavaScript × Kotlin**. Gera uma matriz sintética de 200 paradas, roda o `otimizarMatriz` em JS e o `OtimizadorMatriz.kt` (3 sementes, 2 s cada) e escreve no Registro custo médio, iterações e tempo da busca local. É o portão de medição em aparelho real do Engine nativo; **não altera rotas** (o sequenciador ainda não está ligado ao fluxo do app: o Web Worker não alcança a ponte Kotlin). Tela parada ~15 s durante o teste.
 - Validado: compilação, testes JVM e sintaxe do JS; **o botão não foi executado em aparelho/emulador nesta rodada**.
+
+## 0.9.6-radian-teste (versionCode 15)
+- Corrige: a caixa "Geocoder nativo" do painel "R" não gravava a escolha (o 0.9.5 trouxe o botão do sequenciador por cima da declaração `const gn`; o evento nunca era ligado — defeito presente também no 0.9.5 e no 0.9.4 após a inserção do botão no 0.9.5; no 0.9.4 a caixa funcionava por código, mas não foi testada na tela).
+- Corrige: lista de regiões duplicada quando "Ver regiões" e a conclusão de um download disparavam a listagem ao mesmo tempo.
+- Versão exibida no diagnóstico atualizada. Validado: compilação, testes JVM, sintaxe. **Não reexecutado no emulador ainda.**
