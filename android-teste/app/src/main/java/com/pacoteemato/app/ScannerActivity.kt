@@ -55,6 +55,8 @@ class ScannerActivity : AppCompatActivity() {
 
     private val formatos = listOf(BarcodeFormat.QR_CODE, BarcodeFormat.CODE_128, BarcodeFormat.CODE_39, BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A, BarcodeFormat.UPC_E, BarcodeFormat.ITF, BarcodeFormat.DATA_MATRIX, BarcodeFormat.PDF_417, BarcodeFormat.CODABAR)
     private val leitor = MultiFormatReader().apply { setHints(mapOf(DecodeHintType.POSSIBLE_FORMATS to formatos)) }
+    /** Leitor lento e tolerante (TRY_HARDER: também lê 1D girado 90°, mais ruído); usado só a cada 3 quadros quando os rápidos falham. */
+    private val leitorDuro = MultiFormatReader().apply { setHints(mapOf(DecodeHintType.POSSIBLE_FORMATS to formatos, DecodeHintType.TRY_HARDER to true)) }
     private val leitorMultiplo = GenericMultipleBarcodeReader(leitor)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -111,6 +113,12 @@ class ScannerActivity : AppCompatActivity() {
         } catch (_: NotFoundException) {} catch (_: Exception) {} finally { leitor.reset() }
         if (res == null && quadro % 2 == 0) { // 2ª tentativa mais tolerante (códigos 1D com pouco contraste / invertidos)
             try { res = arrayOf(leitor.decodeWithState(BinaryBitmap(GlobalHistogramBinarizer(fonte.invert())))) } catch (_: Exception) {} finally { leitor.reset() }
+        }
+        if (res == null && quadro % 3 == 0) { // 3ª tentativa: TRY_HARDER (código 1D deitado/girado, ruído)
+            try { res = arrayOf(leitorDuro.decodeWithState(BinaryBitmap(HybridBinarizer(fonte)))) } catch (_: Exception) {} finally { leitorDuro.reset() }
+            if (res == null) { // o TRY_HARDER do ZXing não gira PlanarYUVLuminanceSource: girar 90° aqui (1D com a etiqueta na vertical)
+                try { res = arrayOf(leitorDuro.decodeWithState(BinaryBitmap(HybridBinarizer(PlanarYUVLuminanceSource(girar90(dados, rw, rh), rh, rw, 0, 0, rh, rw, false))))) } catch (_: Exception) {} finally { leitorDuro.reset() }
+            }
         }
         res?.forEach { aoLer(it) }
     }

@@ -10,6 +10,7 @@ import java.util.Random
 /** Taxa de leitura do ZXing (mesma configuração do ScannerActivity) em códigos GERADOS e degradados. NÃO substitui teste com câmera real. */
 class ScannerZxingTest {
     private val formatos = listOf(BarcodeFormat.QR_CODE, BarcodeFormat.CODE_128, BarcodeFormat.CODE_39, BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A, BarcodeFormat.UPC_E, BarcodeFormat.ITF, BarcodeFormat.DATA_MATRIX, BarcodeFormat.PDF_417, BarcodeFormat.CODABAR)
+    private val leitorDuro = MultiFormatReader().apply { setHints(mapOf(DecodeHintType.POSSIBLE_FORMATS to formatos, DecodeHintType.TRY_HARDER to true)) }
     private val leitor = MultiFormatReader().apply { setHints(mapOf(DecodeHintType.POSSIBLE_FORMATS to formatos)) }
 
     class Img(val w: Int, val h: Int, val px: IntArray)
@@ -23,11 +24,13 @@ class ScannerZxingTest {
     private fun ruido(i: Img, s: Double, r: Random) = Img(i.w, i.h, IntArray(i.px.size) { (i.px[it] + r.nextGaussian() * s).toInt().coerceIn(0, 255) })
     private fun contraste(i: Img, f: Double) = Img(i.w, i.h, IntArray(i.px.size) { (128 + (i.px[it] - 128) * f).toInt().coerceIn(0, 255) })
     private fun borrar(i: Img): Img { val o = IntArray(i.px.size); for (y in 0 until i.h) for (x in 0 until i.w) { var s = 0; var n = 0; for (dy in -1..1) for (dx in -1..1) { val xx = x + dx; val yy = y + dy; if (xx in 0 until i.w && yy in 0 until i.h) { s += i.px[yy * i.w + xx]; n++ } }; o[y * i.w + x] = s / n }; return Img(i.w, i.h, o) }
-    private fun ler(i: Img, esperado: String): Boolean {
+    private fun ler(i: Img, esperado: String, girado: Boolean = false): Boolean {
         val lum = object : LuminanceSource(i.w, i.h) { override fun getRow(y: Int, row: ByteArray?): ByteArray { val r = row ?: ByteArray(i.w); for (x in 0 until i.w) r[x] = i.px[y * i.w + x].toByte(); return r }
             override fun getMatrix(): ByteArray = ByteArray(i.w * i.h) { i.px[it].toByte() }; override fun isCropSupported() = false; override fun invert(): LuminanceSource = object : LuminanceSource(i.w, i.h) { override fun getRow(y: Int, row: ByteArray?): ByteArray { val r = row ?: ByteArray(i.w); for (x in 0 until i.w) r[x] = (255 - i.px[y * i.w + x]).toByte(); return r }; override fun getMatrix() = ByteArray(i.w * i.h) { (255 - i.px[it]).toByte() } } }
         try { return leitor.decodeWithState(BinaryBitmap(HybridBinarizer(lum))).text == esperado } catch (_: Exception) {} finally { leitor.reset() }
         try { return leitor.decodeWithState(BinaryBitmap(GlobalHistogramBinarizer(lum.invert()))).text == esperado } catch (_: Exception) {} finally { leitor.reset() }
+        try { return leitorDuro.decodeWithState(BinaryBitmap(HybridBinarizer(lum))).text == esperado } catch (_: Exception) {} finally { leitorDuro.reset() }
+        if (!girado) return ler(rot90(i), esperado, true)
         return false
     }
 
@@ -45,7 +48,7 @@ class ScannerZxingTest {
             reg("pequeno (escala menor)", nome, ler(frame(bm, maxOf(1, esc - 2)), txt)); reg("ruido+borrado+contraste 50%", nome, ler(contraste(ruido(borrar(base), 15.0, r), 0.5), txt))
         }
         val ms = (System.nanoTime() - t0) / 1e6
-        println("SCANNER ZXING (códigos gerados, ${total} tentativas, ${"%.0f".format(ms / total)} ms/tentativa na JVM do PC):")
+        println("SCANNER ZXING com 3ª tentativa TRY_HARDER (códigos gerados, ${total} tentativas, ${"%.0f".format(ms / total)} ms/tentativa na JVM do PC):")
         cond.forEach { (c, v) -> println("SCANNER  condição %-30s %3d/%-3d = %5.1f%%".format(c, v[0], v[1], 100.0 * v[0] / v[1])) }
         porTipo.forEach { (c, v) -> println("SCANNER  formato %-14s %3d/%-3d = %5.1f%%".format(c, v[0], v[1], 100.0 * v[0] / v[1])) }
         assertTrue("códigos limpos devem ser lidos 100%", cond["limpo"]!![0] == cond["limpo"]!![1])
