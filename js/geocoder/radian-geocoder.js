@@ -52,6 +52,14 @@
     return { logradouro, numero, cep, resto };
   }
   const lev = (a, b, max) => { if (Math.abs(a.length - b.length) > max) return max + 1; const dp = Array.from({ length: b.length + 1 }, (_, j) => j); for (let i = 1; i <= a.length; i++) { let prev = dp[0]; dp[0] = i; let melhor = dp[0]; for (let j = 1; j <= b.length; j++) { const t = dp[j]; dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; melhor = Math.min(melhor, dp[j]); } if (melhor > max) return max + 1; } return dp[b.length]; };
+  /** Distância de Damerau-Levenshtein (versão com transposição adjacente = 1 edição), com corte em max. */
+  const damerau = (a, b, max) => { const la = a.length, lb = b.length; if (Math.abs(la - lb) > max) return max + 1; let p2 = null, p1 = Array.from({ length: lb + 1 }, (_, j) => j); for (let i = 1; i <= la; i++) { const c = [i]; let min = i; for (let j = 1; j <= lb; j++) { let v = Math.min(p1[j] + 1, c[j - 1] + 1, p1[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, p2[j - 2] + 1); c[j] = v; if (v < min) min = v; } if (min > max) return max + 1; p2 = p1; p1 = c; } return p1[lb]; };
+  /** Índice de trigramas (com bordas) sobre um conjunto de chaves: busca aproximada sem varrer tudo. */
+  const trigramas = s => { const p = '^' + s + '$', o = []; for (let i = 0; i + 3 <= p.length; i++) o.push(p.substr(i, 3)); return o; };
+  function criarTri(chaves) { const m = new Map(); for (const k of chaves) for (const g of new Set(trigramas(k))) { const a = m.get(g); if (a) a.push(k); else m.set(g, [k]); } return m; }
+  /** Chaves a até max edições (Damerau) de q; filtra por trigramas em comum antes de calcular a distância. */
+  function vizinhos(tri, q, max) { const gs = [...new Set(trigramas(q))], cont = new Map(); for (const g of gs) { const a = tri.get(g); if (a) for (const k of a) cont.set(k, (cont.get(k) || 0) + 1); }
+    const min = Math.max(1, gs.length - 3 * max), out = []; for (const [k, c] of cont) { if (c < min || Math.abs(k.length - q.length) > max) continue; const d = damerau(q, k, max); if (d <= max) out.push({ k, d }); } return out; }
   const semAcento = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
   const dist = (a, b) => { const r = Math.PI / 180, x = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lon - a.lon) * r / 2) ** 2; return 12742000 * Math.asin(Math.sqrt(x)); };
 
@@ -64,9 +72,9 @@
   }
   // Palavra desconhecida do índice (erro de digitação) → palavra conhecida mais próxima (1 letra; 2 se ≥ 8). Só corrige quando há UM candidato claro.
   function corrigirTokens(idx, toks) {
-    if (!idx._vocab) { const v = [...idx.porToken.keys()]; const b = new Map(); for (const w of v) { const a = b.get(w.length); if (a) a.push(w); else b.set(w.length, [w]); } idx._vocab = b; }
-    return toks.map(t => { if (idx.porToken.has(t) || t.length < 4 || /d/.test(t)) return t; const max = t.length >= 8 ? 2 : 1; let melhor = null, bd = max + 1, empate = false;
-      for (let L = t.length - max; L <= t.length + max; L++) for (const w of idx._vocab.get(L) || []) { const d = lev(t, w, max); if (d < bd) { bd = d; melhor = w; empate = false; } else if (d === bd && melhor !== w) empate = true; }
+    if (!idx._triV) idx._triV = criarTri(idx.porToken.keys());
+    return toks.map(t => { if (idx.porToken.has(t) || t.length < 4 || /[0-9]/.test(t)) return t; const max = t.length >= 8 ? 2 : 1; let melhor = null, bd = max + 1, empate = false;
+      for (const { k: w, d } of vizinhos(idx._triV, t, max)) { if (d < bd) { bd = d; melhor = w; empate = false; } else if (d === bd && melhor !== w) empate = true; }
       return melhor && !empate ? melhor : t; }).filter((t, _, a) => a.length < 2 || t.length > 3 || idx.porToken.has(t)); // palavra curta desconhecida ("ds", "os" no lugar de "dos") é ruído
   }
   function candidatasRua(idx, n) {
@@ -74,11 +82,13 @@
     const toksQ = corrigirTokens(idx, n.tokens);
     const cont = new Map(); for (const t of toksQ) { for (const r of idx.porToken.get(t) || []) cont.set(r, (cont.get(r) || 0) + 1); }
     const saida = []; for (const [r, c] of cont) { const tr = r.nucleo.split(' '), uni = new Set([...tr, ...toksQ]).size; const j = c / uni; if (j >= 0.6) saida.push({ r, score: j * 0.9 }); }
-    if (!saida.length && n.nucleo.length >= 4) for (const r of idx.ruas.values()) { if (Math.abs(r.nucleo.length - n.nucleo.length) > 2) continue; const d = lev(n.nucleo, r.nucleo, n.nucleo.length >= 6 ? 2 : 1); if (d <= (n.nucleo.length >= 6 ? 2 : 1)) saida.push({ r, score: 0.85 - 0.1 * d }); } // erro de digitação
+    if (!saida.length && n.nucleo.length >= 4) { if (!idx._triR) idx._triR = criarTri(idx.ruas.keys()); const max = n.nucleo.length >= 6 ? 2 : 1; for (const { k, d } of vizinhos(idx._triR, n.nucleo, max)) saida.push({ r: idx.ruas.get(k), score: 0.85 - 0.1 * d }); } // erro de digitação (Damerau + trigramas)
     return saida.sort((a, b) => b.score - a.score).slice(0, 3);
   }
   /** Representantes dos trechos separados por mais de `gap` metros (um por trecho): ruas homônimas ou trechos desconexos. */
   function grupos(pts, gap) { const cel = gap / 111000, m = new Map(); for (const p of pts) { const k = Math.floor(p.lat / cel) + ':' + Math.floor(p.lon / cel); if (!m.has(k)) m.set(k, p); } const pai = new Map(); const f = k => { while (pai.get(k) !== k) { pai.set(k, pai.get(pai.get(k))); k = pai.get(k); } return k; }; for (const k of m.keys()) pai.set(k, k); for (const k of m.keys()) { const [x, y] = k.split(':').map(Number); for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { const v = (x + dx) + ':' + (y + dy); if (m.has(v)) pai.set(f(k), f(v)); } } const rep = new Map(); for (const [k, p] of m) { const r = f(k); if (!rep.has(r)) rep.set(r, p); } return [...rep.values()]; }
+  /** Candidatos para mostrar no mapa (nunca confirmados sozinhos). A região da rota só ORDENA (sugerida = a mais próxima); não exclui ninguém. */
+  function candidatos(lista, regiao) { const c = lista.filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lon)).map(p => ({ lat: p.lat, lon: p.lon, rua: p.rua, bairro: p.bairro || undefined, cep: p.cep || undefined, numero: p.numero })); if (regiao && Number.isFinite(regiao.lat)) { c.forEach(p => { p.distKm = +(dist(p, regiao) / 1000).toFixed(1); }); c.sort((a, b) => a.distKm - b.distKm); if (c.length) c[0].sugerida = true; } return c.slice(0, 8); }
   function pontosDoCep(idx, cep) { if (!idx.__porCep) { const m = new Map(); for (const r of idx.ruas.values()) for (const p of r.pontos) if (p.cep) { if (!m.has(p.cep)) m.set(p.cep, []); m.get(p.cep).push(Object.assign({ rua: r.nome }, p)); } idx.__porCep = m; } return idx.__porCep.get(cep); }
   function centro(pts) { return pts.reduce((a, p) => ({ lat: a.lat + p.lat / pts.length, lon: a.lon + p.lon / pts.length }), { lat: 0, lon: 0 }); }
   /** Resolve uma linha de endereço. Nunca devolve coordenada sem declarar a precisão. */
@@ -87,14 +97,15 @@
   function geocodificarBase(idx, linha, opc) {
     const o = opc || {}, loc = o.localidade || idx.localidade || 'pt-BR', e = interpretarEndereco(linha, loc), n = normalizarLogradouro(e.logradouro, loc);
     if (!n.nucleo) return { ok: false, motivo: 'sem_logradouro' };
+    if (o.cidade && idx.municipio && semAcento(o.cidade) !== semAcento(idx.municipio)) return { ok: false, motivo: 'fora_da_cobertura', exigeConfirmacao: true, municipioIndice: idx.municipio };
     let cand = candidatasRua(idx, n); const restoTxt = semAcento(e.resto || '');
     if (!cand.length) { const pc = e.cep && pontosDoCep(idx, e.cep); if (pc && pc.length) { const c = centro(pc); return { ok: false, motivo: 'rua_nao_encontrada', candidato: { lat: c.lat, lon: c.lon, precisao: 'cep', rua: pc[0].rua, cep: e.cep }, exigeConfirmacao: true }; } return { ok: false, motivo: 'rua_nao_encontrada' }; }
     if (cand.length > 1 && cand[0].score - cand[1].score < 0.05 && cand[0].score < 1) { // nomes parecidos: CEP/bairro informados desempatam; sem eles, continua pedindo confirmação
       const casa = c => c.r.pontos.some(p => (e.cep && p.cep === e.cep) || (restoTxt.length >= 3 && p.bairro && restoTxt.includes(semAcento(p.bairro)))), ok = cand.filter(casa);
-      if (ok.length === 1) cand = ok; else return { ok: false, motivo: 'ambiguo', opcoes: cand.map(c => c.r.nome) }; }
+      if (ok.length === 1) cand = ok; else return { ok: false, motivo: 'ambiguo', opcoes: cand.map(c => c.r.nome), candidatos: candidatos(cand.map(c => Object.assign({ rua: c.r.nome }, centro(c.r.pontos))), o.regiao) }; }
     const { r, score } = cand[0];
     // filtro por CEP/bairro quando houver, para homônimos
-    let pts = o.excluir ? r.pontos.filter(p => !o.excluir(p)) : r.pontos; const ptsTodos = pts; if (e.cep) { const f = pts.filter(p => p.cep === e.cep); if (f.length) pts = f; }
+    let pts = o.excluir ? r.pontos.filter(p => !o.excluir(p)) : r.pontos; const ptsTodos = pts; if (e.cep) { const f = pts.filter(p => p.cep === e.cep); if (f.length) pts = f; else if (pts.some(p => p.cep) && !pts.some(p => p.cep && p.cep.slice(0, 5) === e.cep.slice(0, 5))) return { ok: false, motivo: 'cep_divergente', exigeConfirmacao: true, rua: r.nome, cepInformado: e.cep, candidatos: candidatos(grupos(pts, o.gapHomonimo || 1500).map(p => Object.assign({ rua: r.nome }, p)), o.regiao) }; } // CEP informado não bate com NENHUM trecho da rua: provável outro município/rua homônima fora do pacote
     // bairro citado no texto ("... - Pinheiros") escolhe entre ruas homônimas
     const resto = semAcento(e.resto || ''); if (resto.length >= 3) { const f = pts.filter(p => p.bairro && resto.includes(semAcento(p.bairro))); if (f.length) pts = f; }
     const ptsFiltrados = pts; // CEP/bairro são preferência, não exigência: se o número não existe entre os filtrados, tenta com todos da rua (CEP da base pode ser outro)
@@ -103,7 +114,7 @@
       const ex = pts.filter(p => p.numero === e.numero);
       if (ex.length) { // ruas homônimas em lugares diferentes: sem CEP/bairro para decidir, NÃO escolhe por sorte
         const longe = ex.filter(p => dist(p, ex[0]) > (o.raioHomonimo || 300)), reps = longe.length ? ex : grupos(pts, o.gapHomonimo || 1500); // a rua tem trechos separados (mesmo nome em outro lugar da cidade) e o número só existe em um deles: acertar seria sorte
-        if (longe.length || reps.length > 1) return { ok: false, motivo: 'ambiguo_homonimo', exigeConfirmacao: true, rua: r.nome, opcoes: (longe.length ? ex : reps).map(p => ({ bairro: p.bairro, cep: p.cep, lat: p.lat, lon: p.lon })).filter((q, i, v) => v.findIndex(w => w.bairro === q.bairro && w.cep === q.cep) === i).slice(0, 8) };
+        if (longe.length || reps.length > 1) return { ok: false, motivo: 'ambiguo_homonimo', exigeConfirmacao: true, rua: r.nome, candidatos: candidatos((longe.length ? ex : reps).map(p => Object.assign({ rua: r.nome }, p)), o.regiao), opcoes: (longe.length ? ex : reps).map(p => ({ bairro: p.bairro, cep: p.cep, lat: p.lat, lon: p.lon })).filter((q, i, v) => v.findIndex(w => w.bairro === q.bairro && w.cep === q.cep) === i).slice(0, 8) };
         const p = ex[0]; return { ok: true, lat: p.lat, lon: p.lon, precisao: 'exata', confianca: +(0.97 * score).toFixed(2), rua: r.nome, bairro: p.bairro || undefined, cep: p.cep || undefined, fonte: p.fonte };
       }
       // interpolação só entre vizinhos do MESMO bairro/CEP (homônimos não se misturam)
@@ -118,7 +129,7 @@
     } pts = ptsFiltrados;
     // só a rua: devolve o ponto mais central MAS marca como não utilizável para parada sem confirmação
     const c = pts.reduce((a, p) => ({ lat: a.lat + p.lat / pts.length, lon: a.lon + p.lon / pts.length }), { lat: 0, lon: 0 });
-    return { ok: false, motivo: e.numero == null ? 'sem_numero' : 'numero_nao_encontrado', candidato: { lat: c.lat, lon: c.lon, precisao: 'rua', rua: r.nome }, exigeConfirmacao: true };
+    return { ok: false, motivo: e.numero == null ? 'sem_numero' : 'numero_nao_encontrado', candidato: { lat: c.lat, lon: c.lon, precisao: 'rua', rua: r.nome }, candidatos: candidatos(grupos(pts, o.gapHomonimo || 1500).map(p => Object.assign({ rua: r.nome }, p)), o.regiao), exigeConfirmacao: true };
   }
-  return Object.freeze({ normalizarLogradouro, interpretarEndereco, criarIndice, geocodificar, dist });
+  return Object.freeze({ normalizarLogradouro, interpretarEndereco, criarIndice, geocodificar, dist, damerau });
 });

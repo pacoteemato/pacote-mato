@@ -1000,11 +1000,24 @@
     definirEstadoPainel('collapsed');
     mostrarBannerMarcacao(p);
     try { mapaRef.getCanvas().style.cursor = 'crosshair'; } catch (_) {}
+    mostrarCandidatosNoMapa(mapaRef, p);
     marcacaoHandler = evento => confirmarMarcacaoMapa(evento.lngLat);
     mapaRef.on('click', marcacaoHandler);
   }
 
+  // Candidatos do Geocoder (ruas homônimas, CEP divergente…): pinos laranja; tocar num pino escolhe aquele ponto. Nenhum é aceito sozinho.
+  let pinosCandidatos = [];
+  function limparCandidatosNoMapa() { pinosCandidatos.forEach(m => { try { m.remove(); } catch (_) {} }); pinosCandidatos = []; }
+  function mostrarCandidatosNoMapa(mapaRef, p) {
+    limparCandidatosNoMapa(); const lista = Array.isArray(p.candidatosLocais) ? p.candidatosLocais.filter(c => Number.isFinite(c.lat) && Number.isFinite(c.lon)) : [];
+    if (!lista.length || !global.maplibregl) return;
+    lista.forEach(c => { const el = document.createElement('button'); el.type = 'button'; el.className = 'routing-candidato-pino'; el.style.cssText = 'width:30px;height:30px;border-radius:50%;border:3px solid #fff;background:#e8730c;color:#fff;font:700 13px system-ui;box-shadow:0 2px 6px rgba(0,0,0,.4)'; el.textContent = c.sugerida ? '★' : '?'; el.title = [c.rua, c.bairro, c.cep, c.distKm != null ? c.distKm + ' km da rota' : ''].filter(Boolean).join(' · '); el.addEventListener('click', ev => { ev.stopPropagation(); confirmarMarcacaoMapa({ lat: c.lat, lng: c.lon }); }); pinosCandidatos.push(new global.maplibregl.Marker({ element: el }).setLngLat([c.lon, c.lat]).addTo(mapaRef)); });
+    try { const b = new global.maplibregl.LngLatBounds(); lista.forEach(c => b.extend([c.lon, c.lat])); mapaRef.fitBounds(b, { padding: 80, maxZoom: 16, duration: 400 }); } catch (_) {}
+    notificar(lista.length + ' possível(is) local(is) no mapa: toque num pino laranja (★ = mais perto da sua rota) ou no ponto exato.');
+  }
+
   function pararMarcacaoMapa() {
+    limparCandidatosNoMapa();
     const mapaRef = global.PacoteEMatoMapa?.getMapa?.();
     if (mapaRef && marcacaoHandler) {
       try { mapaRef.off('click', marcacaoHandler); mapaRef.getCanvas().style.cursor = ''; } catch (_) {}

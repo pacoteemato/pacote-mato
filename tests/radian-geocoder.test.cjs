@@ -51,3 +51,16 @@ console.log('PASSOU: normalização, interpretação, exata/interpolada, e recus
   assert.equal(G.geocodificar(longa, 'Avenida Longa, 30').ok, true);
   console.log('PASSOU: rua homônima em trechos distantes pede confirmação; rua contínua é aceita.');
 }
+{ // CEP divergente, região como sugestão, município, digitação (Damerau/trigramas)
+  const pts = [{ rua: 'Rua Senador Flaquer', numero: 435, lat: -23.6566, lon: -46.7040, cep: '04744030' }, { rua: 'Rua Senador Flaquer', numero: 500, lat: -23.6570, lon: -46.7045, cep: '04744030' }];
+  const i1 = G.criarIndice(pts); i1.municipio = 'São Paulo';
+  let r = G.geocodificar(i1, 'Rua Senador Flaquer, 435, 09010-160'); assert.equal(r.ok, false); assert.equal(r.motivo, 'cep_divergente'); assert.ok(r.candidatos.length >= 1);
+  assert.equal(G.geocodificar(i1, 'Rua Senador Flaquer, 435, 04744-030').ok, true);
+  r = G.geocodificar(i1, 'Rua Senador Flaquer, 435', { cidade: 'Santo André' }); assert.equal(r.ok, false); assert.equal(r.motivo, 'fora_da_cobertura');
+  assert.equal(G.geocodificar(i1, 'Rua Senador Flaquer, 435', { cidade: 'sao paulo' }).ok, true);
+  const h = G.criarIndice([{ rua: 'Rua São Bento', numero: 96, lat: -23.618, lon: -46.730 }, { rua: 'Rua São Bento', numero: 10, lat: -23.546, lon: -46.636 }]);
+  r = G.geocodificar(h, 'Rua São Bento, 96', { regiao: { lat: -23.546, lon: -46.636 } }); assert.equal(r.ok, false); assert.equal(r.candidatos[0].sugerida, true); assert.ok(r.candidatos[0].distKm < r.candidatos[1].distKm); // só ordena, não aceita
+  assert.equal(G.damerau('flaquer', 'falquer', 1), 1); assert.equal(G.damerau('abc', 'xyz', 1) > 1, true);
+  const f = G.criarIndice(pts); assert.equal(G.geocodificar(f, 'Rua Senador Falquer, 435').ok, true); assert.equal(G.geocodificar(f, 'Rua Senador Flaqer, 435').ok, true);
+  console.log('PASSOU: CEP divergente, município, região só ordena candidatos, Damerau/trigramas.');
+}

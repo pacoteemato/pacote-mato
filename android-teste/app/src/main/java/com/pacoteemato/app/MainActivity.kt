@@ -110,6 +110,12 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
 
         /** Entrega uma posição do GPS nativo ao WebView (chamado pelo NavegacaoService). */
+        /** Evento do guia nativo (desvio/chegada). Se o WebView estiver dormindo, o evento fica na fila do serviço e a interface o lê ao voltar. */
+        fun enviarEventoNav(json: String) {
+            val a = instancia ?: return
+            a.webView.post { a.webView.evaluateJavascript("window.RadianNavNativoEvento&&window.RadianNavNativoEvento(" + json + ")", null) }
+        }
+
         fun enviarFixGps(json: String) {
             val a = instancia ?: return
             a.webView.post { a.webView.evaluateJavascript("window.RadianGpsNativo&&window.RadianGpsNativo(" + json + ")", null) }
@@ -989,6 +995,34 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         @JavascriptInterface
         fun gpsNativoAtivo(): Boolean = NavegacaoService.ativo
+
+        /**
+         * Guia nativo: JSON {"pts":[lat,lon,...],"manobras":[{"idx":N,"frase":"..."}],"paradas":[{"id":"..","lat":..,"lon":..}]}.
+         * Exige o GPS nativo ligado. Substitui qualquer guia anterior (rota recalculada). Retorna false se inválido.
+         */
+        @JavascriptInterface
+        fun navNativoIniciar(json: String?): Boolean {
+            return try {
+                val o = org.json.JSONObject(json ?: return false)
+                val a = o.getJSONArray("pts"); if (a.length() < 4) return false
+                val pts = DoubleArray(a.length()) { a.getDouble(it) }
+                val m = o.optJSONArray("manobras"); val ms = ArrayList<GuiaNativo.Manobra>()
+                if (m != null) for (i in 0 until m.length()) { val x = m.getJSONObject(i); ms.add(GuiaNativo.Manobra(x.getInt("idx"), x.getString("frase"))) }
+                val p = o.optJSONArray("paradas"); val ps = ArrayList<GuiaNativo.ParadaGuia>()
+                if (p != null) for (i in 0 until p.length()) { val x = p.getJSONObject(i); ps.add(GuiaNativo.ParadaGuia(x.getString("id"), x.getDouble("lat"), x.getDouble("lon"))) }
+                NavegacaoService.eventos.clear(); NavegacaoService.guia = GuiaNativo(pts, ms, ps); true
+            } catch (_: Exception) { false }
+        }
+
+        @JavascriptInterface
+        fun navNativoParar() { NavegacaoService.guia = null }
+
+        /** Esvazia e devolve a fila de eventos (array JSON) — usado ao voltar do segundo plano. */
+        @JavascriptInterface
+        fun navNativoEventos(): String { val s = StringBuilder("["); var p = true; while (true) { val e = NavegacaoService.eventos.poll() ?: break; if (!p) s.append(','); s.append(e); p = false }; return s.append(']').toString() }
+
+        @JavascriptInterface
+        fun navNativoEstado(): String = "{\"ativo\":" + (NavegacaoService.guia != null) + ",\"progressoM\":" + NavegacaoService.ultimoProgressoM + ",\"distRotaM\":" + NavegacaoService.ultimoDistRotaM + "}"
 
         /** Abre o leitor nativo contínuo (CameraX + ZXing). */
         @JavascriptInterface

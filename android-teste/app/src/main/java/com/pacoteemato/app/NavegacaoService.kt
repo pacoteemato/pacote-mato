@@ -19,6 +19,9 @@ import android.os.Looper
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import android.speech.tts.TextToSpeech
+import java.util.Locale
+import java.util.concurrent.ConcurrentLinkedQueue
 
 /**
  * Serviço em primeiro plano de GPS nativo (LocationManager/AOSP, sem Google Play Services, sem custo).
@@ -61,14 +64,40 @@ class NavegacaoService : Service(), LocationListener {
         val json = "{\"lat\":${l.latitude},\"lon\":${l.longitude},\"acc\":${if (l.hasAccuracy()) l.accuracy else -1.0},\"spd\":${if (l.hasSpeed()) l.speed else -1.0},\"brg\":${if (l.hasBearing()) l.bearing else -1.0},\"ts\":${l.time},\"prov\":\"${l.provider}\"}"
         ultimoFix = json
         MainActivity.enviarFixGps(json)
+        guiar(l)
     }
+
+    // ---- Guia nativo (voz, desvio e chegada continuam com a tela bloqueada; ver GuiaNativo.kt) ----
+    private var tts: TextToSpeech? = null
+    private var ttsPronto = false
+    private fun garantirTts() {
+        if (tts != null) return
+        tts = TextToSpeech(applicationContext) { st ->
+            if (st == TextToSpeech.SUCCESS) { val r = tts?.setLanguage(Locale("pt", "BR")); ttsPronto = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED }
+        }
+    }
+    private fun guiar(l: Location) {
+        val g = guia ?: return
+        garantirTts()
+        val acc = if (l.hasAccuracy()) l.accuracy.toDouble() else 20.0
+        val vel = if (l.hasSpeed()) l.speed.toDouble() else 0.0
+        for (e in g.atualizar(l.latitude, l.longitude, acc, vel)) when (e) {
+            is GuiaNativo.Evento.Fala -> { if (ttsPronto) tts?.speak(e.texto, if (e.urgente) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, e.chave) }
+            is GuiaNativo.Evento.Desvio -> postar("{\"tipo\":\"desvio\",\"distM\":" + e.distM.toInt() + ",\"ts\":" + System.currentTimeMillis() + "}")
+            is GuiaNativo.Evento.Chegada -> postar("{\"tipo\":\"chegada\",\"id\":\"" + e.paradaId.replace("\"", "") + "\",\"ts\":" + System.currentTimeMillis() + "}")
+            is GuiaNativo.Evento.NaRota -> postar("{\"tipo\":\"na_rota\",\"ts\":" + System.currentTimeMillis() + "}")
+        }
+        ultimoProgressoM = g.progressoM.toInt(); ultimoDistRotaM = g.distRotaM.toInt()
+    }
+    private fun postar(json: String) { eventos.add(json); while (eventos.size > 200) eventos.poll(); MainActivity.enviarEventoNav(json) }
 
     @Deprecated("API antiga") override fun onStatusChanged(p: String?, s: Int, e: android.os.Bundle?) {}
     override fun onProviderEnabled(p: String) {}
     override fun onProviderDisabled(p: String) {}
 
     private fun parar() {
-        ativo = false
+        ativo = false; guia = null
+        try { tts?.shutdown() } catch (_: Exception) {}; tts = null; ttsPronto = false
         try { lm?.removeUpdates(this) } catch (_: Exception) {}
         try { wake?.let { if (it.isHeld) it.release() } } catch (_: Exception) {}; wake = null
         stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
@@ -84,5 +113,9 @@ class NavegacaoService : Service(), LocationListener {
         const val CANAL = "radian_navegacao"; const val ID = 4107; const val ACAO_PARAR = "com.pacoteemato.app.PARAR_NAV"
         @Volatile var ativo = false
         @Volatile var ultimoFix: String? = null
+        @Volatile var guia: GuiaNativo? = null
+        @Volatile var ultimoProgressoM = 0
+        @Volatile var ultimoDistRotaM = 0
+        val eventos = ConcurrentLinkedQueue<String>()
     }
 }

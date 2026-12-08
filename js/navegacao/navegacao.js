@@ -961,6 +961,7 @@
   }
   moduloVozNavegacao()?.configurarContexto?.(contextoVozNavegacao);
   function falar(texto, chave, opcoes = {}) {
+    if (global.RadianNavNativo?.ativo?.()) return false; // o serviço nativo já fala (evita voz duplicada)
     if (!navegacaoInternaAtiva() || !vozAtiva || !texto) return false;
     const modulo = moduloVozNavegacao();
     if (!modulo) return false;
@@ -1699,7 +1700,15 @@
     rafVisual=requestAnimationFrame(frame);
   }
 
+  // Guia nativo (Kotlin, só no APK Radian Teste): dados da rota para o serviço que guia por voz com a tela bloqueada. Sem o módulo, nada acontece.
+  function dadosGuiaNativo(){
+    const pts=[];geometriaPontos(rota?.geometria).forEach(c=>pts.push(Number(c[1]),Number(c[0])));
+    const manobras=(Array.isArray(rota?.instrucoes)?rota.instrucoes:[]).filter(i=>Number.isFinite(Number(i.toIndex))).map(i=>({idx:Number(i.toIndex),frase:String(fraseManobra(i)||'').trim()})).filter(m=>m.frase);
+    const paradas=paradasPorOrdem().filter(p=>!['entregue','concluida','nao_entregue'].includes(p.statusEntrega)&&Number.isFinite(Number(p.latitude))&&Number.isFinite(Number(p.longitude))).map(p=>({id:String(p.id),lat:Number(p.latitude),lon:Number(p.longitude)}));
+    return {pts,manobras,paradas};
+  }
   function processarPosicao(pos) {
+    try{global.RadianNavNativo?.sincronizar?.(dadosGuiaNativo);}catch(_){}
     const timestamp = Number(pos?.timestamp || Date.now());
     if (timestamp <= ultimoTimestampGps) return;
     const nova={lat:Number(pos.coords.latitude),lon:Number(pos.coords.longitude),accuracy:Number(pos.coords.accuracy||0),heading:pos.coords.heading!=null&&Number.isFinite(Number(pos.coords.heading))&&Number(pos.coords.heading)>=0?Number(pos.coords.heading):null,at:timestamp};
@@ -1764,6 +1773,7 @@
     watchId=navigator.geolocation.watchPosition(processarPosicao,erro=>{if($('navGpsStatus'))$('navGpsStatus').textContent=erro?.code===1?'Permissão de localização negada':'Sinal de GPS indisponível';},{enableHighAccuracy:true,maximumAge:0,timeout:12000});
   }
   function pararGPS(){
+    try{global.RadianNavNativo?.parar?.();}catch(_){}
     if(watchId!=null){try{navigator.geolocation.clearWatch(watchId);}catch(_){}watchId=null;}
     if(rafVisual!=null){try{cancelAnimationFrame(rafVisual);}catch(_){}rafVisual=null;}
   }

@@ -11,15 +11,15 @@ const zona = p => { const d = km(p); return d < 6 ? 'central (<6 km)' : d < 13 ?
 const tipo = r => { const t = r.split(' ')[0].toLowerCase(); return ['rua', 'avenida', 'travessa', 'alameda', 'estrada', 'viela', 'beco', 'praça'].includes(t) ? t : 'outro'; };
 const erro = t => { if (t.length < 5) return t; const i = 1 + Math.floor(rnd() * (t.length - 2)); return t.slice(0, i) + t.slice(i + 1); };
 const troca = t => { if (t.length < 5) return t; const i = 1 + Math.floor(rnd() * (t.length - 3)); return t.slice(0, i) + t[i + 1] + t[i] + t.slice(i + 2); };
-const V = { completo: p => `${p.rua}, ${p.numero}`, 'letra faltando': p => `${erro(p.rua)}, ${p.numero}`, 'letras trocadas': p => `${troca(p.rua)}, ${p.numero}`, 'sem número': p => p.rua };
+const V = { completo: p => `${p.rua}, ${p.numero}`, 'letra faltando': p => `${erro(p.rua)}, ${p.numero}`, 'letras trocadas': p => `${troca(p.rua)}, ${p.numero}`, 'sem número': p => p.rua, 'completo + CEP (só endereços com CEP)': p => p.cep ? `${p.rua}, ${p.numero}, ${p.cep.slice(0, 5)}-${p.cep.slice(5)}` : null };
 const faixa = (e) => e <= 40 ? 'exata≤40m' : e <= 150 ? 'aprox40-150m' : 'ERRADA>150m';
 const linhas = []; const t0 = Date.now();
 for (const [vn, f] of Object.entries(V)) { for (const p of am) {
-  const r = G.geocodificar(idx, f(p)); let cat, e = null;
+  const q0 = f(p); if (q0 == null) continue; const r = G.geocodificar(idx, q0); let cat, e = null;
   if (!r.ok) cat = r.candidato ? 'pede confirmação (só rua/candidato)' : (/ambig/.test(r.motivo || '') ? 'ambígua (pede confirmação)' : 'não encontrada');
   else if (r.exigeConfirmacao) cat = 'pede confirmação (só rua/candidato)';
   else { e = G.dist(p, r); cat = faixa(e); }
-  linhas.push({ q: f(p), p: [p.lat, p.lon, p.cep], r: r.ok ? [r.lat, r.lon, r.precisao, r.cep] : null, v: vn, z: zona(p), t: tipo(p.rua), cat, e, nivel: r.nivel || null, prec: r.precisao || null }); }
+  linhas.push({ q: q0, p: [p.lat, p.lon, p.cep], r: r.ok ? [r.lat, r.lon, r.precisao, r.cep] : null, v: vn, z: zona(p), t: tipo(p.rua), cat, e, nivel: r.nivel || null, prec: r.precisao || null }); }
   console.error(vn, 'ok', ((Date.now() - t0) / 1000).toFixed(0) + 's'); }
 const q = (a, f) => a.length ? a[Math.min(a.length - 1, Math.floor(a.length * f))].toFixed(0) : '-';
 const tab = (chave, titulo) => { console.log(`\n### ${titulo}\n| grupo | n | exata ≤40 m | aprox 40–150 m | ERRADA >150 m | pede confirmação | não achou | erro mediano/p90 (m) |\n|---|---|---|---|---|---|---|---|`);

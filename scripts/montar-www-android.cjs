@@ -21,8 +21,13 @@ const copiar = (a, b) => { fs.mkdirSync(b, { recursive: true }); for (const n of
   const troca = (txt) => { for (const [u, l] of Object.entries(mapa)) txt = txt.split(u).join(l); return txt; };
   let html = troca(fs.readFileSync(path.join(destino, 'index.html'), 'utf8'));
   html = html.replace(/<link[^>]*fonts\.(googleapis|gstatic)\.com[^>]*>\s*/g, '').replace(/<link[^>]*(cdnjs\.cloudflare\.com|unpkg\.com|www\.gstatic\.com)[^>]*rel="preconnect"[^>]*>\s*/g, '');
+  // Carga sob demanda (ver radian-teste/lazy-libs.js): tira do início as bibliotecas que só servem a importar/exportar/QR
+  for (const arq of ['pdf.min.js', 'html5-qrcode.min.js', 'qrcode.min.js', 'xlsx.full.min.js', 'jspdf.umd.min.js']) html = html.replace(new RegExp(String.raw`\s*<script[^>]*vendor/` + arq.split('.').join(String.raw`\.`) + String.raw`[^>]*></script>`), '');
+  html = html.replace('<head>', '<head>\n<script src="radian-teste/lazy-libs.js"></script>');
+  fs.mkdirSync(path.join(destino, 'radian-teste'), { recursive: true }); fs.copyFileSync(path.join(raiz, 'android-teste', 'radian-teste', 'lazy-libs.js'), path.join(destino, 'radian-teste', 'lazy-libs.js'));
   html = html.replace('</body>', '<script src="radian-teste/radian-android-teste.js"></script>\n</body>'); fs.writeFileSync(path.join(destino, 'index.html'), html);
   const js = (d) => { for (const n of fs.readdirSync(d)) { const x = path.join(d, n); if (fs.statSync(x).isDirectory()) js(x); else if (/\.js$/.test(n)) { const t = fs.readFileSync(x, 'utf8'), t2 = troca(t); if (t !== t2) { fs.writeFileSync(x, t2); console.log('reescrito', path.relative(destino, x)); } } } }; js(path.join(destino, 'js'));
+  { const ap = path.join(destino, 'js', 'app.js'); let s = fs.readFileSync(ap, 'utf8'); const k = 'pdfjsLib.GlobalWorkerOptions.workerSrc ='; if (s.includes(k)) { s = s.split(k).join('window.__pdfWorkerSrc ='); fs.writeFileSync(ap, s); } } // PDF.js só carrega quando usado (lazy-libs.js ajusta o worker)
   fs.copyFileSync(path.join(raiz, 'android-teste', 'radian-teste', 'radian-android-teste.js'), (fs.mkdirSync(path.join(destino, 'radian-teste'), { recursive: true }), path.join(destino, 'radian-teste', 'radian-android-teste.js')));
   for (const f of ['radian-teste.html']) fs.copyFileSync(path.join(raiz, 'android-teste', 'radian-teste', f), path.join(destino, 'radian-teste', f));
   fs.cpSync(path.join(raiz, 'android-teste', 'radian-teste', 'fontes'), path.join(destino, 'radian-teste', 'fontes'), { recursive: true });
