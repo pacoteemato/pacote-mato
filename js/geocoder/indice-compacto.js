@@ -10,10 +10,10 @@
   class Escritor { constructor() { this.b = new Uint8Array(1 << 20); this.n = 0; } v(x) { x = x >>> 0; if (this.n + 5 > this.b.length) { const nb = new Uint8Array(this.b.length * 2); nb.set(this.b); this.b = nb; } while (x > 127) { this.b[this.n++] = (x & 127) | 128; x >>>= 7; } this.b[this.n++] = x; } z(x) { this.v(zz(x)); } fim() { return this.b.subarray(0, this.n); } }
 
   /** grupos: [{nome, nucleo, tipo, pontos:[{b:idxBairro,num,la(1e6),lo(1e6),cep}] já ordenados por (b,num)}] ; bairros: string[] */
-  function serializar(grupos, bairros, fonte) {
+  function serializar(grupos, bairros, fonte, municipio) {
     const w = new Escritor(), off = new Int32Array(grupos.length + 1), cnt = new Int32Array(grupos.length);
     grupos.forEach((g, i) => { off[i] = w.n; cnt[i] = g.pontos.length; let b0 = 0, n0 = 0, la0 = 0, lo0 = 0, c0 = 0; for (const p of g.pontos) { w.z(p.b - b0); w.z(p.num - n0); w.z(p.la - la0); w.z(p.lo - lo0); w.z(p.cep - c0); b0 = p.b; n0 = p.num; la0 = p.la; lo0 = p.lo; c0 = p.cep; } }); off[grupos.length] = w.n;
-    let cab = JSON.stringify({ versao: 2, nr: grupos.length, total: cnt.reduce((a, b) => a + b, 0), ruas: grupos.map(g => [g.nome, g.nucleo, g.tipo || '']), bairros, fonte }); while (new TextEncoder().encode(cab).length % 4) cab += ' ';
+    let cab = JSON.stringify({ versao: 2, nr: grupos.length, total: cnt.reduce((a, b) => a + b, 0), ruas: grupos.map(g => [g.nome, g.nucleo, g.tipo || '']), bairros, fonte, municipio: municipio || undefined }); while (new TextEncoder().encode(cab).length % 4) cab += ' ';
     const cb = new TextEncoder().encode(cab), dados = w.fim(), out = new Uint8Array(4 + cb.length + off.byteLength + cnt.byteLength + dados.length), dv = new DataView(out.buffer);
     dv.setUint32(0, cb.length, true); out.set(cb, 4); out.set(new Uint8Array(off.buffer), 4 + cb.length); out.set(new Uint8Array(cnt.buffer), 4 + cb.length + off.byteLength); out.set(dados, 4 + cb.length + off.byteLength + cnt.byteLength); return out;
   }
@@ -34,7 +34,7 @@
     const ruas = new Map(); // mesmo contrato do índice em memória, mas `pontos` é calculado sob demanda
     for (let i = 0; i < nr; i++) { const [nome, nucleo, tipo] = cab.ruas[i]; ruas.set(nucleo, { tipo, nucleo, nome, get pontos() { return decodificar(i); }, qtd: cnt[i] }); }
     const porToken = new Map(); for (const r of ruas.values()) for (const t of new Set(r.nucleo.split(' '))) { const a = porToken.get(t); if (a) a.push(r); else porToken.set(t, [r]); }
-    return { ruas, porToken, total: cab.total, fonte: cab.fonte, compacto: true, cacheTamanho: () => cache.size, bytes: u8.byteLength };
+    return { ruas, porToken, total: cab.total, fonte: cab.fonte, municipio: cab.municipio || undefined, compacto: true, cacheTamanho: () => cache.size, bytes: u8.byteLength };
   }
   return { serializar, abrir };
 });

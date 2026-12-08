@@ -63,7 +63,25 @@ Amostra: endereços do OSM (voluntários) como "verdade" contra um índice do CN
 | pede confirmação (ambígua) | 2,7% | 17,8% |
 
 Custo real: menos acertos automáticos, mais confirmações. É a troca pedida: prefere perguntar a errar. Por zona (completo, depois): centro 48,6% exata / 0,6% errada; intermediária 62,5% / 0,0%; periferia 21,6% / 1,2% (e 16,8% não achada: o CNEFE-SP cobre pior as ruas periféricas pequenas). Letra faltando: 46,5% exata, 0,6% errada. Letras trocadas: 42,0%, 0,5% errada, 10,9% não achada. Sem número: 0% aceitas, 97% pedem confirmação (correto). Via por tipo: ruas e avenidas bem; alameda 48,6% ambígua (nomes repetidos).
-Pendente: a busca por digitação errada leva ~0,2 s por endereço na cidade inteira (aceitável por parada, lento em 500). Vale indexar por prefixo/trigramas antes do 1.0.
+Pendente (resolvido na 0.9.3): a busca por digitação errada agora usa trigramas + Damerau-Levenshtein (1.500 endereços: 319 s → 25 s).
+
+**Meta × medido (0.9.3, 6.000 endereços, `benchmarks/RESULTADOS-GEOCODER.md`)** — a meta de projeto é ≤150 m em ≥95% das respostas aceitas automaticamente; o resultado medido é:
+| indicador | meta | medido |
+|---|---|---|
+| aceita e errada (>150 m), endereço completo | ≤5% (critério B1) | **1,0%** (61 erros; 50 entre 150–600 m, ruas longas em que OSM e CNEFE discordam). Na amostra menor (1.500) deu 0,4%: a amostra maior revelou mais casos |
+| erro >2 km com CEP no endereço | 0 | **0** (5.062 endereços com CEP) |
+| sem CEP nem cidade: erros grandes | 0 | 6 de 6.000 (0,1%) — sem como saber o município |
+| exata ≤40 m | — | 51,9% |
+| periferia: exata / errada / não achada | — | 20,8% / 2,0% / 16,6% — **ainda exige confirmação do entregador** |
+Os 1,0% e a periferia estão acima do que se desejaria: não declarar o geocoder "resolvido". A meta B1 só vale como ✅ para Pinheiros/centro; periferia e outras regiões seguem ❌ (B2).
+
+**Correção da leitura da periferia (0.9.4):** as taxas acima de "periferia" (20,8% exata / 2,0% errada / 16,6% não achada) misturavam endereços de **outros municípios** (o OSM foi extraído por retângulo e o índice é só São Paulo). Com o filtro por CEP de SP (n=249 na periferia, viés de seleção): 57,4% exata / 1,6% errada / 0,4% não achada. O problema real é outro: **sem o município informado, rua homônima de outra cidade é respondida com a de São Paulo** (88 de 108 erros da periferia estavam a >5 km). O app nunca preenchia o município no índice; agora o `.rgeo2` pode levá-lo no cabeçalho (`fora_da_cobertura`). Pacotes antigos precisam ser regerados. Detalhes: `benchmarks/RESULTADOS-GEOCODER.md`.
+
+## 9b. Geocoder nativo (0.9.4) — 🟡 experimental, desligado por padrão
+Porte Kotlin do geocoder com `.rgeo2` mapeado em memória; paridade com o JS: 800 consultas sintéticas + 3.000 em CNEFE-SP real, **0 divergências**. Medidas só em JVM de PC (heap +13 MB após abrir; 0,91 ms/consulta vs 0,82 ms do JS em Node — empate, sem ganho de velocidade). Ganho de memória/velocidade em celular de 2–3 GB: **não medido**. O JS segue como referência e plano B.
+
+## 10. Guia de navegação nativo (`GuiaNativo.kt`) — 🔬 experimental
+Serviço Kotlin em primeiro plano fala as manobras (3 fases por velocidade), detecta desvio (3 fixes), chegada e "destino próximo", e guarda eventos para a UI. Desligado por padrão (painel "R"). Verificado: 4 testes JVM e início do serviço no emulador. **Não verificado:** fluxo de eventos com GPS real/simulado, voz com tela bloqueada, bateria. Recálculo de rota continua em JavaScript; o mapa continua no WebView.
 
 **Fontes alternativas (pesquisa; nada foi baixado nem redistribuído):**
 - CNEFE/IBGE: licença específica **não confirmada** (política federal de dados abertos exige citar a fonte e cada órgão define a licença do conjunto; precisa ler os metadados do conjunto no IBGE). Seguir sem distribuir.

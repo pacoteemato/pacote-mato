@@ -3,7 +3,9 @@
 'use strict';
 const fs = require('node:fs'), G = require('../../js/geocoder/radian-geocoder.js'), IC = require('../../js/geocoder/indice-compacto.js');
 const [osmArq, idxArq, nA, saida] = process.argv.slice(2), N = +nA || 6000;
-const osm = JSON.parse(fs.readFileSync(osmArq, 'utf8')).enderecos.filter(p => p.rua && p.numero > 0), idx = IC.abrir(fs.readFileSync(idxArq));
+// CEP_FAIXAS="1000-5999,8000-8499" (prefixos de 5 dígitos): só endereços OSM desse município. O OSM extraído por retângulo inclui municípios vizinhos, que NÃO estão no índice e distorcem 'não achou' e 'errada' na periferia.
+const FX = (process.env.CEP_FAIXAS || '').split(',').filter(Boolean).map(f => f.split('-').map(Number)), faixaCep = p => !FX.length || (p.cep && FX.some(([a, b]) => +String(p.cep).slice(0, 5) >= a && +String(p.cep).slice(0, 5) <= b));
+const osm = JSON.parse(fs.readFileSync(osmArq, 'utf8')).enderecos.filter(p => p.rua && p.numero > 0).filter(faixaCep), idx = IC.abrir(fs.readFileSync(idxArq));
 let s = 17; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
 const am = [], vis = new Set(); while (am.length < Math.min(N, osm.length)) { const i = Math.floor(rnd() * osm.length); if (!vis.has(i)) { vis.add(i); am.push(osm[i]); } }
 const km = p => G.dist(p, { lat: -23.5505, lon: -46.6333 }) / 1000;

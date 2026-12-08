@@ -5,7 +5,7 @@
 // Dado de endereço sem pessoa identificável (apenas logradouro/número/coordenada do endereço) — ver docs sobre LGPD.
 // Formato: ver js/geocoder/indice-compacto.js
 const fs = require('node:fs'), zlib = require('node:zlib'), readline = require('node:readline');
-const [arq, saida] = process.argv.slice(2); if (!arq || !saida) { console.error('uso: <csv> <saida.rgeo.gz>'); process.exit(1); }
+const [arq, saida, municipioNome] = process.argv.slice(2); // 3º argumento opcional: nome do município (ex.: "São Paulo"); habilita o aviso fora_da_cobertura if (!arq || !saida) { console.error('uso: <csv> <saida.rgeo.gz>'); process.exit(1); }
 const ruas = new Map(), bairros = new Map(), R = [], NUM = [], LA = [], LO = [], CEP = [], BA = [];
 const id = (m, k) => { let v = m.get(k); if (v === undefined) { v = m.size; m.set(k, v); } return v; };
 (async () => {
@@ -22,7 +22,7 @@ const id = (m, k) => { let v = m.get(k); if (v === undefined) { v = m.size; m.se
   nomes.forEach((nome, k) => { const nm = G.normalizarLogradouro(nome); if (!nm.nucleo) { grupoDe[k] = -1; return; } let g = porNucleo.get(nm.nucleo); if (g === undefined) { g = grupos.length; porNucleo.set(nm.nucleo, g); grupos.push({ nome, nucleo: nm.nucleo, tipo: nm.tipo, pontos: [] }); } grupoDe[k] = g; });
   const ord = Uint32Array.from({ length: n }, (_, i) => i).sort((a, b) => (grupoDe[R[a]] - grupoDe[R[b]]) || (BA[a] - BA[b]) || (NUM[a] - NUM[b]));
   let aprov = 0; for (const k of ord) { const g = grupoDe[R[k]]; if (g < 0) continue; grupos[g].pontos.push({ b: BA[k], num: NUM[k], la: LA[k], lo: LO[k], cep: CEP[k] }); aprov++; }
-  const bin = IC.serializar(grupos, [...bairros.keys()], 'IBGE — CNEFE, Censo Demográfico 2022'); fs.writeFileSync(saida, zlib.gzipSync(bin, { level: 9 }));
+  const bin = IC.serializar(grupos, [...bairros.keys()], 'IBGE — CNEFE, Censo Demográfico 2022', municipioNome); fs.writeFileSync(saida, zlib.gzipSync(bin, { level: 9 }));
   fs.writeFileSync(saida.replace(/.gz$/, ''), bin); // versão descompactada (é a que o aparelho usa, sem gunzip na abertura)
   console.log(`lidas ${lidas}, aceitas ${aceitas}, no índice ${aprov}, grupos de ruas ${grupos.length}, bruto ${(bin.length/1048576).toFixed(1)} MB, sem número ${semNum}, sem coordenada ${semCoord}, ruas ${ruas.size}, bairros ${bairros.size}, gz ${(fs.statSync(saida).size / 1048576).toFixed(1)} MB, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 })();

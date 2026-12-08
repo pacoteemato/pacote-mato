@@ -52,6 +52,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import java.util.Locale
 
 class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
+    private val geoNativo by lazy { com.pacoteemato.app.geocoder.GeoNativo(java.io.File(filesDir, "geo")) }
 
     private lateinit var webView: WebView
 
@@ -1023,6 +1024,16 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         @JavascriptInterface
         fun navNativoEstado(): String = "{\"ativo\":" + (NavegacaoService.guia != null) + ",\"progressoM\":" + NavegacaoService.ultimoProgressoM + ",\"distRotaM\":" + NavegacaoService.ultimoDistRotaM + "}"
+
+        // ---- Geocoder nativo (experimental; o JS continua sendo a referência e o plano B) ----
+        @JavascriptInterface fun geoNativoDisponivel(): Boolean = true
+        /** Já existe o pacote com esta assinatura (versão+bytes)? Se sim, abre mapeado e devolve true sem o JS reenviar nada. */
+        @JavascriptInterface fun geoNativoPronto(id: String?, assinatura: String?): Boolean = try { geoNativo.pronto(id ?: "", assinatura ?: "") } catch (e: Throwable) { false }
+        @JavascriptInterface fun geoNativoGravar(id: String?, offset: Double, b64: String?): Boolean = try { geoNativo.gravar(id ?: "", offset.toLong(), android.util.Base64.decode(b64 ?: "", android.util.Base64.NO_WRAP)) } catch (e: Throwable) { false }
+        @JavascriptInterface fun geoNativoFechar(id: String?, assinatura: String?, bytes: Double): Boolean = try { geoNativo.fechar(id ?: "", assinatura ?: "", bytes.toLong()) } catch (e: Throwable) { false }
+        @JavascriptInterface fun geoNativoGeocodificar(linha: String?, opcJson: String?): String? = try { geoNativo.geocodificar(linha ?: "", opcJson) } catch (e: Throwable) { null }
+        @JavascriptInterface fun geoNativoInfo(): String = geoNativo.info()
+        @JavascriptInterface fun geoNativoDesligar() { geoNativo.desligar() }
 
         /** Abre o leitor nativo contínuo (CameraX + ZXing). */
         @JavascriptInterface
