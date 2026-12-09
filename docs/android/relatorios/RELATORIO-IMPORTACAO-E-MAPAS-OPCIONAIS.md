@@ -26,3 +26,9 @@ Motor offline (PC, sem rede): 10 paradas ≈ 1,2 s; 100 ≈ 1,6–3 s; 500 ≈ 4
 - Teste `tests/otimizacao-online-sem-pacote.test.cjs` (serviço simulado): passa.
 
 **Limite desta verificação:** o APK de teste bloqueia o Worker de produção por isolamento (e o Worker só aceita os domínios oficiais). Por isso a otimização ONLINE não foi provada de ponta a ponta num aparelho; foi provada por teste com serviço simulado e vale para o app de produção. Prova real exige o Worker de teste autorizado.
+
+## 3. Serviço online de teste (0.9.11)
+`scripts/servidor-online-teste.cjs` (+ `android-teste/Iniciar-Servico-Online-Teste.bat`, porta 8766) imita `/optimize`, `/route` e `/health` com a malha Radian do PC. Custo zero; não é o Worker de produção e não usa Geoapify.
+- Código REAL do app (`servico-rota.js`) contra o servidor por HTTP, 10 paradas da planilha do usuário: mesma ordem ótima (22,1 min, 11,8 km) em 2,2 s, 100% pelo serviço, sem pacote.
+- App de teste 0.9.11: campo "Serviço online de teste" + caixa "Forçar rota ONLINE (ignorar mapa offline)".
+- Limite: prova o fluxo online do app (HTTP, formato, tratamento de erro), não a qualidade do Geoapify. Painel novo ainda não exercitado no celular.
