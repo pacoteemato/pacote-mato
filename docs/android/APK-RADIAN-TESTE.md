@@ -173,3 +173,6 @@ Nada foi medido em celular físico.
 - Novo no painel "R": **Testes guiados** — "Executar bateria de testes" (sequenciador JS×Kotlin 3 rodadas + geocoder no modo atual + sessão: modo, bateria, RAM), "Exportar relatório único" (todas as baterias salvas + GPS/tempos/memória/eventos já coletados sozinhos) e "Limpar testes salvos". Os testes ficam no aparelho (`rt_testes`) e sobrevivem ao fechar o app. Relatório só com números/enums fixos (teste unitário garante que texto livre é descartado).
 - Componentes nativos continuam **desligados por padrão**; o JavaScript segue como alternativa.
 - PC: `android-teste/Iniciar-Servidor-Radian.bat` (dois cliques) prepara `catalogo.json` com URLs relativas e serve `android-teste/pacotes-teste/` na porta 8765, imprimindo e copiando o endereço do Wi-Fi. Pacotes (git-ignorados, não distribuir): endereços SP (com município), malha e mapa da Zona Leste regenerados do OSM/Geofabrik (ODbL) após a limpeza de armazenamento. Guia: `GUIA-TESTE-ENTREGADOR.md`.
+
+## 0.9.8 (candidato a 1.0)
+`saida/Radian-Teste-0.9.8-debug.apk`. Igual à 0.9.7 mais a correção do scanner (leitor TRY_HARDER + rotação 90° manual; teste ZXing com 100% nos códigos limpos). JavaScript segue como padrão; nativo desligado. Pendente: validação em celular físico (câmera real, GPS em movimento, bateria, celular básico).
