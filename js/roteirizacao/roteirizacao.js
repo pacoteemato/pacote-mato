@@ -257,7 +257,10 @@
     const atual = rotaAtual?.pontoInicial;
     atualizarProcessamento('Obtendo ponto de partida', 'Atualizando sua posição antes de calcular a rota.');
     try {
-      const local = await global.PacoteEMatoLocalizacaoAtual?.obter?.({ forcar: true });
+      // Usa a posição recente (≤45 s) se houver; senão pede uma nova, mas não espera mais de 5 s quando já existe um ponto de partida válido.
+      const pedido = Promise.resolve(global.PacoteEMatoLocalizacaoAtual?.obter?.({ forcar: false })).catch(() => null);
+      const limite = new Promise(resolve => setTimeout(() => resolve(null), pontoValido(atual) ? 5000 : 13000));
+      const local = await Promise.race([pedido, limite]);
       if (local && coordenadaValida(local.lat, local.lon)) {
         rotaAtual.pontoInicial = {
           tipo: 'gps',
@@ -1332,23 +1335,30 @@
     notificar('Rotas removidas do mapa.');
   }
 
+  // Tempos por etapa (só números), lidos pelo diagnóstico do aparelho de teste.
+  function registrarTempos(grupo, dados) {
+    try { global.dispatchEvent(new CustomEvent('radian:tempos', { detail: { grupo, dados } })); } catch (_) {}
+  }
+
   async function importarArquivo(file) {
     if (!file) return;
+    const tImp = Date.now(); let tEtapa = tImp; const tempos = {};
+    const lap = nome => { const agora = Date.now(); tempos[nome] = agora - tEtapa; tEtapa = agora; };
     const fluxo = global.PacoteEMatoFluxoImportacao;
     fluxo?.iniciar?.(file.name, 'Lendo a planilha e identificando as colunas.');
     definirStatusImportacao('Lendo a planilha e identificando as colunas...', null);
     try {
       if (!global.PacoteEMatoImportacaoXLSX) throw new Error('Módulo de importação não carregado. Recarregue a página e tente novamente.');
       fluxo?.atualizarEtapa?.('Analisando o cabeçalho e os campos disponíveis.');
-      const inspecao = await global.PacoteEMatoImportacaoXLSX.inspecionarArquivo(file);
-      const modo = await escolherModoImportacao();
+      const inspecao = await global.PacoteEMatoImportacaoXLSX.inspecionarArquivo(file); lap('leituraMs');
+      const modo = await escolherModoImportacao(); tEtapa = Date.now();
       if (!modo) { fluxo?.fechar?.(); definirStatusImportacao('Importação cancelada. Nenhuma parada foi alterada.', 'warning'); return; }
       modoImportacaoAtual = modo;
       const opcoes = { inspecao };
       fluxo?.atualizarEtapa?.('Reconhecendo endereços, pacotes e localização automaticamente.');
 
       fluxo?.atualizarEtapa?.('Convertendo as linhas em paradas e preservando pacotes e observações.');
-      const resultado = await global.PacoteEMatoImportacaoXLSX.lerArquivo(file, opcoes);
+      const resultado = await global.PacoteEMatoImportacaoXLSX.lerArquivo(file, opcoes); lap('conversaoMs');
       const cfg = global.PacoteEMatoConfiguracoes?.obter?.() || {};
       const candidata = global.PacoteEMatoRotaStore.criarRota({
         nome: file.name.replace(/\.(xlsx|xls|csv)$/i, ''),
@@ -1362,7 +1372,8 @@
       rotaImportacaoPendente = candidata;
       resultadoImportacaoPendente = resultado;
       fluxo?.atualizarEtapa?.('Finalizando a importação e preparando o mapa.');
-      await confirmarImportacaoPendente();
+      await confirmarImportacaoPendente(); lap('salvarEExibirMs');
+      registrarTempos('importacao', Object.assign({ paradas: resultado.paradas.length, totalMs: Date.now() - tImp }, tempos));
     } catch (erro) {
       console.error('Radian: falha na importação XLSX.', erro);
       fluxo?.mostrarErro?.(erro?.message || 'Não foi possível importar a planilha.', file.name);
@@ -1604,6 +1615,8 @@
 
   async function validarCoordenadasXlsxAntesDaRota() {
     const geo = global.PacoteEMatoGeocodificacao;
+    // Modo só-local (sem serviço externo): não há onde confirmar as posições; esperar pela rede só atrasaria a rota.
+    if (global.RadianGeocoderLocal?.somenteLocal === true) return { total: 0, corrigidas: 0, confirmadas: 0, naoConfirmadas: 0, erros: 0, modo: 'local' };
     if (!rotaAtual?.paradas?.length || !geo?.validarCoordenadasImportadas) {
       return { total: 0, corrigidas: 0, confirmadas: 0, naoConfirmadas: 0, erros: 0, modo: 'rapido' };
     }
@@ -1647,8 +1660,10 @@
   async function otimizarRota(opcoes) {
     if (!rotaAtual) return;
     if (await garantirConfiguracoesObrigatorias('otimizar a rota') === false) return;
-    if (!workerConfigurado() || !global.PacoteEMatoServicoRota?.endpoint?.('optimize')) {
-      const msg = 'O serviço de otimização ainda não está disponível. As paradas foram preservadas.';
+    // O mapa offline é opcional: com ele (e cobrindo as paradas) a rota sai no aparelho; sem ele, usa o serviço online.
+    const motorLocalPronto = !!(global.RadianMotorLocal && typeof global.RadianMotorLocal.pronto === 'function' && global.RadianMotorLocal.pronto());
+    if (!motorLocalPronto && (!workerConfigurado() || !global.PacoteEMatoServicoRota?.endpoint?.('optimize'))) {
+      const msg = 'O serviço online de otimização não está disponível e não há mapa offline instalado. Conecte-se à internet ou baixe o pacote da região. As paradas foram preservadas.';
       definirStatusImportacao(msg, 'warning');
       return notificar(msg);
     }
@@ -1656,6 +1671,7 @@
     const botoes = [$('routingOptimizeBtn'), $('routingMainOptimizeBtn')].filter(Boolean);
     botoes.forEach(btn => { btn.disabled = true; });
 
+    const tOt = Date.now(); let tOtE = tOt; const tOtempos = {}; const lapO = nome => { const a = Date.now(); tOtempos[nome] = a - tOtE; tOtE = a; };
     try {
       mostrarProcessamento('Preparando sua rota', 'Validando ponto de partida e paradas…');
 
@@ -1676,15 +1692,16 @@
         if (resumoGeo?.ok) atualizarProcessamento('Localizando paradas', `${resumoGeo.ok} parada(s) confirmada(s). Validando a sequência…`);
       }
 
-      await validarCoordenadasXlsxAntesDaRota();
-      await garantirPontoInicialParaOtimizacao();
+      lapO('preparoMs');
+      await validarCoordenadasXlsxAntesDaRota(); lapO('checagemPosicoesMs');
+      await garantirPontoInicialParaOtimizacao(); lapO('gpsPartidaMs');
 
       // A otimização é montada primeiro em uma cópia. Assim, se o serviço de
       // geometria falhar, a ordem/linha anterior continuam intactas na tela.
       const candidata = clone(rotaAtual);
       if (!candidata.preferenciaRota) candidata.preferenciaRota = 'short';
       atualizarProcessamento('Analisando a melhor sequência', 'Comparando alternativas pela malha viária…');
-      const otimizada = await global.PacoteEMatoServicoRota.otimizarComparando(candidata, atualizarProcessamento);
+      const otimizada = await global.PacoteEMatoServicoRota.otimizarComparando(candidata, atualizarProcessamento); lapO('calculoMs');
       const orderIds = Array.isArray(otimizada.orderIds) ? otimizada.orderIds : [];
       if (!orderIds.length) throw new Error('O otimizador não retornou uma ordem de paradas.');
       if (otimizada.restricoes && Number(otimizada.restricoes.acrescimoPct) >= 15) { const mins = Math.round((otimizada.restricoes.custoS - otimizada.restricoes.custoSemRestricoesS) / 60); notificar('Atenção: as prioridades/posições fixas aumentaram o percurso em cerca de ' + Math.round(otimizada.restricoes.acrescimoPct) + '% (+' + mins + ' min de deslocamento). Remova alguma restrição se não for necessária.'); }
@@ -1760,6 +1777,7 @@
       definirStatusImportacao('Rota calculada. Confira a sequência antes de iniciar.', 'success');
       await new Promise(resolve => global.requestAnimationFrame ? global.requestAnimationFrame(() => resolve()) : resolve());
       esconderProcessamento();
+      lapO('salvarEExibirMs'); registrarTempos('otimizacao', Object.assign({ paradas: candidata.paradas.length, totalMs: Date.now() - tOt, motorLocal: otimizada.provider === 'radian-engine-local' }, tOtempos));
       if (opcoes?.refinamento) abrirRefinoStandalone();
       else abrirRevisaoOtimizacao();
       if (!opcoes?.refinamento) notificar('Rota calculada. Confira a sequência e confirme.');

@@ -4,7 +4,7 @@
   'use strict';
   const BASE = 'radian-teste/mod/'; const MODS = ['locales.js', 'gps-nativo.js', 'mvt-vias.js', 'rtiles.js', 'radian-engine.js', 'radian-geocoder.js', 'indice-compacto.js', 'radian-maps.js', 'perfil-dispositivo.js', 'diagnostico.js'];
   /* Diagnóstico (só números; relatório anonimizado): ver js/core/diagnostico.js */
-  let DIAG = null, DIAG_REST = false; const diag = () => { const d = diag0(); if (!DIAG_REST) { DIAG_REST = true; try { d.restaurarTestes(JSON.parse(localStorage.getItem('rt_testes') || '[]')); } catch (_) {} } return d; }; const salvaTestes = () => { try { localStorage.setItem('rt_testes', JSON.stringify(diag().testesSalvos())); } catch (_) {} }; const diag0 = () => DIAG || (DIAG = RadianDiagnostico.criar({ versao: '0.9.9-radian-teste', plataforma: window.Android && Android.aparelhoInfo ? String(Android.aparelhoInfo()).split(' / ')[1] : 'web', aparelho: window.Android && Android.aparelhoInfo ? String(Android.aparelhoInfo()).split(' / ')[0] : 'web', ramGB: navigator.deviceMemory, nucleos: navigator.hardwareConcurrency, perfil: ESTADO.perfil && ESTADO.perfil.atual().id }));
+  let DIAG = null, DIAG_REST = false; const diag = () => { const d = diag0(); if (!DIAG_REST) { DIAG_REST = true; try { d.restaurarTestes(JSON.parse(localStorage.getItem('rt_testes') || '[]')); } catch (_) {} } return d; }; const salvaTestes = () => { try { localStorage.setItem('rt_testes', JSON.stringify(diag().testesSalvos())); } catch (_) {} }; const diag0 = () => DIAG || (DIAG = RadianDiagnostico.criar({ versao: '0.9.10-radian-teste', plataforma: window.Android && Android.aparelhoInfo ? String(Android.aparelhoInfo()).split(' / ')[1] : 'web', aparelho: window.Android && Android.aparelhoInfo ? String(Android.aparelhoInfo()).split(' / ')[0] : 'web', ramGB: navigator.deviceMemory, nucleos: navigator.hardwareConcurrency, perfil: ESTADO.perfil && ESTADO.perfil.atual().id }));
   let geoMsAcum = 0;
   const ESTADO = { perfil: null, maps: null, geo: null, motor: null, regiaoGeo: null, regiaoMalha: null };
   const $ = (t, a, h) => { const e = document.createElement(t); if (a) Object.assign(e, a); if (h != null) e.innerHTML = h; return e; };
@@ -78,6 +78,8 @@
     geo.clearWatch = id => { if (ws.delete(id)) { if (!ws.size && nativo) { Android.pararGpsNativo(); nativo = false; } } else origClear(id); };
   }
   ESTADO.ligarGpsNativo = ligarGpsNativo; ESTADO.diag = () => diag();
+  // Tempos de importação e otimização medidos pelo app principal (só números) entram no relatório exportável.
+  window.addEventListener('radian:tempos', e => { try { diag().registrarTeste(e.detail.grupo, e.detail.dados); salvaTestes(); } catch (_) {} });
   // Scanner nativo (CameraX + ZXing): app.js procura window.RadianScannerNativo ao iniciar a leitura
   window.RadianScannerNativo = { disponivel: () => !!(window.Android && Android.scannerNativoDisponivel && Android.scannerNativoDisponivel()), abrir: cb => { window.RadianLeituraNativa = j => { try { cb(JSON.parse(j).texto); } catch (e) { console.warn(e); } }; Android.abrirScannerNativo(false); }, resultado: t => Android.scannerResultado(t), fechar: () => Android.fecharScannerNativo() };
   // Pontes para o app principal (servico-rota.js / geocodificacao.js procuram estes objetos globais).
