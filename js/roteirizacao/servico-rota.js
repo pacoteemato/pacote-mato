@@ -652,7 +652,9 @@
     if (!candidatos.length) {
       const mensagens = [...new Set(falhas.map(f => String(f?.mensagem || '')).filter(Boolean))];
       const rede = mensagens.find(m => /Worker de rotas|ALLOWED_ORIGINS|acessar o Worker/i.test(m));
-      const erro = new Error(rede || 'Não foi possível confirmar um percurso completo pelas ruas. A rota anterior foi preservada.');
+      const ML = global.RadianMotorLocal; let dica = '';
+      try { if (ML && typeof ML.pronto === 'function') dica = ML.pronto() ? ' Alguns endereços estão fora da área do mapa offline instalado: confira a cidade ou instale o pacote da região.' : ' Nenhum mapa offline está instalado para esta região: baixe o mapa da região no painel Radian Teste, em 1. Mapas regionais.'; } catch (_) {}
+      const erro = new Error(rede || ('Não foi possível confirmar um percurso completo pelas ruas.' + dica + ' A rota anterior foi preservada.'));
       erro.code = rede ? 'WORKER_ORIGEM_OU_REDE' : 'PERCURSO_COMPLETO_INDISPONIVEL';
       erro.detail = { falhas };
       throw erro;
