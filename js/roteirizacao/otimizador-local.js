@@ -93,7 +93,7 @@
     const pend = (rota.paradas || []).filter(p => !['entregue', 'concluida', 'nao_entregue'].includes(p.statusEntrega));
     const sem = pend.filter(p => !c(p));
     if (sem.length) { const e = new Error(`${sem.length} parada(s) sem coordenadas válidas.`); e.code = 'PARADAS_SEM_COORDENADA'; throw e; }
-    const fim = rota.retornarAoInicio ? inicio : (rota.pontoFinal ? c(rota.pontoFinal) : null);
+    const fim = rota.pontoFinal && c(rota.pontoFinal) ? c(rota.pontoFinal) : (rota.retornarAoInicio ? inicio : null);
     const r = otimizar(inicio, pend.map(c), { ...(opcoes || {}), fim });
     return { ...r, orderIds: r.ordem.map(i => pend[i].id) };
   }

@@ -667,6 +667,21 @@
         </div>
 
         <div class="routing-sheet-body">
+          <div id="routingDestinoCard" class="routing-destino-card">
+            <div class="routing-destino-head"><strong>Destino final (opcional)</strong><span id="routingDestinoResumo">Sem destino: a rota termina na última entrega</span></div>
+            <div class="pemato-address-search-wrap">
+              <input id="routingDestinoInput" class="pemato-field" type="text" placeholder="Endereço onde você quer terminar (ex.: sua casa)" autocomplete="off">
+              <div id="routingDestinoSuggestions" class="routing-address-suggestions" role="listbox" aria-label="Sugestões de endereço" style="display:none"></div>
+            </div>
+            <small id="routingDestinoStatus" class="settings-inline-status" role="status"></small>
+            <div class="routing-destino-acoes">
+              <button id="routingDestinoSalvarBtn" class="pemato-primary" type="button">Definir</button>
+              <button id="routingDestinoMapaBtn" class="pemato-secondary" type="button">Marcar no mapa</button>
+              <button id="routingDestinoCasaBtn" class="pemato-secondary" type="button" style="display:none">Minha casa</button>
+              <button id="routingDestinoSalvarCasaBtn" class="pemato-secondary" type="button" style="display:none">Salvar como Minha casa</button>
+              <button id="routingDestinoRemoverBtn" class="pemato-secondary" type="button" style="display:none">Remover destino</button>
+            </div>
+          </div>
           <div class="routing-list-head">
             <div>
               <strong>Paradas</strong>

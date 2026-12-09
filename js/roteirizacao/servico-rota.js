@@ -254,7 +254,7 @@
       mode,
       start,
       end: rota.pontoFinal ? coord(rota.pontoFinal) : null,
-      returnToStart: rota.retornarAoInicio === true,
+      returnToStart: !rota.pontoFinal && rota.retornarAoInicio === true, // destino final personalizado prevalece sobre o retorno ao início
       stopDurationSeconds: Math.max(0, Number(rota.tempoParadaSegundos || 0)),
       traffic: 'free_flow',
       type: tipoRota(rota),
@@ -287,7 +287,7 @@
     const mapa = new Map((rota.paradas || []).map(p => [String(p.id), p]));
     const concluidas = (rota.paradas || []).filter(p => ['entregue', 'concluida', 'nao_entregue'].includes(p.statusEntrega));
     const pendentesOrdenadas = [];
-    (orderIds || []).forEach(id => { const p = mapa.get(String(id)); if (p && !pendentesOrdenadas.includes(p)) pendentesOrdenadas.push(p); });
+    (orderIds || []).forEach(id => { const p = mapa.get(String(id)); if (p && !concluidas.includes(p) && !pendentesOrdenadas.includes(p)) pendentesOrdenadas.push(p); }); // concluídas já vão na frente: não repetir
     (rota.paradas || []).forEach(p => { if (!['entregue', 'concluida', 'nao_entregue'].includes(p.statusEntrega) && !pendentesOrdenadas.includes(p)) pendentesOrdenadas.push(p); });
     const ordem = [...concluidas, ...pendentesOrdenadas];
     ordem.forEach((p, index) => { p.ordemOtimizada = index + 1; });
@@ -315,11 +315,10 @@
       points.push(c);
     });
 
-    if (rota.retornarAoInicio === true) points.push(start);
-    else if (rota.pontoFinal) {
-      const end = coord(rota.pontoFinal);
-      if (end) points.push(end);
-    }
+    // Destino final personalizado prevalece sobre "retornar ao ponto inicial".
+    const endFinal = rota.pontoFinal ? coord(rota.pontoFinal) : null;
+    if (endFinal) points.push(endFinal);
+    else if (rota.retornarAoInicio === true) points.push(start);
     return removerPontosConsecutivosRepetidos(points);
   }
 
@@ -703,7 +702,7 @@
     if (!economico && fisicosOrdenados.length >= 4 && fisicosOrdenados.length <= 60) {
       const pontos=fisicosOrdenados.map(g => coord(g.representante));
       const inicio=coord(rota.pontoInicial);
-      const fim=rota.retornarAoInicio===true?inicio:(rota.pontoFinal?coord(rota.pontoFinal):null);
+      const fim=rota.pontoFinal&&coord(rota.pontoFinal)?coord(rota.pontoFinal):(rota.retornarAoInicio===true?inicio:null);
       const d=(a,b)=>{
         if(!a||!b)return 0;
         const rad=Math.PI/180,R=6371000;

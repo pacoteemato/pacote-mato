@@ -1190,6 +1190,7 @@
     renderizarResumo();
     renderizarLista();
     renderizarParadaSelecionada();
+    renderizarDestino();
     global.PacoteEMatoMapa?.renderizar({ fit: opcoes?.fit === true });
     global.PacoteEMatoAppShell?.atualizarInicio?.();
   }
@@ -2557,33 +2558,9 @@
     if (btn) btn.disabled = true;
     if (status) { status.textContent = 'Confirmando o ponto final...'; delete status.dataset.status; }
     try {
-      let descricao = texto;
-      let lat = null;
-      let lon = null;
-      if (sugestaoPontoFinalSelecionada && coordenadaValida(sugestaoPontoFinalSelecionada.lat, sugestaoPontoFinalSelecionada.lon)) {
-        lat = Number(sugestaoPontoFinalSelecionada.lat);
-        lon = Number(sugestaoPontoFinalSelecionada.lon);
-        descricao = String(sugestaoPontoFinalSelecionada.formatted || textoPrimarioSugestao(sugestaoPontoFinalSelecionada) || texto).trim();
-      } else {
-        if (!global.PacoteEMatoGeocodificacao?.geocodificarEnderecoLivre) throw new Error('Serviço de localização de endereço indisponível.');
-        const p = await global.PacoteEMatoGeocodificacao.geocodificarEnderecoLivre(texto);
-        if (p?.statusGeocodificacao !== 'ok' || !coordenadaValida(p.latitude, p.longitude)) {
-          throw new Error('Não foi possível confirmar esse endereço. Escolha uma sugestão da lista ou revise o ponto final.');
-        }
-        lat = Number(p.latitude);
-        lon = Number(p.longitude);
-        descricao = String(p.enderecoGeocodificado || texto).trim();
-      }
-      rotaAtual.pontoFinal = { tipo: 'endereco', descricao, lat, lon, status: 'ok' };
-      rotaAtual.pontoFinalConcluidoEm = null;
-      rotaAtual.retornarAoInicio = false;
-      invalidarRotaCalculada();
-      rotaAtual.precisaRecalculo = true;
-      rotaAtual.alteradoEm = Date.now();
-      await global.PacoteEMatoRotaStore.salvarRota(rotaAtual, { ativa: true });
-      renderizarTudo({ fit: true });
+      const ponto = await resolverPontoPorTexto(texto, sugestaoPontoFinalSelecionada);
       fecharPontoFinal();
-      notificar('Ponto final salvo. Recalcule ou otimize a rota para incluir esse destino depois da última entrega.');
+      await aplicarDestinoFinal({ tipo: 'endereco', descricao: ponto.descricao, lat: ponto.lat, lon: ponto.lon });
     } catch (erro) {
       if (status) { status.textContent = erro?.message || 'Não foi possível salvar o ponto final.'; status.dataset.status = 'error'; }
     } finally {
@@ -2593,15 +2570,109 @@
 
   async function removerPontoFinal() {
     if (!rotaAtual?.pontoFinal) return fecharPontoFinal();
-    rotaAtual.pontoFinal = null;
+    fecharPontoFinal();
+    await aplicarDestinoFinal(null);
+  }
+
+  // ---------- Destino final (opcional) ----------
+  // O destino é só o ponto final obrigatório do mesmo motor de otimização: não é entrega, não entra na lista de paradas,
+  // prevalece sobre "retornar ao ponto inicial" e, com a rota em andamento, só reordena as entregas que ainda faltam.
+  const CHAVE_CASA = 'radian_minha_casa';
+  function lerMinhaCasa() { try { const c = JSON.parse(global.localStorage?.getItem(CHAVE_CASA) || 'null'); return c && coordenadaValida(c.lat, c.lon) ? { descricao: String(c.descricao || 'Minha casa'), lat: Number(c.lat), lon: Number(c.lon) } : null; } catch (_) { return null; } }
+  function gravarMinhaCasa(p) { try { if (p) global.localStorage?.setItem(CHAVE_CASA, JSON.stringify({ descricao: p.descricao, lat: p.lat, lon: p.lon })); else global.localStorage?.removeItem(CHAVE_CASA); } catch (_) {} }
+
+  async function resolverPontoPorTexto(texto, sugestao) {
+    if (sugestao && coordenadaValida(sugestao.lat, sugestao.lon)) {
+      return { lat: Number(sugestao.lat), lon: Number(sugestao.lon), descricao: String(sugestao.formatted || textoPrimarioSugestao(sugestao) || texto).trim() };
+    }
+    if (!global.PacoteEMatoGeocodificacao?.geocodificarEnderecoLivre) throw new Error('Serviço de localização de endereço indisponível.');
+    const p = await global.PacoteEMatoGeocodificacao.geocodificarEnderecoLivre(texto);
+    if (p?.statusGeocodificacao !== 'ok' || !coordenadaValida(p.latitude, p.longitude)) {
+      throw new Error('Não foi possível confirmar esse endereço. Escolha uma sugestão, use "Marcar no mapa" ou revise o endereço.');
+    }
+    return { lat: Number(p.latitude), lon: Number(p.longitude), descricao: String(p.enderecoGeocodificado || texto).trim() };
+  }
+
+  // ponto = {tipo, descricao, lat, lon} ou null (remover). Devolve true se a rota ficou consistente com o novo destino.
+  async function aplicarDestinoFinal(ponto) {
+    if (!rotaAtual) return false;
+    const anterior = clone(rotaAtual.pontoFinal || null), otimizadoAntes = rotaAtual.otimizadoEm, estavaOtimizada = rotaAtual.rotaOtimizada === true;
+    const pendentes = (rotaAtual.paradas || []).filter(p => !paradaFinalizada(p)).length;
+    rotaAtual.pontoFinal = ponto ? { tipo: ponto.tipo || 'endereco', descricao: ponto.descricao, lat: Number(ponto.lat), lon: Number(ponto.lon), status: 'ok' } : null;
     rotaAtual.pontoFinalConcluidoEm = null;
-    invalidarRotaCalculada();
-    rotaAtual.precisaRecalculo = true;
     rotaAtual.alteradoEm = Date.now();
     await global.PacoteEMatoRotaStore.salvarRota(rotaAtual, { ativa: true });
-    renderizarTudo({ fit: true });
-    fecharPontoFinal();
-    notificar('Ponto final removido da rota.');
+    renderizarTudo({ fit: false });
+    if (estavaOtimizada && pendentes > 0) {
+      notificar(ponto ? 'Destino final definido. Recalculando só as entregas que faltam…' : 'Destino final removido. Recalculando…');
+      await otimizarRota();
+      if (rotaAtual.otimizadoEm === otimizadoAntes) { // não recalculou: mantém a rota e o destino anteriores
+        rotaAtual.pontoFinal = anterior; rotaAtual.alteradoEm = Date.now();
+        await global.PacoteEMatoRotaStore.salvarRota(rotaAtual, { ativa: true });
+        renderizarTudo({ fit: false });
+        notificar('Não foi possível recalcular com esse destino. A rota e o destino anteriores foram mantidos.');
+        return false;
+      }
+      return true;
+    }
+    notificar(ponto ? 'Destino final definido. Ele será a última parada quando você otimizar a rota.' : 'Destino final removido.');
+    return true;
+  }
+
+  function renderizarDestino() {
+    const resumo = $('routingDestinoResumo'); if (!resumo) return;
+    const f = rotaAtual?.pontoFinal, casa = lerMinhaCasa();
+    resumo.textContent = f ? f.descricao || 'Destino final' : 'Sem destino: a rota termina na última entrega';
+    resumo.dataset.status = f ? 'ok' : '';
+    if ($('routingDestinoRemoverBtn')) $('routingDestinoRemoverBtn').style.display = f ? '' : 'none';
+    if ($('routingDestinoCasaBtn')) $('routingDestinoCasaBtn').style.display = casa ? '' : 'none';
+    if ($('routingDestinoSalvarCasaBtn')) $('routingDestinoSalvarCasaBtn').style.display = f && !(casa && Math.abs(casa.lat - f.lat) < 1e-6 && Math.abs(casa.lon - f.lon) < 1e-6) ? '' : 'none';
+  }
+
+  let buscaDestinoTimer = null, buscaDestinoSeq = 0, sugestaoDestino = null;
+  async function sugerirDestino(texto) {
+    const box = $('routingDestinoSuggestions'), termo = String(texto || '').trim();
+    if (!box || termo.length < 4 || !global.PacoteEMatoGeocodificacao?.consultarSugestoesEndereco) { esconderSugestoesEm('routingDestinoSuggestions'); return; }
+    const seq = ++buscaDestinoSeq; box.style.display = 'block'; box.innerHTML = '<div class="routing-address-suggestion-loading">Buscando endereços…</div>';
+    try {
+      const itens = await global.PacoteEMatoGeocodificacao.consultarSugestoesEndereco(termo); if (seq !== buscaDestinoSeq) return;
+      renderizarSugestoesEm(box, itens, item => { sugestaoDestino = item; const i = $('routingDestinoInput'); if (i) i.value = String(item.formatted || textoPrimarioSugestao(item)); esconderSugestoesEm('routingDestinoSuggestions'); }, 'Nenhum endereço confirmado. Continue digitando ou use "Marcar no mapa".');
+    } catch (_) { if (seq !== buscaDestinoSeq) return; box.innerHTML = '<div class="routing-address-suggestion-empty">Busca indisponível agora. Toque em Definir para usar o endereço digitado ou use "Marcar no mapa".</div>'; }
+  }
+
+  async function definirDestinoPorTexto() {
+    const input = $('routingDestinoInput'), texto = String(input?.value || '').trim(), status = $('routingDestinoStatus');
+    if (!texto) { if (status) status.textContent = 'Digite o endereço do destino final.'; return; }
+    if (status) status.textContent = 'Confirmando o endereço…';
+    try {
+      const p = await resolverPontoPorTexto(texto, sugestaoDestino);
+      sugestaoDestino = null; esconderSugestoesEm('routingDestinoSuggestions');
+      await aplicarDestinoFinal({ tipo: 'endereco', descricao: p.descricao, lat: p.lat, lon: p.lon });
+      if (input) input.value = ''; if (status) status.textContent = '';
+    } catch (erro) { if (status) status.textContent = erro?.message || 'Não foi possível definir o destino.'; }
+  }
+
+  function iniciarMarcacaoDestino() {
+    const mapaRef = global.PacoteEMatoMapa?.getMapa?.();
+    if (!rotaAtual || !mapaRef) { notificar('Mapa indisponível agora. Tente novamente.'); return; }
+    pararMarcacaoMapa(); definirEstadoPainel('collapsed');
+    const box = document.createElement('div'); box.id = 'routingPinBanner'; box.className = 'routing-pin-banner'; box.setAttribute('role', 'status');
+    const texto = document.createElement('div'), t = document.createElement('strong'), d = document.createElement('span');
+    t.textContent = 'Toque no mapa para escolher o destino final'; d.textContent = 'Ele será a última parada da rota (não conta como entrega).'; texto.append(t, d);
+    box.append(texto, criarBotao('Cancelar', 'route-list-action', () => { pararMarcacaoMapa(); definirEstadoPainel('expanded'); })); document.body.appendChild(box);
+    try { mapaRef.getCanvas().style.cursor = 'crosshair'; } catch (_) {}
+    marcacaoHandler = async evento => { const ll = evento.lngLat; pararMarcacaoMapa(); definirEstadoPainel('expanded'); await aplicarDestinoFinal({ tipo: 'mapa', descricao: 'Ponto marcado no mapa', lat: Number(ll.lat), lon: Number(ll.lng) }); };
+    mapaRef.on('click', marcacaoHandler);
+  }
+
+  function ligarDestinoFinal() {
+    $('routingDestinoSalvarBtn')?.addEventListener('click', definirDestinoPorTexto);
+    $('routingDestinoMapaBtn')?.addEventListener('click', iniciarMarcacaoDestino);
+    $('routingDestinoRemoverBtn')?.addEventListener('click', () => aplicarDestinoFinal(null));
+    $('routingDestinoCasaBtn')?.addEventListener('click', () => { const c = lerMinhaCasa(); if (c) aplicarDestinoFinal({ tipo: 'casa', descricao: c.descricao, lat: c.lat, lon: c.lon }); });
+    $('routingDestinoSalvarCasaBtn')?.addEventListener('click', () => { const f = rotaAtual?.pontoFinal; if (!f) return; gravarMinhaCasa({ descricao: f.descricao || 'Minha casa', lat: f.lat, lon: f.lon }); rotaAtual.pontoFinal.tipo = 'casa'; renderizarDestino(); notificar('Salvo como "Minha casa". Use o botão Minha casa em qualquer rota.'); });
+    $('routingDestinoInput')?.addEventListener('input', e => { sugestaoDestino = null; clearTimeout(buscaDestinoTimer); const t = e.currentTarget.value; buscaDestinoTimer = setTimeout(() => sugerirDestino(t), 280); });
+    $('routingDestinoInput')?.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); definirDestinoPorTexto(); } });
   }
 
   async function avisarLocalizacaoAntesImportar() {
@@ -2659,6 +2730,7 @@
     $('routingXlsxInput')?.addEventListener('change', event => importarArquivo(event.target.files?.[0]));
     $('routingAddStopBtn')?.addEventListener('click', () => { fecharMenuAcoes(); iniciarAdicaoBusca(); });
     $('routingEndPointBtn')?.addEventListener('click', abrirPontoFinal);
+    ligarDestinoFinal();
     $('routingNewRouteBtn')?.addEventListener('click', criarNovaRotaVazia);
     $('routingClearRoutesBtn')?.addEventListener('click', removerTodasRotas);
     $('routeImportAppendBtn')?.addEventListener('click', () => concluirModoImportacao('adicionar'));

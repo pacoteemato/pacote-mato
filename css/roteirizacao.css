@@ -378,3 +378,11 @@
 .routing-search-mode{align-items:center;justify-content:space-between;gap:8px;width:100%;padding:7px 9px;border:1px solid #bbdfcf;border-radius:11px;background:#f0faf5;color:#145d43;font-size:.62rem;font-weight:800}
 .routing-search-mode button{border:0;background:transparent;color:#356d59;font:800 .58rem/1.2 'Plus Jakarta Sans',sans-serif;padding:4px 2px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .routing-search-mode button:active{opacity:.7}
+
+/* Destino final (opcional) */
+.routing-destino-card{margin:8px 0 10px;padding:10px 12px;border:1px solid rgba(0,0,0,.1);border-radius:12px;background:rgba(255,255,255,.7)}
+.routing-destino-head{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}
+.routing-destino-head span{font-size:12px;opacity:.75}
+.routing-destino-head span[data-status="ok"]{opacity:1;font-weight:600;color:#0a7a45}
+.routing-destino-acoes{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.routing-destino-acoes button{padding:8px 10px;font-size:13px}

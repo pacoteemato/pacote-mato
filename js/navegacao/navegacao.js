@@ -218,11 +218,12 @@
 
   function destinoFinalDaRota() {
     if (!rota || rota.pontoFinalConcluidoEm) return null;
+    // Destino final personalizado prevalece sobre "retornar ao ponto inicial".
+    if (rota.pontoFinal && coordenadaValida(rota.pontoFinal.lat, rota.pontoFinal.lon)) {
+      return { tipo:'final', descricao: rota.pontoFinal.descricao || 'Destino final', lat:Number(rota.pontoFinal.lat), lon:Number(rota.pontoFinal.lon) };
+    }
     if (rota.retornarAoInicio === true && rota.pontoInicial && coordenadaValida(rota.pontoInicial.lat, rota.pontoInicial.lon)) {
       return { tipo:'retorno', descricao: rota.pontoInicial.descricao || 'Ponto de partida', lat:Number(rota.pontoInicial.lat), lon:Number(rota.pontoInicial.lon) };
-    }
-    if (rota.pontoFinal && coordenadaValida(rota.pontoFinal.lat, rota.pontoFinal.lon)) {
-      return { tipo:'final', descricao: rota.pontoFinal.descricao || 'Ponto final', lat:Number(rota.pontoFinal.lat), lon:Number(rota.pontoFinal.lon) };
     }
     return null;
   }
