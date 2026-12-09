@@ -1,0 +1,59 @@
+# Auditoria técnica — Radian teste 0.9.14 → 0.9.16
+
+Somente `android/migracao-nativa`. R$ 0,00. Nada publicado, nenhum deploy, `main` e versão estável intocadas.
+APK de testes separado: `android-teste/saida/Radian-Teste-0.9.16-debug.apk` (pacote `com.pacoteemato.app.radianteste`).
+
+**Importante:** todos os tempos abaixo são do **emulador Pixel 7 com GPU por software** (WebView real). Nenhum teste foi feito em aparelho físico. Os tempos servem para comparar antes/depois, não como tempo de celular real.
+
+## 1. Problemas encontrados, correção e tempos (emulador)
+
+| # | Problema | Causa | Correção | Antes | Depois |
+|---|---|---|---|---|---|
+| 1 | Abrir o app com rota de 500 paradas demorava minutos | `marcadores.js`: para cada parada varria toda a geometria restante com haversine (O(pontos×paradas), ~35 mi de chamadas) a cada desenho | Busca por distância plana (elege o mesmo ponto) + memória do último cálculo | perfil de CPU na partida: `distanciaMetros` **109 s** de 320 s; carga completa **229 s** | `pontoMaisProximo` **1,7 s**; perfil 96 s; carga completa **74 s** |
+| 2 | Salvar rota grande levava até 2 min | rota de ~6 MB: geometria duplicada em `visualStatusBase`, coordenadas com 15 casas, 3–4 cópias profundas por salvamento | arredondar a 6 casas (≈11 cm), compartilhar a referência quando o retrato visual é idêntico, tirar cópia/normalização redundante | `salvarRota`: **138 s / 38 s / 12 s** | **4,3 s / 5,3 s / 5,6 s** |
+| 3 | Rede de segurança em localStorage falhava calado | snapshot de 6 MB estoura a cota (~5 MB) e o antigo ficava obsoleto | acima de 2,5 MB grava versão leve (sem geometria, marcada p/ recalcular); se falhar, apaga o snapshot velho | `QuotaExceededError`, snapshot antigo de 0,8 MB | snapshot sempre atual |
+| 4 | Lista de 500 cards levava 22 s | `quantidadePacotesFisicos` por card varria todas as paradas (O(n²)) | contador em lote (corrigido já na 0.9.14) | 21,9 s | 1,7 s |
+| 5 | Otimizar 500 paradas: 270 s | soma de 1, 2 e 4 + GPS a frio | idem + GPS aquecido na importação | **270 s** (GPS 19 s, cálculo 111 s, exibir/salvar 140 s) | **72 s** (GPS 0,02 s, cálculo 63 s, exibir/salvar 9 s) |
+| 6 | Importar 500 paradas | lista + salvar | 4 + 2 | 47–80 s | 18 s (uma passada; o emulador oscila: houve passada de 61 s) |
+| 7 | WakeLock do GPS expirava em 6 h fixas | jornadas de 6–8 h perdem a CPU acordada | renovado a cada fix (janela de 15 min); solta sozinho se o GPS ficar mudo | teto 6 h | sem teto, bounded |
+| 8 | GPS não se recuperava se o provedor estava desligado ao iniciar / voltava depois | `onProviderEnabled` vazio, sem vigia | re-registra ao reativar provedor + vigia de 30 s sem fix | sem recuperação | **comprovado** (item 3.2) |
+
+Qualidade preservada: o maior deslocamento de um ponto da geometria por causa do arredondamento é **0,075 m** (teste automático); a busca de âncoras produz **exatamente o mesmo resultado** da versão antiga em 5 cenários + 500 paradas/70 mil pontos (teste de equivalência). O otimizador de rotas não foi alterado. Rota de 500 após as mudanças: 500 paradas únicas, 234,8 km, rota válida; 10 paradas: importa 0,6 s e otimiza 10 s (antes 12,6 s).
+
+## 2. Prints (antes/depois)
+Em `docs/android/relatorios/prints-0.9.15/`:
+- `antes-500-finalizando-0.9.14.png` — tela "Finalizando sua rota" travada com 500 paradas (0.9.14).
+- `depois-500-revisao-0.9.15.png`, `depois-500-mapa-rota-0.9.15.png` — revisão e rota de 500 paradas calculada.
+- `depois-500-restaurada-0.9.15.png` — rota de 500 restaurada após reiniciar o app.
+As telas não mudaram visualmente; a diferença está nos tempos. Não tenho um print "antes" da restauração (o app levava minutos para chegar à tela).
+
+## 3. Verificações
+
+### 3.1 Automatizadas [PC]
+29/29 testes unitários (novos: `rota-store-grande`, `segmentos-status-equivalencia`, `contador-pacotes-fisicos`, além de `destino-final`).
+
+### 3.2 Emulador [EMU]
+- **GPS em segundo plano e recuperação:** serviço em primeiro plano (`foregroundServiceType=location`) com WakeLock ativo. Desliguei a localização do sistema por 45 s e religuei: o log do sistema mostra o registro removido (18:08:35), re-registrado ao religar (18:08:55) e fixes de 1 Hz de volta em ~4 s; serviço manteve-se vivo.
+- **RAM com rota de 500 paradas:** app ≈ 340 MB + renderer do WebView ≈ 438 MB ≈ **780 MB**. O emulador reporta ~4 GB e ignora `-memory`, então **não consegui simular 2 GB / 3 GB**.
+- **Memória ao longo do tempo (navegação ativa):** ver seção 3.4.
+- Regressão: Destino final, importação 10 paradas e otimização continuam funcionando; restauração de rota de 500 e persistência OK.
+
+### 3.3 Aparelho físico [FÍSICO]
+**Nenhum teste feito.**
+
+### 3.4 Amostragem de memória (10 min, navegação ativa, rota de 10 paradas)
+11 amostras, 1 por minuto, com GPS a 1 Hz e serviço em primeiro plano: PSS do app **173 MB constante** (172,9–173,4 MB), heap Java **24,6–24,8 MB constante**, renderer do WebView **~398–407 MB constante**, ~120 fixes/min entregues, 1 processo, sem crash. Sem sinal de vazamento em 10 min. **Isso NÃO prova estabilidade em 6–8 h**: só tendência curta no emulador.
+
+## 4. Pendente / não foi possível
+- **Memória em 2 GB/3 GB:** ~780 MB com 500 paradas é arriscado em 2 GB (o Android pode encerrar o app). Precisa medir em celular real. Possível próximo passo: reduzir cópias profundas (`clone` ainda é ~13 s do perfil de partida) e limitar a geometria mantida em memória.
+- **Partida com 500 paradas ainda lenta no emulador (74 s):** o que sobra é pintura do MapLibre por GPU de software e GC. Em GPU real deve ser bem menor, mas não está medido.
+- **Histórico de rotas:** `listarRotas` lê todas as rotas salvas (inclusive as grandes) em cada atualização; não otimizado.
+- **GPS a frio longo após importar 500:** a falha "Não foi possível obter sua localização" quando o GPS está frio e a tela ocupada continua possível; mitigada pelo aquecimento, não eliminada.
+- **Câmera, QR e etiquetas:** exigem aparelho físico (o emulador não tem câmera útil). Só a decodificação é coberta por teste automatizado.
+- **Sugestões reais de endereço:** o app de teste bloqueia o serviço real de propósito e ele só aceita as origens oficiais; testei apenas o substituto local. Precisa de build de produção ou liberação explícita (não feito: sem deploy).
+- **Bateria e aquecimento:** o emulador não mede isso. O serviço usa GPS a 1 s e rede a 5 s ao mesmo tempo (o provedor de rede é redundante com GPS bom); candidato a reduzir após medir em aparelho.
+- **Jornadas de 6–8 h:** só o teto do WakeLock foi corrigido por análise de código e teste curto; não rodei uma jornada longa. `START_NOT_STICKY` significa que, se o Android matar o serviço, a navegação nativa não volta sozinha.
+- O Android do emulador chegou a reiniciar sozinho uma vez (instabilidade do emulador).
+
+## 5. Autorização
+Nada foi publicado nem enviado a produção. Aguardo sua autorização para qualquer publicação.

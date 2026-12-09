@@ -120,6 +120,21 @@
     return 'drive';
   }
 
+  // Compacta geometria para persistir: 6 casas decimais (~11 cm) bastam para desenho e acompanhamento,
+  // e reduzem ~40% do texto. Idempotente. Mantém o formato GeoJSON (LineString/MultiLineString).
+  function arredondarCoord(c) {
+    if (!Array.isArray(c)) return c;
+    const o = c.slice();
+    for (let i = 0; i < o.length && i < 2; i++) { const n = Number(o[i]); if (Number.isFinite(n)) o[i] = Math.round(n * 1e6) / 1e6; }
+    return o;
+  }
+  function compactarGeometria(g) {
+    if (!g || typeof g !== 'object' || !Array.isArray(g.coordinates)) return g;
+    if (g.type === 'LineString') return Object.assign({}, g, { coordinates: g.coordinates.map(arredondarCoord) });
+    if (g.type === 'MultiLineString') return Object.assign({}, g, { coordinates: g.coordinates.map(l => Array.isArray(l) ? l.map(arredondarCoord) : l) });
+    return g;
+  }
+
   function normalizarRota(rota) {
     const r = rota && typeof rota === 'object' ? clone(rota) : {};
     const created = r.criadoEm || agora();
@@ -153,14 +168,17 @@
     r.paradaSelecionadaId = r.paradas.some(p => String(p.id) === String(r.paradaSelecionadaId || '')) ? String(r.paradaSelecionadaId) : null;
     r.proximaParadaId = r.paradas.some(p => String(p.id) === String(r.proximaParadaId || '') && !['entregue','concluida','nao_entregue'].includes(String(p.statusEntrega || ''))) ? String(r.proximaParadaId) : ((r.ordem || []).map(id => r.paradas.find(p => String(p.id) === String(id))).find(p => p && !['entregue','concluida','nao_entregue'].includes(String(p.statusEntrega || '')))?.id ?? null);
     r.rotaOtimizada = r.rotaOtimizada === true;
-    r.geometria = r.geometria || null;
+    r.geometria = r.geometria ? compactarGeometria(r.geometria) : null;
     if (r.visualStatusBase && typeof r.visualStatusBase === 'object') {
       r.visualStatusBase = {
-        geometria: r.visualStatusBase.geometria || null,
+        geometria: r.visualStatusBase.geometria ? compactarGeometria(r.visualStatusBase.geometria) : null,
         ordem: Array.isArray(r.visualStatusBase.ordem) ? r.visualStatusBase.ordem.map(String).filter(id => ids.has(id)) : [],
         capturadoEm: r.visualStatusBase.capturadoEm || null
       };
       if (!r.visualStatusBase.geometria || !r.visualStatusBase.ordem.length) r.visualStatusBase = null;
+      // Retrato idêntico à geometria atual (rota ainda não recalculada): compartilha a referência.
+      // IndexedDB (structuredClone) guarda uma cópia só; o texto não é duplicado.
+      else if (r.geometria && JSON.stringify(r.visualStatusBase.geometria) === JSON.stringify(r.geometria)) r.visualStatusBase.geometria = r.geometria;
     } else r.visualStatusBase = null;
     r.instrucoes = Array.isArray(r.instrucoes) ? r.instrucoes : [];
     r.pernas = Array.isArray(r.pernas) ? r.pernas : [];
@@ -286,8 +304,18 @@
   }
 
   function salvarSnapshotAtivoLocal(rota) {
-    try { localStorage.setItem(chaveSnapshotAtivoLocal(), JSON.stringify(normalizarRota(rota))); return true; }
-    catch (_) { return false; }
+    // Cota do localStorage é ~5 MB: rotas grandes (500 paradas) estouravam e o snapshot ficava obsoleto sem aviso.
+    // Acima do limite guarda só paradas/ordem/metadados e marca para recalcular; falhando, remove o snapshot antigo.
+    const chave = chaveSnapshotAtivoLocal();
+    try {
+      const base = rota && rota.schemaVersion === 2 ? rota : normalizarRota(rota);
+      // Retrato visual idêntico à geometria é redundante no texto: o app o recria ao desenhar.
+      const semDup = base.visualStatusBase && base.visualStatusBase.geometria === base.geometria ? Object.assign({}, base, { visualStatusBase: null }) : base;
+      let texto = JSON.stringify(semDup);
+      if (texto.length > 2500000) texto = JSON.stringify(Object.assign({}, base, { geometria: null, visualStatusBase: null, instrucoes: [], pernas: [], precisaRecalculo: true }));
+      localStorage.setItem(chave, texto);
+      return true;
+    } catch (_) { try { localStorage.removeItem(chave); } catch (__) {} return false; }
   }
 
   function obterSnapshotAtivoLocal(idEsperado) {
@@ -390,7 +418,7 @@
   }
 
   async function salvarRota(rota, opcoes) {
-    const entrada = clone(rota || {});
+    const entrada = Object.assign({}, rota || {}); // normalizarRota já clona em profundidade
     entrada.alteradoEm = agora();
     const normalizada = normalizarRota(entrada);
     const memoriaAnterior = rotaAtivaMemoria;

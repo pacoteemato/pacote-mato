@@ -108,6 +108,20 @@
     return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
   }
 
+  // Ponto da geometria mais próximo do alvo, a partir de "desde". Usa distância plana (equirretangular), que
+  // elege o mesmo ponto que o haversine nessas escalas, sem trigonometria nem alocação por ponto
+  // (o laço antigo era O(pontos x paradas) com haversine: ~35 milhões de chamadas em 500 paradas).
+  function pontoMaisProximo(entradas, desde, lon, lat) {
+    const kx = Math.cos(lat * Math.PI / 180) * 111195, ky = 111195;
+    let melhor = null, melhor2 = Infinity;
+    for (let i = desde; i < entradas.length; i++) {
+      const c = entradas[i].coord;
+      const dx = (c[0] - lon) * kx, dy = (c[1] - lat) * ky, d2 = dx * dx + dy * dy;
+      if (d2 < melhor2) { melhor = entradas[i]; melhor2 = d2; if (d2 <= 16) break; }
+    }
+    return melhor;
+  }
+
   function capturarBaseVisualStatus(rota, forcar) {
     if (!rota || !geometriaRotaValida(rota.geometria)) return null;
     if (!forcar && rota.visualStatusBase && geometriaRotaValida(rota.visualStatusBase.geometria)) return rota.visualStatusBase;
@@ -144,7 +158,26 @@
       : { type: 'MultiLineString', coordinates: linhas };
   }
 
+  // Memória do último cálculo: o mapa e a navegação pedem os mesmos segmentos a cada redesenho.
+  let cacheSegmentos = { chave: null, valor: null };
+  function assinaturaGeometria(g) {
+    const c = g && g.coordinates;
+    if (!Array.isArray(c) || !c.length) return '-';
+    const u = c[c.length - 1];
+    return [g.type, c.length, JSON.stringify(c[0]).slice(0, 60), JSON.stringify(c[c.length >> 1]).slice(0, 60), JSON.stringify(u).slice(0, 60)].join(':');
+  }
   function segmentosStatusDaRota(rota) {
+    if (!rota) return [];
+    const b = rota.visualStatusBase;
+    const chave = [assinaturaGeometria(rota.geometria), b ? assinaturaGeometria(b.geometria) + '|' + (b.ordem || []).join(',') : '', rota.proximaParadaId || '',
+      (rota.paradas || []).map(p => p.id + ':' + p.statusEntrega + ':' + p.latitude + ':' + p.longitude).join(';'), (rota.ordem || []).join(',')].join('#');
+    if (cacheSegmentos.chave === chave) return cacheSegmentos.valor;
+    const valor = calcularSegmentosStatus(rota);
+    cacheSegmentos = { chave, valor };
+    return valor;
+  }
+
+  function calcularSegmentosStatus(rota) {
     if (!rota) return [];
     const base = (rota.visualStatusBase && geometriaRotaValida(rota.visualStatusBase.geometria))
       ? rota.visualStatusBase
@@ -176,13 +209,7 @@
       if (!parada) return;
       const lat = Number(parada.latitude), lon = Number(parada.longitude);
       if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
-      let melhor = null, melhorDist = Infinity;
-      for (let i = cursor.global; i < entradas.length; i++) {
-        const item = entradas[i];
-        const d = distanciaMetros(item.coord, [lon, lat]);
-        if (d < melhorDist) { melhor = item; melhorDist = d; }
-        if (melhorDist <= 4) break;
-      }
+      const melhor = pontoMaisProximo(entradas, cursor.global, lon, lat);
       if (!melhor) return;
       ancoras.push({ id: String(id), parada, ponto: melhor, status: statusSeguro(parada.statusEntrega) });
       cursor = melhor;
@@ -224,12 +251,7 @@
         atuais.forEach((linha, parte) => linha.forEach((coord, indice) => entradasAtuais.push({ parte, indice, global: globalAtual++, coord })));
         if (entradasAtuais.length >= 2) {
           const alvo = [Number(proximaAncora.parada.longitude), Number(proximaAncora.parada.latitude)];
-          let melhor = null, melhorDist = Infinity;
-          for (const item of entradasAtuais) {
-            const d = distanciaMetros(item.coord, alvo);
-            if (d < melhorDist) { melhor = item; melhorDist = d; }
-            if (melhorDist <= 4) break;
-          }
+          const melhor = Number.isFinite(alvo[0]) && Number.isFinite(alvo[1]) ? pontoMaisProximo(entradasAtuais, 0, alvo[0], alvo[1]) : null;
           if (melhor && melhor.global > 0) geometry = recortarGeometriaEntre(atuais, entradasAtuais[0], melhor);
         }
       }

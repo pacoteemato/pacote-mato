@@ -14,6 +14,8 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Build
+import android.os.Handler
+import android.os.SystemClock
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
@@ -46,9 +48,12 @@ class NavegacaoService : Service(), LocationListener {
             .setContentTitle(titulo).setContentText("GPS ativo para guiar a rota")
             .setOngoing(true).setCategory(NotificationCompat.CATEGORY_NAVIGATION).setContentIntent(abrir).build()
         if (Build.VERSION.SDK_INT >= 29) startForeground(ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION) else startForeground(ID, notif)
-        if (wake == null) { wake = (getSystemService(Context.POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "radian:navegacao").apply { setReferenceCounted(false); acquire(6 * 60 * 60 * 1000L) } }
+        if (wake == null) { wake = (getSystemService(Context.POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "radian:navegacao").apply { setReferenceCounted(false); acquire(WAKE_JANELA_MS) } }
+        renovarWake(true)
+        intervaloAtual = intervalo; ultimoFixEm = SystemClock.elapsedRealtime()
         iniciarGps(intervalo)
         ativo = true
+        vigia.removeCallbacks(tarefaVigia); vigia.postDelayed(tarefaVigia, 10_000L)
         return START_NOT_STICKY
     }
 
@@ -60,7 +65,32 @@ class NavegacaoService : Service(), LocationListener {
         try { if (m.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) m.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 5000L, 0f, this, Looper.getMainLooper()) } catch (_: SecurityException) {}
     }
 
+    // O WakeLock deixou de ter teto fixo de 6 h: é renovado em janelas curtas enquanto chegam fixes e
+    // se solta sozinho se o serviço morrer ou o GPS ficar mudo (jornadas de 6-8 h não perdem a CPU acordada).
+    private var wakeRenovadoEm = 0L
+    private fun renovarWake(forcar: Boolean = false) {
+        val agora = SystemClock.elapsedRealtime()
+        if (!forcar && agora - wakeRenovadoEm < 60_000L) return
+        wakeRenovadoEm = agora
+        try { wake?.acquire(WAKE_JANELA_MS) } catch (_: Exception) {}
+    }
+
+    // Vigia de sinal: sem fix por 30 s, registra o GPS de novo (cobre provedor que estava desligado ao iniciar,
+    // túnel/perda de sinal e atualizações descartadas pelo sistema). Nunca para o serviço sozinho.
+    private val vigia = Handler(Looper.getMainLooper())
+    private var ultimoFixEm = 0L
+    private var intervaloAtual = 1000L
+    private val tarefaVigia = object : Runnable {
+        override fun run() {
+            if (!ativo) return
+            val parado = SystemClock.elapsedRealtime() - ultimoFixEm
+            if (parado > 30_000L) { iniciarGps(intervaloAtual); ultimoFixEm = SystemClock.elapsedRealtime() - 15_000L }
+            vigia.postDelayed(this, 10_000L)
+        }
+    }
+
     override fun onLocationChanged(l: Location) {
+        ultimoFixEm = SystemClock.elapsedRealtime(); renovarWake()
         val json = "{\"lat\":${l.latitude},\"lon\":${l.longitude},\"acc\":${if (l.hasAccuracy()) l.accuracy else -1.0},\"spd\":${if (l.hasSpeed()) l.speed else -1.0},\"brg\":${if (l.hasBearing()) l.bearing else -1.0},\"ts\":${l.time},\"prov\":\"${l.provider}\"}"
         ultimoFix = json
         MainActivity.enviarFixGps(json)
@@ -92,24 +122,25 @@ class NavegacaoService : Service(), LocationListener {
     private fun postar(json: String) { eventos.add(json); while (eventos.size > 200) eventos.poll(); MainActivity.enviarEventoNav(json) }
 
     @Deprecated("API antiga") override fun onStatusChanged(p: String?, s: Int, e: android.os.Bundle?) {}
-    override fun onProviderEnabled(p: String) {}
+    override fun onProviderEnabled(p: String) { if (ativo) iniciarGps(intervaloAtual) }
     override fun onProviderDisabled(p: String) {}
 
     private fun parar() {
-        ativo = false; guia = null
+        ativo = false; guia = null; vigia.removeCallbacks(tarefaVigia)
         try { tts?.shutdown() } catch (_: Exception) {}; tts = null; ttsPronto = false
         try { lm?.removeUpdates(this) } catch (_: Exception) {}
         try { wake?.let { if (it.isHeld) it.release() } } catch (_: Exception) {}; wake = null
         stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
     }
 
-    override fun onDestroy() { ativo = false; try { lm?.removeUpdates(this) } catch (_: Exception) {}; try { wake?.let { if (it.isHeld) it.release() } } catch (_: Exception) {}; super.onDestroy() }
+    override fun onDestroy() { ativo = false; vigia.removeCallbacks(tarefaVigia); try { lm?.removeUpdates(this) } catch (_: Exception) {}; try { wake?.let { if (it.isHeld) it.release() } } catch (_: Exception) {}; super.onDestroy() }
 
     private fun criarCanal() {
         if (Build.VERSION.SDK_INT >= 26) (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(NotificationChannel(CANAL, "Navegação", NotificationManager.IMPORTANCE_LOW).apply { description = "Mantém o GPS ativo durante a navegação" })
     }
 
     companion object {
+        const val WAKE_JANELA_MS = 15 * 60 * 1000L
         const val CANAL = "radian_navegacao"; const val ID = 4107; const val ACAO_PARAR = "com.pacoteemato.app.PARAR_NAV"
         @Volatile var ativo = false
         @Volatile var ultimoFix: String? = null
