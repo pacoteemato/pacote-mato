@@ -255,30 +255,41 @@
 
   async function garantirPontoInicialParaOtimizacao() {
     const atual = rotaAtual?.pontoInicial;
+    const temAtual = pontoValido(atual);
     atualizarProcessamento('Obtendo ponto de partida', 'Atualizando sua posição antes de calcular a rota.');
-    try {
-      // Usa a posição recente (≤45 s) se houver; senão pede uma nova, mas não espera mais de 5 s quando já existe um ponto de partida válido.
-      // Posição de até 5 min vale como ponto de partida: o GPS frio pode levar 10 s ou mais e atrasava toda otimização.
-      const pedido = Promise.resolve(global.PacoteEMatoLocalizacaoAtual?.obter?.({ forcar: false, idadeMaxMs: 300000 })).catch(() => null);
-      const limite = new Promise(resolve => setTimeout(() => resolve(null), pontoValido(atual) ? 5000 : 13000));
-      const local = await Promise.race([pedido, limite]);
-      if (local && coordenadaValida(local.lat, local.lon)) {
-        rotaAtual.pontoInicial = {
-          tipo: 'gps',
-          descricao: 'Posição GPS usada ao otimizar',
-          lat: Number(local.lat),
-          lon: Number(local.lon),
-          accuracy: Number(local.accuracy || 0),
-          obtidaEm: Number(local.timestamp || Date.now()),
-          status: 'ok'
-        };
-        return rotaAtual.pontoInicial;
-      }
-    } catch (_) {}
+    // Com um ponto de partida válido não vale a pena esperar: uma tentativa de até 5 s.
+    // Sem nenhum, o GPS frio pode passar de 12 s (ainda mais logo após importar uma planilha grande):
+    // tenta até 3 vezes antes de desistir. Permissão negada encerra na hora.
+    const tentativas = temAtual ? 1 : 3;
+    let negada = false;
+    for (let i = 1; i <= tentativas && !negada; i++) {
+      if (i > 1) atualizarProcessamento('Procurando sinal de GPS', `Tentativa ${i} de ${tentativas}. Em local aberto o sinal chega mais rápido.`);
+      try {
+        // Posição de até 5 min vale como ponto de partida: pedir uma nova atrasava toda otimização.
+        const pedido = Promise.resolve(global.PacoteEMatoLocalizacaoAtual?.obter?.({ forcar: false, idadeMaxMs: 300000 }))
+          .catch(erro => { if (erro?.code === 'GEO_NEGADA') negada = true; return null; });
+        const limite = new Promise(resolve => setTimeout(() => resolve(null), temAtual ? 5000 : 13000));
+        const local = await Promise.race([pedido, limite]);
+        if (local && coordenadaValida(local.lat, local.lon)) {
+          rotaAtual.pontoInicial = {
+            tipo: 'gps',
+            descricao: 'Posição GPS usada ao otimizar',
+            lat: Number(local.lat),
+            lon: Number(local.lon),
+            accuracy: Number(local.accuracy || 0),
+            obtidaEm: Number(local.timestamp || Date.now()),
+            status: 'ok'
+          };
+          return rotaAtual.pontoInicial;
+        }
+      } catch (_) {}
+    }
 
     // Contingência: uma rota já carregada pode manter a última origem válida.
-    if (pontoValido(atual)) return atual;
-    throw new Error('Não foi possível obter sua localização. Ative a permissão de localização e tente novamente.');
+    if (temAtual) return atual;
+    throw new Error(negada
+      ? 'Não foi possível obter sua localização. Ative a permissão de localização e tente novamente.'
+      : 'O GPS não respondeu. Confira se a localização está ligada, vá para um local aberto e toque em Otimizar novamente.');
   }
 
   function preencherRevisaoOtimizacao() {

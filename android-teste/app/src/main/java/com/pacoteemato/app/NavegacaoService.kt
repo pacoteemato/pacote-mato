@@ -37,7 +37,10 @@ class NavegacaoService : Service(), LocationListener {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    private var ultimoStartId = 0
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        ultimoStartId = startId
         if (intent?.action == ACAO_PARAR) { parar(); return START_NOT_STICKY }
         val titulo = intent?.getStringExtra("titulo") ?: "Radian — navegando"
         val intervalo = intent?.getLongExtra("intervaloMs", 1000L) ?: 1000L
@@ -130,7 +133,9 @@ class NavegacaoService : Service(), LocationListener {
         try { tts?.shutdown() } catch (_: Exception) {}; tts = null; ttsPronto = false
         try { lm?.removeUpdates(this) } catch (_: Exception) {}
         try { wake?.let { if (it.isHeld) it.release() } } catch (_: Exception) {}; wake = null
-        stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
+        // stopSelf(startId): se um novo startForegroundService já está na fila (parar seguido de iniciar), o serviço
+        // NÃO é derrubado. stopSelf() sem id causava ForegroundServiceDidNotStartInTimeException e fechava o app.
+        stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(ultimoStartId)
     }
 
     override fun onDestroy() { ativo = false; vigia.removeCallbacks(tarefaVigia); try { lm?.removeUpdates(this) } catch (_: Exception) {}; try { wake?.let { if (it.isHeld) it.release() } } catch (_: Exception) {}; super.onDestroy() }

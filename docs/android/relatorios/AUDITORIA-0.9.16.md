@@ -57,3 +57,14 @@ As telas não mudaram visualmente; a diferença está nos tempos. Não tenho um 
 
 ## 5. Autorização
 Nada foi publicado nem enviado a produção. Aguardo sua autorização para qualquer publicação.
+
+## 6. Adendo 0.9.17
+
+APK: `android-teste/saida/Radian-Teste-0.9.17-debug.apk`. 30/30 testes unitários [PC]. Nada testado em aparelho físico.
+
+| Problema | Correção | Prova |
+|---|---|---|
+| **Crash do app** (`ForegroundServiceDidNotStartInTimeException`) quando o GPS nativo era parado e reiniciado em sequência; visto no emulador com a localização desligada e o app em segundo plano | `stopSelf(startId)` em `NavegacaoService` (não derruba o serviço com um novo início na fila) | [EMU] reproduzido antes (app morreu); depois, 3 rodadas de 15 ciclos parar+iniciar sem exceção e "parar" ainda encerra o serviço |
+| Otimizar com GPS frio e sem ponto de partida desistia após uma espera de 13 s | até 3 tentativas; permissão negada encerra na hora; mensagem nova quando o GPS não responde; com ponto de partida válido nada muda | [PC] `gps-partida-tentativas`; [EMU] localização desligada e religada aos 18 s: mostrou "Procurando sinal de GPS" e calculou a rota |
+
+Não testado no emulador: o caminho "3 tentativas sem sinal → mensagem final" (só no teste unitário).
