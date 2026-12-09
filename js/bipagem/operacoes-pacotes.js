@@ -107,6 +107,25 @@
     return Array.isArray(parada.pacotesBipados) && parada.pacotesBipados.includes(codigo);
   }
 
+  // Versão em lote: calcula a chave física de cada parada UMA vez (a versão individual é O(n) por chamada,
+  // o que vira O(n²) ao desenhar uma lista grande). Retorna uma função parada -> quantidade, com o mesmo resultado.
+  function criarContadorPacotesFisicos(rota) {
+    const grupos = new Map();
+    (rota?.paradas || []).forEach(p => { const k = chaveFisica(p); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(p); });
+    const cache = new Map();
+    return parada => {
+      if (!rota || !parada) return 0;
+      const chave = chaveFisica(parada);
+      if (cache.has(chave)) return cache.get(chave);
+      const grupo = grupos.get(chave) || [];
+      const ativas = grupo.filter(p => !paradaFinalizada(p));
+      const unicos = new Set();
+      (ativas.length ? ativas : grupo).forEach(p => (p.pacotes || []).forEach(c => unicos.add(String(c))));
+      cache.set(chave, unicos.size);
+      return unicos.size;
+    };
+  }
+
   function quantidadePacotesFisicos(rota, parada) {
     if (!rota || !parada) return 0;
     const chave = chaveFisica(parada);
@@ -838,6 +857,7 @@
     processarCodigoOperacao,
     chaveFisica,
     quantidadePacotesFisicos,
+    criarContadorPacotesFisicos,
     _teste: Object.freeze({ identificarCodigo, adicionarSelecionados, removerSelecionados, recalcularTrajetoNaOrdem, executarMutacaoTeste, executarConferenciaTeste, chaveFisica })
   });
 })(window);

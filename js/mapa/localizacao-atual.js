@@ -41,8 +41,8 @@
     } catch (_) {}
   }
 
-  function recente(posicao) {
-    return !!posicao && Number.isFinite(Number(posicao.capturadaEm)) && (Date.now() - Number(posicao.capturadaEm)) <= MAX_IDADE_MS;
+  function recente(posicao, idadeMaxMs) {
+    return !!posicao && Number.isFinite(Number(posicao.capturadaEm)) && (Date.now() - Number(posicao.capturadaEm)) <= (Number(idadeMaxMs) > 0 ? Number(idadeMaxMs) : MAX_IDADE_MS);
   }
 
   async function permissao() {
@@ -55,9 +55,10 @@
 
   async function obter(opcoes) {
     const force = opcoes?.forcar === true;
-    if (!force && recente(ultima)) return ultima;
+    const idadeMax = Number(opcoes?.idadeMaxMs) > 0 ? Number(opcoes.idadeMaxMs) : 0;
+    if (!force && recente(ultima, idadeMax)) return ultima;
     const s = state();
-    if (!force && recente(s?.localizacaoAtual)) {
+    if (!force && recente(s?.localizacaoAtual, idadeMax)) {
       ultima = s.localizacaoAtual;
       return ultima;
     }

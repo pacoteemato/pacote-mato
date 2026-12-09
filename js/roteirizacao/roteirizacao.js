@@ -258,7 +258,8 @@
     atualizarProcessamento('Obtendo ponto de partida', 'Atualizando sua posição antes de calcular a rota.');
     try {
       // Usa a posição recente (≤45 s) se houver; senão pede uma nova, mas não espera mais de 5 s quando já existe um ponto de partida válido.
-      const pedido = Promise.resolve(global.PacoteEMatoLocalizacaoAtual?.obter?.({ forcar: false })).catch(() => null);
+      // Posição de até 5 min vale como ponto de partida: o GPS frio pode levar 10 s ou mais e atrasava toda otimização.
+      const pedido = Promise.resolve(global.PacoteEMatoLocalizacaoAtual?.obter?.({ forcar: false, idadeMaxMs: 300000 })).catch(() => null);
       const limite = new Promise(resolve => setTimeout(() => resolve(null), pontoValido(atual) ? 5000 : 13000));
       const local = await Promise.race([pedido, limite]);
       if (local && coordenadaValida(local.lat, local.lon)) {
@@ -1090,6 +1091,7 @@
 
     const termoBusca = String($('routingStopSearch')?.value || '').trim().toLowerCase();
     const multiplicidades = mapaMultiplicidades();
+    const contarFisicos = global.PacoteEMatoOperacoesPacotes?.criarContadorPacotesFisicos?.(rotaAtual);
     const listaFiltrada = obterParadasOrdenadas().filter(p => {
       if (!termoBusca) return true;
       const alvo = [enderecoExibicao(p), p.cidade, p.observacao, ...(p.pacotes || [])].join(' ').toLowerCase();
@@ -1124,7 +1126,7 @@
       const meta = document.createElement('div');
       meta.className = 'routing-stop-meta';
       const multi = multiplicidadeDaParada(p, multiplicidades);
-      const quantidadeFisica = global.PacoteEMatoOperacoesPacotes?.quantidadePacotesFisicos?.(rotaAtual, p) ?? (p.pacotes?.length || 0);
+      const quantidadeFisica = contarFisicos ? contarFisicos(p) : (global.PacoteEMatoOperacoesPacotes?.quantidadePacotesFisicos?.(rotaAtual, p) ?? (p.pacotes?.length || 0));
       const pacoteTexto = quantidadeFisica ? `${quantidadeFisica} ${quantidadeFisica === 1 ? 'pacote' : 'pacotes'}` : 'Sem código de pacote';
       meta.textContent = `${p.rotaGrupoTipo === 'adicao-bipagem' ? 'Adicionada por bipagem · ' : ''}${multi > 1 ? `${multi}x no mesmo endereço · ` : ''}${pacoteTexto} · ${statusGeoTexto(p)} · ${statusEntregaTexto(p)}`;
       body.append(address);
@@ -1184,15 +1186,23 @@
     }
   }
 
+  // Marcações finas de tempo (somente diagnóstico): preenchidas quando a importação pede.
+  let temposRender = null;
+  function medirRender(nome, fn) {
+    if (!temposRender) return fn();
+    const t = Date.now();
+    try { return fn(); } finally { temposRender[nome] = (temposRender[nome] || 0) + (Date.now() - t); }
+  }
+
   function renderizarTudo(opcoes) {
     if (!rotaAtual) return;
-    aplicarRotaNoState();
-    renderizarResumo();
-    renderizarLista();
-    renderizarParadaSelecionada();
-    renderizarDestino();
-    global.PacoteEMatoMapa?.renderizar({ fit: opcoes?.fit === true });
-    global.PacoteEMatoAppShell?.atualizarInicio?.();
+    medirRender('estadoMs', () => aplicarRotaNoState());
+    medirRender('resumoMs', () => renderizarResumo());
+    medirRender('listaMs', () => renderizarLista());
+    medirRender('selecionadaMs', () => renderizarParadaSelecionada());
+    medirRender('destinoMs', () => renderizarDestino());
+    medirRender('mapaMs', () => global.PacoteEMatoMapa?.renderizar({ fit: opcoes?.fit === true }));
+    medirRender('inicioMs', () => global.PacoteEMatoAppShell?.atualizarInicio?.());
   }
 
   async function carregarRotaAtiva() {
@@ -1372,9 +1382,11 @@
       });
       rotaImportacaoPendente = candidata;
       resultadoImportacaoPendente = resultado;
+      // Aquece o GPS enquanto o usuário confere a rota: a otimização encontra a posição pronta.
+      try { Promise.resolve(global.PacoteEMatoLocalizacaoAtual?.obter?.({ forcar: false, idadeMaxMs: 300000 })).catch(() => {}); } catch (_) {}
       fluxo?.atualizarEtapa?.('Finalizando a importação e preparando o mapa.');
       await confirmarImportacaoPendente(); lap('salvarEExibirMs');
-      registrarTempos('importacao', Object.assign({ paradas: resultado.paradas.length, totalMs: Date.now() - tImp }, tempos));
+      registrarTempos('importacao', Object.assign({ paradas: resultado.paradas.length, totalMs: Date.now() - tImp }, tempos, ultimoTemposRender || {}));
     } catch (erro) {
       console.error('Radian: falha na importação XLSX.', erro);
       fluxo?.mostrarErro?.(erro?.message || 'Não foi possível importar a planilha.', file.name);
@@ -1389,6 +1401,7 @@
     return rotaAtual?.rotaOtimizada === true && rotaAtual?.precisaRecalculo !== true;
   }
 
+  let ultimoTemposRender = null;
   async function confirmarImportacaoPendente() {
     if (!rotaImportacaoPendente) return;
     const candidata = rotaImportacaoPendente;
@@ -1418,10 +1431,16 @@
       global.appState.roteirizacao.paradaSelecionadaId = primeiraImportada;
       global.appState.roteirizacao.proximaParadaId = primeiraImportada;
     }
+    temposRender = {};
+    let tc = Date.now();
     await global.PacoteEMatoRotaStore.salvarRota(rotaAtual, { ativa: true });
+    temposRender.salvarRotaMs = Date.now() - tc; tc = Date.now();
     global.PacoteEMatoFluxoImportacao?.fechar?.();
     renderizarTudo({ fit: true });
+    temposRender.renderizarTudoMs = Date.now() - tc; tc = Date.now();
     definirEstadoPainel('expanded');
+    temposRender.painelMs = Date.now() - tc;
+    ultimoTemposRender = temposRender; temposRender = null;
     // Após importar, leva o mapa imediatamente para a área real das paradas.
     // O pequeno atraso permite o bottom sheet assumir o tamanho final antes do fit.
     setTimeout(() => global.PacoteEMatoMapa?.ajustarParadasImportadas?.(), 180);
@@ -2619,6 +2638,12 @@
     return true;
   }
 
+  // Abre o cartão do Destino final (usado pelo menu da rota em andamento): expande a folha e leva o foco ao campo.
+  function abrirDestinoFinal() {
+    definirEstadoPainel('expanded');
+    setTimeout(() => { const card = $('routingDestinoCard'); try { card?.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) {} $('routingDestinoInput')?.focus?.({ preventScroll: true }); }, 220);
+  }
+
   function renderizarDestino() {
     const resumo = $('routingDestinoResumo'); if (!resumo) return;
     const f = rotaAtual?.pontoFinal, casa = lerMinhaCasa();
@@ -2911,6 +2936,7 @@
     renderizarTudo,
     selecionarParada,
     abrirEditor,
+    abrirDestinoFinal,
     geocodificarTodas,
     otimizarRota,
     aplicarConfiguracoesNaRota,
