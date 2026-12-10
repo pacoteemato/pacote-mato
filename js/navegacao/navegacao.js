@@ -1078,7 +1078,16 @@
       merge:'Entre na via',mergeright:'Entre à direita',mergeleft:'Entre à esquerda',
       destinationreached:'Você chegou ao destino',destinationreachedright:'Você chegou ao destino',destinationreachedleft:'Você chegou ao destino'
     };
-    return frases[tipo] || 'Siga a rota destacada';
+    if(frases[tipo]) return frases[tipo];
+    // Motor offline: o tipo é genérico ("turn", "new name", "fork"...) e a direção vem no modificador.
+    // Sem modificador, ou na saída/chegada, mantém a frase neutra: nunca inventa direção.
+    if(!/^(depart|arrive|destination)/.test(tipo)) {
+      const porModificador={right:'Vire à direita',left:'Vire à esquerda','slight right':'Mantenha-se à direita','slight left':'Mantenha-se à esquerda',
+        'sharp right':'Faça uma curva acentuada à direita','sharp left':'Faça uma curva acentuada à esquerda',uturn:'Faça o retorno',straight:'Continue em frente'};
+      const mod=String(inst?.modificador || inst?.modifier || '').toLowerCase();
+      if(porModificador[mod]) return porModificador[mod];
+    }
+    return 'Siga a rota destacada';
   }
 
   function fraseManobra(inst, {comRua=true,pontuar=false}={}) {

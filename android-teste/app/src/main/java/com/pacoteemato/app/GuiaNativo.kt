@@ -68,7 +68,7 @@ class GuiaNativo(
             val limDesvio = max(40.0, 2.5 * (if (acc > 0) acc else 20.0))
             if (melhor > limDesvio) {
                 foraSeguidos++
-                if (foraSeguidos >= 3 && !desvioAvisado) { desvioAvisado = true; ev.add(Evento.Fala("Recalculando.", "desvio", true)); ev.add(Evento.Desvio(melhor)) }
+                if (foraSeguidos >= 3 && !desvioAvisado) { desvioAvisado = true; ev.add(Evento.Fala("Você saiu da rota.", "desvio", true)); ev.add(Evento.Desvio(melhor)) }
             } else if (melhor < 25.0) { if (desvioAvisado) ev.add(Evento.NaRota); foraSeguidos = 0; desvioAvisado = false }
             if (!desvioAvisado) falarManobra(velMs, ev)
         }

@@ -55,6 +55,7 @@ class NavegacaoService : Service(), LocationListener {
         renovarWake(true)
         intervaloAtual = intervalo; ultimoFixEm = SystemClock.elapsedRealtime()
         iniciarGps(intervalo)
+        garantirTts() // carrega a voz já no início: criada só na 1ª posição, a primeira fala se perdia
         ativo = true
         vigia.removeCallbacks(tarefaVigia); vigia.postDelayed(tarefaVigia, 10_000L)
         return START_NOT_STICKY
@@ -115,7 +116,8 @@ class NavegacaoService : Service(), LocationListener {
         val acc = if (l.hasAccuracy()) l.accuracy.toDouble() else 20.0
         val vel = if (l.hasSpeed()) l.speed.toDouble() else 0.0
         for (e in g.atualizar(l.latitude, l.longitude, acc, vel)) when (e) {
-            is GuiaNativo.Evento.Fala -> { if (ttsPronto && vozLigada) tts?.speak(e.texto, if (e.urgente) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, e.chave) }
+            is GuiaNativo.Evento.Fala -> { android.util.Log.i("RadianGuia", "m=" + g.progressoM.toInt() + " voz=" + (ttsPronto && vozLigada) + " " + e.chave + " | " + e.texto)
+                if (ttsPronto && vozLigada) tts?.speak(e.texto, if (e.urgente) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, e.chave) }
             is GuiaNativo.Evento.Desvio -> postar("{\"tipo\":\"desvio\",\"distM\":" + e.distM.toInt() + ",\"ts\":" + System.currentTimeMillis() + "}")
             is GuiaNativo.Evento.Chegada -> postar("{\"tipo\":\"chegada\",\"id\":\"" + e.paradaId.replace("\"", "") + "\",\"ts\":" + System.currentTimeMillis() + "}")
             is GuiaNativo.Evento.NaRota -> postar("{\"tipo\":\"na_rota\",\"ts\":" + System.currentTimeMillis() + "}")

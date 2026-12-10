@@ -98,3 +98,13 @@ Corrigido antes de ligar por padrão:
 
 [EMU] Mesmo percurso (~2,4 km, rota de teste): nativa com tela bloqueada 11 pedidos de fala; voz do app com tela ligada 13. Sem exceções. O texto falado pelo guia nativo não é registrado no log: conferir no aparelho se cada frase sai no lugar certo.
 Após desbloquear, o botão pode mostrar "Voz ligada · testar" (estado da voz do app, comportamento anterior).
+
+## 9. Adendo 0.9.20: conteúdo das falas e saída da rota
+
+APK: `android-teste/saida/Radian-Teste-0.9.20-debug.apk`. 33/33 testes [PC] + 4/4 do guia nativo (JVM). Nada testado em aparelho físico.
+
+- Texto e local das falas nativas conferidos pelo log (`RadianGuia`): as manobras do trecho saíram com a rua certa, o aviso final ~40 m antes. [EMU]
+- Corrigido: rotas do motor offline só falavam "Siga a rota destacada" nas curvas (as duas vozes). Agora dizem a direção. [PC + EMU]
+- Corrigido: fora da rota o guia nativo dizia "Recalculando" sem haver recálculo; agora diz "Você saiu da rota".
+- Voz nativa carregada no início do serviço (numa rodada a primeira fala se perdeu).
+- **Pendente:** com a tela bloqueada a WebView para de receber o GPS após algum tempo, então a rota **não é recalculada** até desbloquear. Em 1 de 3 rodadas o recálculo foi visto após desbloquear (nas outras o GPS simulado tinha voltado para a rota).
