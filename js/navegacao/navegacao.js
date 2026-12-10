@@ -1311,6 +1311,8 @@
       const instructionId=idInstrucaoVoz(inst);
       const modulo=moduloVozNavegacao();
       modulo?.definirInstrucaoAtual?.(instructionId);
+      // Com o guia nativo ativo é o serviço Android que fala; a voz do app fica calada (senão saem as duas).
+      const vozApp=global.RadianNavNativo?.ativo?.()?null:modulo;
       if(instructionSpeechState.instructionId!==instructionId) instructionSpeechState={instructionId,falouLonge:false,falouPerto:false,falouAgora:false};
       const limites=limitesFalaPorVelocidade();
       const podeFalar=retaRelevante(lista,indice);
@@ -1329,13 +1331,13 @@
       };
       if(podeFalar && dist<=limites.agora && !instructionSpeechState.falouAgora){
         fase='agora'; textoFalado=`${fraseTTS}${depois}`;
-        modulo?.falarInstrucaoNavegacao?.({instructionId,fase,texto:textoFalado,urgente:true,minIntervaloMs:1200,onStarted:()=>confirmarFaseFalou('agora')});
+        vozApp?.falarInstrucaoNavegacao?.({instructionId,fase,texto:textoFalado,urgente:true,minIntervaloMs:1200,onStarted:()=>confirmarFaseFalou('agora')});
       } else if(podeFalar && dist<=limites.perto && !instructionSpeechState.falouPerto){
         fase='perto'; textoFalado=`Em ${distanciaNaturalFala(dist)} metros, ${fraseTTS.charAt(0).toLocaleLowerCase('pt-BR')+fraseTTS.slice(1)}${depois}`;
-        modulo?.falarInstrucaoNavegacao?.({instructionId,fase,texto:textoFalado,minIntervaloMs:2500,onStarted:()=>confirmarFaseFalou('perto')});
+        vozApp?.falarInstrucaoNavegacao?.({instructionId,fase,texto:textoFalado,minIntervaloMs:2500,onStarted:()=>confirmarFaseFalou('perto')});
       } else if(podeFalar && dist<=limites.longe && dist>limites.perto+35 && !instructionSpeechState.falouLonge){
         fase='longe'; textoFalado=`Em ${distanciaNaturalFala(dist)} metros, ${fraseTTS.charAt(0).toLocaleLowerCase('pt-BR')+fraseTTS.slice(1)}`;
-        modulo?.falarInstrucaoNavegacao?.({instructionId,fase,texto:textoFalado,minIntervaloMs:3000,onStarted:()=>confirmarFaseFalou('longe')});
+        vozApp?.falarInstrucaoNavegacao?.({instructionId,fase,texto:textoFalado,minIntervaloMs:3000,onStarted:()=>confirmarFaseFalou('longe')});
       }
       atualizarDiagnosticoManobra(inst,tipoVisual,fraseVisual,textoFalado||fraseTTS,dist,fase);
     } else if(inst) atualizarDiagnosticoManobra(inst,tipoVisual,fraseVisual,fraseTTS,dist,'idle');
@@ -1706,7 +1708,7 @@
     const pts=[];geometriaPontos(rota?.geometria).forEach(c=>pts.push(Number(c[1]),Number(c[0])));
     const manobras=(Array.isArray(rota?.instrucoes)?rota.instrucoes:[]).filter(i=>Number.isFinite(Number(i.toIndex))).map(i=>({idx:Number(i.toIndex),frase:String(fraseManobra(i)||'').trim()})).filter(m=>m.frase);
     const paradas=paradasPorOrdem().filter(p=>!['entregue','concluida','nao_entregue'].includes(p.statusEntrega)&&Number.isFinite(Number(p.latitude))&&Number.isFinite(Number(p.longitude))).map(p=>({id:String(p.id),lat:Number(p.latitude),lon:Number(p.longitude)}));
-    return {pts,manobras,paradas};
+    return {pts,manobras,paradas,voz:vozAtiva===true};
   }
   function processarPosicao(pos) {
     try{global.RadianNavNativo?.sincronizar?.(dadosGuiaNativo);}catch(_){}

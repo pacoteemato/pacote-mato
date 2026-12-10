@@ -4,7 +4,7 @@
   'use strict';
   const BASE = 'radian-teste/mod/'; const MODS = ['locales.js', 'gps-nativo.js', 'mvt-vias.js', 'rtiles.js', 'radian-engine.js', 'radian-geocoder.js', 'indice-compacto.js', 'radian-maps.js', 'perfil-dispositivo.js', 'diagnostico.js'];
   /* Diagnóstico (só números; relatório anonimizado): ver js/core/diagnostico.js */
-  let DIAG = null, DIAG_REST = false; const diag = () => { const d = diag0(); if (!DIAG_REST) { DIAG_REST = true; try { d.restaurarTestes(JSON.parse(localStorage.getItem('rt_testes') || '[]')); } catch (_) {} } return d; }; const salvaTestes = () => { try { localStorage.setItem('rt_testes', JSON.stringify(diag().testesSalvos())); } catch (_) {} }; const diag0 = () => DIAG || (DIAG = RadianDiagnostico.criar({ versao: '0.9.17-radian-teste', plataforma: window.Android && Android.aparelhoInfo ? String(Android.aparelhoInfo()).split(' / ')[1] : 'web', aparelho: window.Android && Android.aparelhoInfo ? String(Android.aparelhoInfo()).split(' / ')[0] : 'web', ramGB: navigator.deviceMemory, nucleos: navigator.hardwareConcurrency, perfil: ESTADO.perfil && ESTADO.perfil.atual().id }));
+  let DIAG = null, DIAG_REST = false; const diag = () => { const d = diag0(); if (!DIAG_REST) { DIAG_REST = true; try { d.restaurarTestes(JSON.parse(localStorage.getItem('rt_testes') || '[]')); } catch (_) {} } return d; }; const salvaTestes = () => { try { localStorage.setItem('rt_testes', JSON.stringify(diag().testesSalvos())); } catch (_) {} }; const diag0 = () => DIAG || (DIAG = RadianDiagnostico.criar({ versao: '0.9.18-radian-teste', plataforma: window.Android && Android.aparelhoInfo ? String(Android.aparelhoInfo()).split(' / ')[1] : 'web', aparelho: window.Android && Android.aparelhoInfo ? String(Android.aparelhoInfo()).split(' / ')[0] : 'web', ramGB: navigator.deviceMemory, nucleos: navigator.hardwareConcurrency, perfil: ESTADO.perfil && ESTADO.perfil.atual().id }));
   let geoMsAcum = 0;
   const ESTADO = { perfil: null, maps: null, geo: null, motor: null, regiaoGeo: null, regiaoMalha: null };
   const $ = (t, a, h) => { const e = document.createElement(t); if (a) Object.assign(e, a); if (h != null) e.innerHTML = h; return e; };
@@ -152,7 +152,7 @@
     window.RadianNavNativoEvento = e => { try { if (e.tipo === 'desvio') diag().evento('desvioNativo'); console.log('[navNativo]', JSON.stringify(e)); } catch (_) {} };
     document.addEventListener('visibilitychange', () => { if (ligado && !document.hidden) drenar().forEach(window.RadianNavNativoEvento); }); // voltou do segundo plano: lê o que o serviço registrou
     return { ativo: () => ligado,
-      sincronizar(dados) { if (!on()) { if (ligado) this.parar(); return; } const d = dados(), s = d.pts.length + ':' + d.pts[0] + ':' + d.pts[d.pts.length - 1] + ':' + d.manobras.length + ':' + d.paradas.map(p => p.id).join(',');
+      sincronizar(dados) { if (!on()) { if (ligado) this.parar(); return; } const d = dados(); if (Android.navNativoVoz) Android.navNativoVoz(d.voz !== false); const s = d.pts.length + ':' + d.pts[0] + ':' + d.pts[d.pts.length - 1] + ':' + d.manobras.length + ':' + d.paradas.map(p => p.id).join(',');
         if (s === sig && ligado) return; if (d.pts.length < 4) return; ligado = !!Android.navNativoIniciar(JSON.stringify(d)); sig = ligado ? s : ''; },
       parar() { if (ligado) { try { Android.navNativoParar(); } catch (_) {} } ligado = false; sig = ''; } }; })();
   window.RadianNavNativo = NAVN;

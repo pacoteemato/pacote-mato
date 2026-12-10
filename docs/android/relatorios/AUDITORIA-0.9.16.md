@@ -68,3 +68,21 @@ APK: `android-teste/saida/Radian-Teste-0.9.17-debug.apk`. 30/30 testes unitário
 | Otimizar com GPS frio e sem ponto de partida desistia após uma espera de 13 s | até 3 tentativas; permissão negada encerra na hora; mensagem nova quando o GPS não responde; com ponto de partida válido nada muda | [PC] `gps-partida-tentativas`; [EMU] localização desligada e religada aos 18 s: mostrou "Procurando sinal de GPS" e calculou a rota |
 
 Não testado no emulador: o caminho "3 tentativas sem sinal → mensagem final" (só no teste unitário).
+
+## 7. Adendo 0.9.18: teste com planilha real e navegação [EMU]
+
+APK: `android-teste/saida/Radian-Teste-0.9.18-debug.apk`. 31/31 testes unitários [PC]. Emulador sem internet, GPS simulado. Nada testado em aparelho físico. A rota da planilha foi apagada do emulador ao final.
+
+| Teste | Resultado |
+|---|---|
+| Importar planilha real (10 paradas, perfil SPX) | 1,2 s após escolher "Nova rota" |
+| Otimizar com mapa offline | 9,3 km / 18 min; cálculo 3 s; primeira vez 35 s no total (30 s salvando/exibindo), segunda 7 s |
+| Destino final por endereço | achado a 5 m; rota de 11,2 km terminando a 5 m do destino |
+| Tela bloqueada, modo padrão | GPS continua (56 posições em 124 s), **sem nenhuma fala** (a voz do app pausa em segundo plano, por projeto) |
+| Tela bloqueada, navegação nativa ligada (painel "R") | 14 falas em português em ~2 min |
+
+Defeitos corrigidos (só afetavam a navegação nativa ligada):
+- as duas vozes falavam juntas com a tela ligada: depois, 13 falas nativas e 0 do app em 80 s;
+- o botão de mudo não calava a voz nativa: depois, 0 falas em 70 s no mudo.
+
+Modo padrão após a correção: 15 falas do app em 80 s de percurso.

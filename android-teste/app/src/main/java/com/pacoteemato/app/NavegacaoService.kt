@@ -115,7 +115,7 @@ class NavegacaoService : Service(), LocationListener {
         val acc = if (l.hasAccuracy()) l.accuracy.toDouble() else 20.0
         val vel = if (l.hasSpeed()) l.speed.toDouble() else 0.0
         for (e in g.atualizar(l.latitude, l.longitude, acc, vel)) when (e) {
-            is GuiaNativo.Evento.Fala -> { if (ttsPronto) tts?.speak(e.texto, if (e.urgente) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, e.chave) }
+            is GuiaNativo.Evento.Fala -> { if (ttsPronto && vozLigada) tts?.speak(e.texto, if (e.urgente) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, e.chave) }
             is GuiaNativo.Evento.Desvio -> postar("{\"tipo\":\"desvio\",\"distM\":" + e.distM.toInt() + ",\"ts\":" + System.currentTimeMillis() + "}")
             is GuiaNativo.Evento.Chegada -> postar("{\"tipo\":\"chegada\",\"id\":\"" + e.paradaId.replace("\"", "") + "\",\"ts\":" + System.currentTimeMillis() + "}")
             is GuiaNativo.Evento.NaRota -> postar("{\"tipo\":\"na_rota\",\"ts\":" + System.currentTimeMillis() + "}")
@@ -152,6 +152,7 @@ class NavegacaoService : Service(), LocationListener {
         @Volatile var guia: GuiaNativo? = null
         @Volatile var ultimoProgressoM = 0
         @Volatile var ultimoDistRotaM = 0
+        @Volatile var vozLigada = true // botão de voz da tela de navegação; mudo também vale para o guia nativo
         val eventos = ConcurrentLinkedQueue<String>()
     }
 }

@@ -1002,6 +1002,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
          * Exige o GPS nativo ligado. Substitui qualquer guia anterior (rota recalculada). Retorna false se inválido.
          */
         @JavascriptInterface
+        fun navNativoVoz(ligada: Boolean) { NavegacaoService.vozLigada = ligada }
+
+        @JavascriptInterface
         fun navNativoIniciar(json: String?): Boolean {
             return try {
                 val o = org.json.JSONObject(json ?: return false)
