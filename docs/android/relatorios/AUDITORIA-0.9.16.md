@@ -86,3 +86,15 @@ Defeitos corrigidos (só afetavam a navegação nativa ligada):
 - o botão de mudo não calava a voz nativa: depois, 0 falas em 70 s no mudo.
 
 Modo padrão após a correção: 15 falas do app em 80 s de percurso.
+
+## 8. Adendo 0.9.19: navegação nativa ligada por padrão
+
+APK: `android-teste/saida/Radian-Teste-0.9.19-debug.apk`. 32/32 testes unitários [PC]. Autorizado pelo usuário. Desliga no painel "R"; quem já tinha desmarcado continua desligado.
+
+Corrigido antes de ligar por padrão:
+- **manobras no lugar errado**: o guia nativo usava o índice local de cada trecho, errado do 2º trecho em diante;
+- anunciava "você chegou" em qualquer parada pendente por perto (agora só a próxima);
+- calava os avisos "todas as paradas tratadas" e "siga até o ponto final".
+
+[EMU] Mesmo percurso (~2,4 km, rota de teste): nativa com tela bloqueada 11 pedidos de fala; voz do app com tela ligada 13. Sem exceções. O texto falado pelo guia nativo não é registrado no log: conferir no aparelho se cada frase sai no lugar certo.
+Após desbloquear, o botão pode mostrar "Voz ligada · testar" (estado da voz do app, comportamento anterior).

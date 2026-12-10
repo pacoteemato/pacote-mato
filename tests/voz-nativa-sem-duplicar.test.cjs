@@ -10,4 +10,7 @@ assert.ok(nav.includes('voz:vozAtiva===true'));
 assert.ok(ler('android-teste/radian-teste/radian-android-teste.js').includes('Android.navNativoVoz(d.voz !== false)'));
 assert.ok(ler('android-teste/app/src/main/java/com/pacoteemato/app/NavegacaoService.kt').includes('ttsPronto && vozLigada'));
 assert.ok(ler('android-teste/app/src/main/java/com/pacoteemato/app/MainActivity.kt').includes('fun navNativoVoz('));
+assert.ok(nav.includes("!/^route:/.test("), 'avisos da rota continuam na voz do app');
+assert.ok(nav.includes('const alvo=proxima();'), 'guia nativo recebe só a próxima parada');
+assert.ok(ler('android-teste/radian-teste/radian-android-teste.js').includes("getItem('rt_nav_nativo') !== '0'"), 'ligada por padrão');
 console.log('voz-nativa-sem-duplicar OK');

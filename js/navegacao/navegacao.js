@@ -962,7 +962,8 @@
   }
   moduloVozNavegacao()?.configurarContexto?.(contextoVozNavegacao);
   function falar(texto, chave, opcoes = {}) {
-    if (global.RadianNavNativo?.ativo?.()) return false; // o serviço nativo já fala (evita voz duplicada)
+    // O serviço nativo já fala manobras e chegada (evita voz duplicada). Avisos da rota ("route:") ele não tem: continuam aqui.
+    if (global.RadianNavNativo?.ativo?.() && !/^route:/.test(String(chave||''))) return false;
     if (!navegacaoInternaAtiva() || !vozAtiva || !texto) return false;
     const modulo = moduloVozNavegacao();
     if (!modulo) return false;
@@ -1706,8 +1707,12 @@
   // Guia nativo (Kotlin, só no APK Radian Teste): dados da rota para o serviço que guia por voz com a tela bloqueada. Sem o módulo, nada acontece.
   function dadosGuiaNativo(){
     const pts=[];geometriaPontos(rota?.geometria).forEach(c=>pts.push(Number(c[1]),Number(c[0])));
-    const manobras=(Array.isArray(rota?.instrucoes)?rota.instrucoes:[]).filter(i=>Number.isFinite(Number(i.toIndex))).map(i=>({idx:Number(i.toIndex),frase:String(fraseManobra(i)||'').trim()})).filter(m=>m.frase);
-    const paradas=paradasPorOrdem().filter(p=>!['entregue','concluida','nao_entregue'].includes(p.statusEntrega)&&Number.isFinite(Number(p.latitude))&&Number.isFinite(Number(p.longitude))).map(p=>({id:String(p.id),lat:Number(p.latitude),lon:Number(p.longitude)}));
+    // Mesmo ponto, frase e filtro da voz do app. O índice tem de ser o GLOBAL: toIndex recomeça a cada trecho entre paradas.
+    const lista=Array.isArray(rota?.instrucoes)?rota.instrucoes:[];
+    const manobras=lista.map((inst,k)=>{const idx=indiceGlobalInstrucao(inst,'to');return idx!=null&&retaRelevante(lista,k)?{idx,frase:String(fraseManobra(inst,{comRua:true,pontuar:true})||'').trim()}:null;}).filter(m=>m&&m.frase);
+    // Só a próxima parada, como a voz do app: passar perto de uma entrega futura não anuncia "você chegou".
+    const alvo=proxima();
+    const paradas=alvo&&coordenadaValida(alvo.latitude,alvo.longitude)?[{id:String(alvo.id),lat:Number(alvo.latitude),lon:Number(alvo.longitude)}]:[];
     return {pts,manobras,paradas,voz:vozAtiva===true};
   }
   function processarPosicao(pos) {
