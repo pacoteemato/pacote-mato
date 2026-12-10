@@ -117,6 +117,12 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             a.webView.post { a.webView.evaluateJavascript("window.RadianNavNativoEvento&&window.RadianNavNativoEvento(" + json + ")", null) }
         }
 
+        /** Saída da rota com a tela bloqueada: deixa a página rodar tempo suficiente para recalcular. */
+        fun acordarPagina(ms: Long) {
+            val a = instancia ?: return
+            a.webView.post { (a.webView as? WebViewNavegacao)?.acordar(ms) }
+        }
+
         fun enviarFixGps(json: String) {
             val a = instancia ?: return
             a.webView.post { a.webView.evaluateJavascript("window.RadianGpsNativo&&window.RadianGpsNativo(" + json + ")", null) }

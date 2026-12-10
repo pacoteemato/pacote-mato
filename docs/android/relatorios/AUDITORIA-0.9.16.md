@@ -108,3 +108,20 @@ APK: `android-teste/saida/Radian-Teste-0.9.20-debug.apk`. 33/33 testes [PC] + 4/
 - Corrigido: fora da rota o guia nativo dizia "Recalculando" sem haver recálculo; agora diz "Você saiu da rota".
 - Voz nativa carregada no início do serviço (numa rodada a primeira fala se perdeu).
 - **Pendente:** com a tela bloqueada a WebView para de receber o GPS após algum tempo, então a rota **não é recalculada** até desbloquear. Em 1 de 3 rodadas o recálculo foi visto após desbloquear (nas outras o GPS simulado tinha voltado para a rota).
+
+## 10. Adendo 0.9.21: recálculo com a tela bloqueada
+
+APK: `android-teste/saida/Radian-Teste-0.9.21-debug.apk`. 34/34 testes [PC] + 4/4 do guia nativo (JVM). Emulador apenas.
+
+Correção do adendo 9: a WebView **não** para de receber o GPS. A causa era o motor de rotas (Web Worker) ficar parado com a página escondida; o ajuste da posição à via esperava por ele e segurava todas as posições.
+
+- GPS não espera mais o ajuste à via (prazo de 0,8 s, um pedido pendente por vez).
+- Um recálculo por vez (ao desbloquear saíam ~50 simultâneos).
+- Na saída da rota o serviço nativo "acorda" a página por 30 s (e de novo a cada ~45 s se continuar fora).
+- [EMU] Tela bloqueada: dois recálculos concluídos em menos de 1 s cada, rota atualizada, GPS contínuo.
+- [EMU] Processador com tela bloqueada: 13% de um núcleo antes, 16% agora. (Descartada a opção de manter a página sempre visível: 53 a 66%.)
+- Só funciona com a navegação nativa ligada.
+
+Pendências observadas:
+- **Mapas e rotas do app de teste sumiram 2 vezes no emulador** (IndexedDB recriado). Reprodução deliberada (fechar à força durante a navegação) não repetiu. Causa desconhecida; conferir no aparelho.
+- Enquanto o motor offline não abriu (~1 min após abrir o app no emulador), o recálculo tenta o servidor de rotas de **produção**; o navegador bloqueia por CORS, mas o pedido de verificação chega ao servidor. Isolamento do app de teste a revisar.

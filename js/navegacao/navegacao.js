@@ -14,6 +14,7 @@
   let processandoStatus = false;
   let ultimoIdNota = '';
   let ultimoRecalculo = 0;
+  let recalculando = false; // um recálculo por vez: sem isto, cada posição fora da rota disparava outro
   let eventosForaRota = 0;
   let ultimaCentralizacao = 0;
   let ultimoRetomar = 0;
@@ -1623,7 +1624,7 @@
   }
 
   async function recalcular(motivo) {
-    if(!rota||!ultimaPosicao||!global.PacoteEMatoServicoRota) return false;
+    if(recalculando||!rota||!ultimaPosicao||!global.PacoteEMatoServicoRota) return false;
     atualizarPendentes();
     const destinoFinal = destinoFinalDaRota();
     if(!ordemPendente.length && !destinoFinal) return false;
@@ -1631,6 +1632,7 @@
     ordemPendente.forEach(p=>{if(coordenadaValida(p.latitude,p.longitude))points.push({lat:Number(p.latitude),lon:Number(p.longitude)});});
     if(destinoFinal) points.push({lat:Number(destinoFinal.lat),lon:Number(destinoFinal.lon)});
     if(points.length<2) return false;
+    recalculando=true; ultimoRecalculo=Date.now(); // conta já na tentativa: se falhar, o automático só repete em 60 s
     const btn=$('navRecalculateBtn');
     const textoBtn=btn?.textContent||'Recalcular rota';
     if(btn){btn.disabled=true;btn.textContent='Recalculando...';}
@@ -1654,7 +1656,7 @@
       if($('navGpsStatus')) $('navGpsStatus').textContent=motivo==='desvio'?'Rota recalculada após desvio':'Rota atualizada';
       return true;
     }catch(erro){global.notificar?.(erro?.message||'Não foi possível recalcular a rota.'); if($('navGpsStatus')) $('navGpsStatus').textContent='Não foi possível recalcular'; return false;}
-    finally{if(btn){btn.disabled=false;btn.textContent=textoBtn;}}
+    finally{recalculando=false;if(btn){btn.disabled=false;btn.textContent=textoBtn;}}
   }
 
   function bearingEntre(a,b){

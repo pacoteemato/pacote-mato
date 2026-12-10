@@ -69,6 +69,7 @@ class GuiaNativo(
             if (melhor > limDesvio) {
                 foraSeguidos++
                 if (foraSeguidos >= 3 && !desvioAvisado) { desvioAvisado = true; ev.add(Evento.Fala("Você saiu da rota.", "desvio", true)); ev.add(Evento.Desvio(melhor)) }
+                else if (desvioAvisado && foraSeguidos % 45 == 0) ev.add(Evento.Desvio(melhor)) // continua fora: nova chance de recalcular, sem repetir a fala
             } else if (melhor < 25.0) { if (desvioAvisado) ev.add(Evento.NaRota); foraSeguidos = 0; desvioAvisado = false }
             if (!desvioAvisado) falarManobra(velMs, ev)
         }

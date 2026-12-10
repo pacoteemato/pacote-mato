@@ -118,7 +118,7 @@ class NavegacaoService : Service(), LocationListener {
         for (e in g.atualizar(l.latitude, l.longitude, acc, vel)) when (e) {
             is GuiaNativo.Evento.Fala -> { android.util.Log.i("RadianGuia", "m=" + g.progressoM.toInt() + " voz=" + (ttsPronto && vozLigada) + " " + e.chave + " | " + e.texto)
                 if (ttsPronto && vozLigada) tts?.speak(e.texto, if (e.urgente) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, e.chave) }
-            is GuiaNativo.Evento.Desvio -> postar("{\"tipo\":\"desvio\",\"distM\":" + e.distM.toInt() + ",\"ts\":" + System.currentTimeMillis() + "}")
+            is GuiaNativo.Evento.Desvio -> { MainActivity.acordarPagina(30_000L); postar("{\"tipo\":\"desvio\",\"distM\":" + e.distM.toInt() + ",\"ts\":" + System.currentTimeMillis() + "}") }
             is GuiaNativo.Evento.Chegada -> postar("{\"tipo\":\"chegada\",\"id\":\"" + e.paradaId.replace("\"", "") + "\",\"ts\":" + System.currentTimeMillis() + "}")
             is GuiaNativo.Evento.NaRota -> postar("{\"tipo\":\"na_rota\",\"ts\":" + System.currentTimeMillis() + "}")
         }

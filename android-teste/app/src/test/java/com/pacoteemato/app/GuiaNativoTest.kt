@@ -23,6 +23,10 @@ class GuiaNativoTest {
         for (i in 1..6) ev += g.atualizar(-23.5 + 0.0005, -46.598, 5.0, 8.0)   // ~200 m para o lado
         assertEquals(1, ev.count { it is GuiaNativo.Evento.Desvio })
         assertTrue(falas(ev).contains("Você saiu da rota."))
+        // continua fora: pede novo recálculo de tempos em tempos, sem repetir a fala
+        val depois = ArrayList<GuiaNativo.Evento>(); for (i in 1..90) depois += g.atualizar(-23.5 + 0.0005, -46.598, 5.0, 8.0)
+        assertEquals(2, depois.count { it is GuiaNativo.Evento.Desvio })
+        assertTrue(depois.none { it is GuiaNativo.Evento.Fala && it.chave == "desvio" })
         val volta = g.atualizar(-23.5 + 0.0006, -46.6, 5.0, 8.0)
         assertTrue(volta.any { it is GuiaNativo.Evento.NaRota })
     }
