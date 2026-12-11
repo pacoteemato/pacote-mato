@@ -188,3 +188,50 @@ jobs:
           path: relatorios/
           if-no-files-found: ignore
           retention-days: 14
+
+  # Só quando pedido: escreva [otim-emulador] na mensagem do commit. Mede a otimização dentro do app (WebView) no emulador da nuvem.
+  otim-emulador:
+    name: Otimização no emulador (experimental)
+    continue-on-error: true
+    needs: [apk]
+    if: contains(github.event.head_commit.message, '[otim-emulador]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v8
+        with:
+          name: radian-apk-teste
+          path: apk
+      - name: Pacote de malha de teste (ruas reais do OpenStreetMap, SP)
+        run: |
+          mkdir pacotes-ci
+          node -e "require('fs').writeFileSync('pacotes-ci/sp.rgraph', require('zlib').gunzipSync(require('fs').readFileSync('tests/otimizacao/dados/sp.rgraph.gz')))"
+          node scripts/gerar-manifesto-mapas.cjs pacotes-ci/catalogo.json http://10.0.2.2:8765 "ci-malha-rgraph|SP malha viária (teste)|SP|1|-23.56,-46.595,-23.52,-46.555|pacotes-ci/sp.rgraph"
+          nohup node scripts/servir-mapas-teste.cjs pacotes-ci 8765 > servidor.log 2>&1 &
+          sleep 2; curl -s http://127.0.0.1:8765/catalogo.json | head -c 200
+      - name: Liberar aceleração KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Medir otimização no emulador
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          cores: 4
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
+          script: node scripts/ci/emulador-otimizacao.cjs apk
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: otimizacao-emulador
+          path: relatorios/
+          if-no-files-found: ignore
+          retention-days: 14
