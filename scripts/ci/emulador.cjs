@@ -1,7 +1,7 @@
 'use strict';
 // Teste no emulador da nuvem: instala o APK, abre SEM internet, atualiza por cima sem perder dados e confere o
 // guia nativo com a tela bloqueada (GPS simulado numa rota inventada). Não toca em nenhum serviço de produção.
-const { execFileSync } = require('node:child_process'), fs = require('node:fs'), path = require('node:path');
+const { execFileSync, spawn } = require('node:child_process'), fs = require('node:fs'), path = require('node:path');
 const P = 'com.pacoteemato.app.radianteste', pasta = process.argv[2];
 const apk = path.join(pasta, fs.readdirSync(pasta).find(n => n.endsWith('.apk')));
 const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 64 << 20, timeout: 180000 });
@@ -39,6 +39,8 @@ async function abrir() {
   for (const p of ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'POST_NOTIFICATIONS']) try { sh('pm grant ' + P + ' android.permission.' + p); } catch (_) {}
   sh('settings put secure location_mode 3');
   adb('logcat', '-c');
+  // grava o log enquanto roda: se o emulador cair, o que aconteceu até ali fica salvo
+  const gravador = spawn('adb', ['logcat'], { stdio: ['ignore', fs.openSync('relatorios/logcat-ao-vivo.txt', 'w'), 'ignore'] }); gravador.unref();
 
   confere('App abre sem internet', await abrir()); tela('1-aberto');
   confere('Interface carregada', await pagina('document.body.innerText.length > 40'));
@@ -78,4 +80,6 @@ async function abrir() {
   fs.writeFileSync('relatorios/emulador.md', md + '\n');
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + '\n');
   process.exit(falhas ? 1 : 0);
-})().catch(e => { console.error(e); tela('erro'); try { fs.writeFileSync('relatorios/logcat.txt', adb('logcat', '-d').slice(-4e6)); } catch (_) {} process.exit(1); });
+})().catch(e => { console.error(e); tela('erro');
+  const md = ['### Emulador Android: teste interrompido', '', 'Erro: ' + e.message, '', ...resultados.map(r => `- ${r[0]}: ${r[1] ? 'passou' : 'FALHOU'}`)].join('\n') + '\n'; fs.writeFileSync('relatorios/emulador.md', md); if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
+  try { fs.writeFileSync('relatorios/logcat.txt', adb('logcat', '-d').slice(-4e6)); } catch (_) {} process.exit(1); });
