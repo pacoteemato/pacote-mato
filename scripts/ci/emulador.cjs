@@ -33,6 +33,8 @@ async function abrir() {
 (async () => {
   fs.mkdirSync('relatorios', { recursive: true });
   sh('svc wifi disable'); sh('svc data disable');
+  // avisos do próprio Android do emulador não podem cobrir as telas salvas
+  sh('settings put secure immersive_mode_confirmations confirmed'); sh('settings put global hide_error_dialogs 1');
   adb('install', apk);
   for (const p of ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'POST_NOTIFICATIONS']) try { sh('pm grant ' + P + ' android.permission.' + p); } catch (_) {}
   sh('settings put secure location_mode 3');
