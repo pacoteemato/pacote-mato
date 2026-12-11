@@ -17,6 +17,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Vibração ao bipar no leitor de códigos -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <!-- Localização aproximada -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />

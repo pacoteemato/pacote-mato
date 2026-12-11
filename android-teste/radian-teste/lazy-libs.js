@@ -3,6 +3,13 @@
  * (leitura síncrona de arquivo LOCAL do APK: sem rede). Firebase e MapLibre continuam no início: o login e o mapa precisam deles. */
 (function () {
   'use strict';
+  // Isolamento (só no APK de teste): o servidor de rotas de PRODUÇÃO nem chega a ser chamado. O bloqueio nativo
+  // (MainActivity) continua; aqui a recusa acontece antes de o navegador criar o pedido ou a sua verificação prévia.
+  const PRODUCAO = /^https?:\/\/holy-frog-272c\.joaovitor250p\.workers\.dev([/:?#]|$)/i, buscar = window.fetch;
+  if (buscar) window.fetch = function (alvo, opcoes) {
+    if (PRODUCAO.test(String((alvo && alvo.url) || alvo))) return Promise.reject(new TypeError('Failed to fetch (produção bloqueada no Radian Teste)'));
+    return buscar.call(this, alvo, opcoes);
+  };
   const LIBS = { XLSX: 'vendor/xlsx.full.min.js', jspdf: 'vendor/jspdf.umd.min.js', pdfjsLib: 'vendor/pdf.min.js', QRCode: 'vendor/qrcode.min.js', Html5Qrcode: 'vendor/html5-qrcode.min.js' };
   const carregados = new Set(); window.__radianLibs = { tempos: {}, carregados: () => [...carregados] };
   function carregar(arq) { const x = new XMLHttpRequest(); x.open('GET', arq, false); x.send(); if (x.status !== 200 && x.status !== 0) throw new Error('lib ' + arq + ' → ' + x.status); return x.responseText; }
