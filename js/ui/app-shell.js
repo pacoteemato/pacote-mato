@@ -114,6 +114,7 @@
     // aplicação assíncrona. As demais trocas preservam o comportamento anterior.
     const retornoConfiguracoesParaRota = (document.body.dataset.pematoModule === 'configuracoes' && nome === 'roteirizacao');
     if (!retornoConfiguracoesParaRota) await global.PacoteEMatoConfiguracoes?.aguardarAplicacao?.();
+    if (nome === 'navegacao' && global.PEMATO_PAUSA_NAVEGACAO) nome = 'roteirizacao'; // navegação própria em pausa
     if (nome === 'navegacao') {
       const rotaParaNavegar = await global.PacoteEMatoRotaStore?.obterRotaAtiva?.();
       // Ao reabrir o app depois de finalizar, não restaurar o módulo de
