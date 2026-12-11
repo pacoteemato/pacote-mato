@@ -4,7 +4,7 @@
   "description": "Roteirização, otimização e organização de entregas para motoboys e entregadores.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#F6FAF8",
+  "background_color": "#FFFFFF",
   "theme_color": "#168B61",
   "orientation": "portrait",
   "icons": [
