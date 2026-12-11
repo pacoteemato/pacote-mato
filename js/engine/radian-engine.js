@@ -303,10 +303,13 @@
      * para o otimizador saber que ela só cabe no FIM da rota; antes, a rota saía com um trecho impossível no meio. */
     for (let i = 1; i < n; i++) { let conh = 0, fin = 0; for (let j = 0; j < n; j++) if (j !== i && mx.conhecido[i * n + j]) { conh++; if (Number.isFinite(mx.tempo[i * n + j])) fin++; }
       if (conh > 0 && fin === 0) { const pares = []; for (let j = 0; j < n; j++) if (j !== i && !mx.conhecido[i * n + j]) pares.push([i, j]); if (pares.length) motor.completarPares(mx, pares, o.maxS); } }
+    /* Orçamento de busca proporcional ao tamanho: a medição (tests/otimizacao/curva.cjs) mostrou que com 100 paradas 1,5 s de busca extra já dá a mesma rota que 6 s
+     * (0,0% de diferença em 3 cidades). 15 ms por parada, no mínimo 500 ms; nunca passa do que o perfil do aparelho permite. */
+    const ilsTotal = Math.min(o.ilsMs || 0, Math.max(500, 15 * (n - 1)));
     let ord, rodadas = 0, calculados = 0;
     const impossivel = seq => { for (let q = 1; q < seq.length; q++) if (mx.conhecido[seq[q - 1] * n + seq[q]] && !Number.isFinite(mx.tempo[seq[q - 1] * n + seq[q]])) return true; return false; };
-    for (; rodadas < 6 || (rodadas < 20 && ord && impossivel([0, ...ord.ordem, ...(o.temFim ? [n - 1] : [])])); rodadas++) { // passa de 6 rodadas só se a sequência ainda tem um trecho sem caminho
-      const C = custo(); ord = otimizarMatriz(C, n, !!o.temFim, { limiteMs: (rodadas === 0 ? (o.limiteMs || 3000) : Math.min(o.limiteMs || 3000, 800)), somenteVizinho: !!o.somenteVizinho, orMax: o.orMax, semJanela: o.semJanela, semente: o.semente, ilsMs: Math.round((o.ilsMs || 0) * (rodadas === 0 ? 0.6 : 0.4 / 3)), /* ILS: 60% do orçamento na 1ª rodada, 40% repartido nas seguintes */ inicial: ord ? ord.ordem : null }); const seq = [0, ...ord.ordem, ...(o.temFim ? [n - 1] : [])]; const faltam = [];
+    for (; rodadas < 6 || (rodadas < 9 && ord && impossivel([0, ...ord.ordem, ...(o.temFim ? [n - 1] : [])])); rodadas++) { // passa de 6 rodadas só se a sequência ainda tem um trecho sem caminho
+      const C = custo(); ord = otimizarMatriz(C, n, !!o.temFim, { limiteMs: (rodadas === 0 ? (o.limiteMs || 3000) : Math.min(o.limiteMs || 3000, 800)), somenteVizinho: !!o.somenteVizinho, orMax: o.orMax, semJanela: o.semJanela, semente: o.semente, ilsMs: Math.round(ilsTotal * (rodadas === 0 ? 0.6 : 0.4 / 3)), /* ILS: 60% do orçamento na 1ª rodada, 40% repartido nas seguintes */ inicial: ord ? ord.ordem : null }); const seq = [0, ...ord.ordem, ...(o.temFim ? [n - 1] : [])]; const faltam = [];
       for (let q = 1; q < seq.length; q++) if (!mx.conhecido[seq[q - 1] * n + seq[q]]) faltam.push([seq[q - 1], seq[q]]);
       if (!faltam.length && !impossivel(seq)) break; if (faltam.length) motor.completarPares(mx, faltam, o.maxS); calculados += faltam.length;
     }
