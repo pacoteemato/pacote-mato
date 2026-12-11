@@ -293,16 +293,22 @@
   /* Otimização com matriz esparsa: custos desconhecidos são ESTIMADOS (haversine calibrado pelos pares conhecidos), a solução é
    * otimizada, e só os arcos realmente usados (e ainda desconhecidos) são calculados de verdade. Repete até todos os arcos
    * da solução serem exatos (máx. 6 rodadas). Resultado final: custo EXATO da sequência na malha. */
+  const PROIBIDO = 1e7; // segundos: ~115 dias, maior que qualquer rota real
   function otimizarEsparso(motor, pontos, mx, opc) {
     const n = mx.n, o = opc || {}; const t0 = Date.now(); const razoes = [];
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (i !== j && mx.conhecido[i * n + j]) { const h = haversine(pontos[i].lat, pontos[i].lon, pontos[j].lat, pontos[j].lon); if (h > 50 && Number.isFinite(mx.tempo[i * n + j])) razoes.push(mx.tempo[i * n + j] / h); }
     razoes.sort((a, b) => a - b); const fator = (razoes.length ? razoes[razoes.length >> 1] : 0.15) * 1.25; // 1,25 = margem: estimativa pessimista evita escolher arcos "bons demais para ser verdade"
-    const custo = () => { const C = new Float64Array(n * n); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) C[i * n + j] = mx.conhecido[i * n + j] ? mx.tempo[i * n + j] : haversine(pontos[i].lat, pontos[i].lon, pontos[j].lat, pontos[j].lon) * fator; return C; };
+    const custo = () => { const C = new Float64Array(n * n); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const t = mx.tempo[i * n + j]; C[i * n + j] = mx.conhecido[i * n + j] ? (Number.isFinite(t) ? t : PROIBIDO) : haversine(pontos[i].lat, pontos[i].lon, pontos[j].lat, pontos[j].lon) * fator; } return C; }; // trecho sem caminho (mão única, retorno proibido) vira custo enorme, nunca Infinity: Infinity quebra a busca local e a rota saía com um trecho impossível
+    /* Parada sem saída (fim de rua de mão única, área isolada): nenhuma das vizinhas conhecidas é alcançável a partir dela. Calcula a linha inteira (uma só varredura)
+     * para o otimizador saber que ela só cabe no FIM da rota; antes, a rota saía com um trecho impossível no meio. */
+    for (let i = 1; i < n; i++) { let conh = 0, fin = 0; for (let j = 0; j < n; j++) if (j !== i && mx.conhecido[i * n + j]) { conh++; if (Number.isFinite(mx.tempo[i * n + j])) fin++; }
+      if (conh > 0 && fin === 0) { const pares = []; for (let j = 0; j < n; j++) if (j !== i && !mx.conhecido[i * n + j]) pares.push([i, j]); if (pares.length) motor.completarPares(mx, pares, o.maxS); } }
     let ord, rodadas = 0, calculados = 0;
-    for (; rodadas < 6; rodadas++) {
+    const impossivel = seq => { for (let q = 1; q < seq.length; q++) if (mx.conhecido[seq[q - 1] * n + seq[q]] && !Number.isFinite(mx.tempo[seq[q - 1] * n + seq[q]])) return true; return false; };
+    for (; rodadas < 6 || (rodadas < 20 && ord && impossivel([0, ...ord.ordem, ...(o.temFim ? [n - 1] : [])])); rodadas++) { // passa de 6 rodadas só se a sequência ainda tem um trecho sem caminho
       const C = custo(); ord = otimizarMatriz(C, n, !!o.temFim, { limiteMs: (rodadas === 0 ? (o.limiteMs || 3000) : Math.min(o.limiteMs || 3000, 800)), somenteVizinho: !!o.somenteVizinho, orMax: o.orMax, semJanela: o.semJanela, semente: o.semente, ilsMs: Math.round((o.ilsMs || 0) * (rodadas === 0 ? 0.6 : 0.4 / 3)), /* ILS: 60% do orçamento na 1ª rodada, 40% repartido nas seguintes */ inicial: ord ? ord.ordem : null }); const seq = [0, ...ord.ordem, ...(o.temFim ? [n - 1] : [])]; const faltam = [];
       for (let q = 1; q < seq.length; q++) if (!mx.conhecido[seq[q - 1] * n + seq[q]]) faltam.push([seq[q - 1], seq[q]]);
-      if (!faltam.length) break; motor.completarPares(mx, faltam, o.maxS); calculados += faltam.length;
+      if (!faltam.length && !impossivel(seq)) break; if (faltam.length) motor.completarPares(mx, faltam, o.maxS); calculados += faltam.length;
     }
     const C = custo(), seq = [0, ...ord.ordem, ...(o.temFim ? [n - 1] : [])]; let exato = true; for (let q = 1; q < seq.length; q++) if (!mx.conhecido[seq[q - 1] * n + seq[q]]) exato = false;
     return { C, ordem: ord.ordem, custo: custoSequencia(C, n, seq), exato, rodadas: rodadas + 1, arcosCompletados: calculados, fatorEstimativa: fator, ms: Date.now() - t0 };

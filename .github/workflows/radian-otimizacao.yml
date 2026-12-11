@@ -21,7 +21,7 @@ jobs:
   medir:
     name: 100, 300 e 500 paradas
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -33,6 +33,8 @@ jobs:
         run: ROTULO=base PERFIL=leve node tests/otimizacao/rodar.cjs
       - name: Perfil alto
         run: ROTULO=base PERFIL=alto node tests/otimizacao/rodar.cjs
+      - name: Qualidade x tempo de busca
+        run: node tests/otimizacao/curva.cjs
       - uses: actions/upload-artifact@v7
         if: always()
         with:
