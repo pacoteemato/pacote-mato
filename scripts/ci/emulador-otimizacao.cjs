@@ -20,9 +20,10 @@ const clicaTexto = (sel, txt) => pagina(`(() => { const b = [...document.querySe
 (async () => {
   fs.mkdirSync('relatorios', { recursive: true }); const linhas = []; let erro = null;
   try {
-    sh('settings put global hide_error_dialogs 1'); adb('install', apk);
-    sh('am start -n ' + P + '/com.pacoteemato.app.MainActivity');
-    let ok = false; for (let i = 0; i < 60 && !ok; i++) { await espera(3000); try { const pid = sh('pidof ' + P).trim(); adb('forward', 'tcp:9222', 'localabstract:webview_devtools_remote_' + pid); ok = (await pagina('document.readyState')) === 'complete'; } catch (_) {} }
+    sh('settings put global hide_error_dialogs 1'); sh('settings put secure immersive_mode_confirmations confirmed'); adb('install', apk);
+    for (const p of ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'POST_NOTIFICATIONS']) try { sh('pm grant ' + P + ' android.permission.' + p); } catch (_) {}
+    sh('settings put secure location_mode 3'); adb('logcat', '-c'); const gravador = spawn('adb', ['logcat'], { stdio: ['ignore', fs.openSync('relatorios/logcat-ao-vivo.txt', 'w'), 'ignore'] }); gravador.unref();
+    let ok = false; for (let i = 0; i < 60 && !ok; i++) { if (i % 10 === 0) { try { sh('am start -n ' + P + '/com.pacoteemato.app.MainActivity'); } catch (_) {} } await espera(3000); try { const pid = sh('pidof ' + P).trim(); adb('forward', 'tcp:9222', 'localabstract:webview_devtools_remote_' + pid); ok = (await pagina('document.readyState')) === 'complete'; } catch (_) {} }
     if (!ok) throw new Error('app não abriu'); await espera(5000);
     await pagina(`document.getElementById('rt-fab').click(); true`); await espera(1500); tela('o1-painel');
     await pagina(`document.getElementById('rt-lista').click(); true`); await espera(4000);
