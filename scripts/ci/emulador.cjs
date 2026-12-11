@@ -33,6 +33,9 @@ async function abrir() {
 (async () => {
   fs.mkdirSync('relatorios', { recursive: true });
   sh('svc wifi disable'); sh('svc data disable');
+  // A máquina gráfica do emulador da nuvem cai quando o mapa 3D é desenhado. Só aqui o desenho 3D fica desligado;
+  // o mapa é conferido à parte, no Chromium (job "Telas"). O APK não muda.
+  sh('echo "webview --disable-gpu --disable-webgl" > /data/local/tmp/webview-command-line');
   // avisos do próprio Android do emulador não podem cobrir as telas salvas
   sh('settings put secure immersive_mode_confirmations confirmed'); sh('settings put global hide_error_dialogs 1');
   adb('install', apk);

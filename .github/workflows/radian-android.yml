@@ -179,7 +179,7 @@ jobs:
           profile: pixel_7
           cores: 4 # com 2 núcleos e a memória padrão o emulador caía no meio do teste
           ram-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot -feature -Vulkan
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
           script: node scripts/ci/emulador.cjs apk
       - uses: actions/upload-artifact@v7
         if: always()
