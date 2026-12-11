@@ -8,6 +8,7 @@ on:
       - 'js/engine/**'
       - 'js/roteirizacao/otimizador-local.js'
       - 'tests/otimizacao/**'
+      - 'tests/precisao/**'
       - '.github/workflows/radian-otimizacao.yml'
 
 permissions:
@@ -33,6 +34,8 @@ jobs:
         run: ROTULO=ajustado PERFIL=leve node tests/otimizacao/rodar.cjs
       - name: Perfil alto
         run: ROTULO=ajustado PERFIL=alto node tests/otimizacao/rodar.cjs
+      - name: Precisão do ponto (rua certa?)
+        run: node tests/precisao/rodar.cjs
       - name: Qualidade x tempo de busca (só com [curva] na mensagem)
         if: contains(github.event.head_commit.message, '[curva]')
         run: node tests/otimizacao/curva.cjs

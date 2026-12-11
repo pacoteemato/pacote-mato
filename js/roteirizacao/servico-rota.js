@@ -523,7 +523,8 @@
         // Caminho assíncrono (Web Worker): a interface não trava durante matriz/otimização/traçado.
         if (typeof MOTOR.calcular === 'function') {
           progresso('Calculando a sequência', 'Ordenando as paradas no seu aparelho (Radian Engine)…');
-          const restr = restricoesDosGrupos(grupos); const rw = await MOTOR.calcular(pts, !!fimC, t => progresso(t === 'tracando' ? 'Calculando o percurso' : 'Calculando a sequência', t === 'tracando' ? 'Traçando o caminho pelas ruas no aparelho…' : 'Ordenando as paradas no seu aparelho (Radian Engine)…'), restr);
+          const restr = restricoesDosGrupos(grupos); const nomeRua = p => String((p && (p.rua || p.street || p.logradouro)) || '').trim(), ptsComRua = pts.map((q, i) => (i >= 1 && i <= reps.length && nomeRua(grupos[i - 1].representante)) ? Object.assign({}, q, { nome: nomeRua(grupos[i - 1].representante) }) : q);
+          const rw = await MOTOR.calcular(ptsComRua, !!fimC, t => progresso(t === 'tracando' ? 'Calculando o percurso' : 'Calculando a sequência', t === 'tracando' ? 'Traçando o caminho pelas ruas no aparelho…' : 'Ordenando as paradas no seu aparelho (Radian Engine)…'), restr);
           if (rw && rw.cobre) {
             const ordemGrupos = rw.ordem.map(i => grupos[i - 1]);
             const ordemFinal = normalizarOrdemPorParadaFisica(copia(), expandirOrdemFisica(grupos, ordemGrupos.map(g => String(g.representante.id))));
@@ -532,7 +533,7 @@
             rw.legs.forEach((leg, k) => { (k === 0 ? leg.pontos : leg.pontos.slice(1)).forEach(p => coords.push(p)); d += leg.metros; t += leg.tempoS; legs.push({ distance: leg.metros, time: leg.tempoS, ruas: leg.ruas, steps: leg.passos || [] }); waypoints.push({ location: [seq[k + 1].lon, seq[k + 1].lat] }); });
             const route = { ok: true, provider: 'radian-engine-local', segmentado: false, segmentos: 1, feature: { type: 'Feature', geometry: { type: 'LineString', coordinates: coords }, properties: { distance: d, time: t, legs, waypoints } } };
             const fis = grupos.length;
-            return { ordem: ordemFinal, orderIds: ordemFinal, tipo: objetivo, origem: 'Radian Engine (no aparelho)', route, distance: d, drivingTime: t, provider: 'radian-engine-local', physicalStopCount: fis, restricoes: rw.restricoes || null, deliveryCount: ordemFinal.length,
+            return { ordem: ordemFinal, orderIds: ordemFinal, tipo: objetivo, origem: 'Radian Engine (no aparelho)', route, distance: d, drivingTime: t, provider: 'radian-engine-local', physicalStopCount: fis, restricoes: rw.restricoes || null, avisosPrecisao: (rw.precisao || []).map(a => Object.assign({}, a, { paradaId: (a.indice >= 1 && a.indice <= grupos.length) ? String(grupos[a.indice - 1].representante.id) : null })), deliveryCount: ordemFinal.length,
               totalTime: t + fis * Math.max(0, Number(rota.tempoParadaSegundos || 0)),
               comparacao: { objetivo, modo: 'radian-engine', avaliadas: [{ origem: 'Radian Engine (no aparelho)', tipo: objetivo, distancia: d, tempo: t }], falhas: [] } };
           }

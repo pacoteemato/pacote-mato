@@ -133,6 +133,33 @@
           const custo = d + pen; if (!melhor || custo < melhor.custo) melhor = { custo, lat: la + py / ky, lon: lo + px / kx, distM: d, rumoVia: brg, nome: nomes[eNome[e]] || '', aresta: e }; } } }
       return melhor && melhor.custo < 1e5 ? melhor : null;
     }
+    /* Precisão do ponto: em qual rua o ponto realmente cai e o quanto dá para confiar. Não aceita em silêncio um ponto duvidoso.
+     * opc.nome (rua do endereço, se conhecida) escolhe a rua de mesmo nome mesmo que outra, paralela, esteja mais perto.
+     * Retorna { qualidade:'alta'|'media'|'baixa', motivo, rua, distM, lat, lon, aresta, alternativa } (lat/lon = ponto projetado na rua escolhida). */
+    const TIPOS_VIA = new Set(['rua', 'r', 'avenida', 'av', 'travessa', 'tv', 'alameda', 'al', 'estrada', 'est', 'rodovia', 'rod', 'praca', 'pca', 'largo', 'beco', 'viela', 'street', 'st', 'avenue', 'ave', 'road', 'rd', 'calle', 'avenida', 'de', 'da', 'do', 'das', 'dos', 'del', 'la', 'el', 'the']);
+    const fichaRua = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(t => t && !TIPOS_VIA.has(t));
+    const mesmaRua = (a, b) => { const A = fichaRua(a), B = fichaRua(b); if (!A.length || !B.length) return false; const [p, g] = A.length <= B.length ? [A, B] : [B, A]; return p.every(t => g.includes(t)); };
+    function avaliarPonto(la, lo, opc) {
+      opc = opc || {}; const R = opc.raioM || 80, lim = R + 200, cy = Math.floor(la / CEL), cx = Math.floor(lo / CEL), anel = Math.ceil(lim / 200) + 1, kx = 111320 * Math.cos(la * Math.PI / 180), ky = 110540, porRua = new Map();
+      for (let dy = -anel; dy <= anel; dy++) for (let dx = -anel; dx <= anel; dx++) { const qc = achaCelula((cy + dy) * 1000003 + (cx + dx)); if (qc < 0) continue;
+        for (let p = inicios[qc]; p < inicios[qc + 1]; p++) { const i = itens[p]; for (let q = iniOut[i]; q < iniOut[i + 1]; q++) { const e = out[q], j = ePara[e];
+          const ax = (lon[i] - lo) * kx, ay = (lat[i] - la) * ky, bx = (lon[j] - lo) * kx, by = (lat[j] - la) * ky, vx = bx - ax, vy = by - ay, L2 = vx * vx + vy * vy; let t = L2 > 0 ? -(ax * vx + ay * vy) / L2 : 0; t = Math.max(0, Math.min(1, t));
+          const px = ax + t * vx, py = ay + t * vy, d = Math.hypot(px, py); if (d > R) continue; const nome = nomes[eNome[e]] || '', chave = fichaRua(nome).join(' ') || ('#' + eNome[e]);
+          const a = porRua.get(chave); if (!a || d < a.distM) porRua.set(chave, { distM: d, lat: la + py / ky, lon: lo + px / kx, aresta: e, rua: nome }); } } }
+      const lista = [...porRua.values()].sort((x, y) => x.distM - y.distM);
+      if (!lista.length) return { qualidade: 'baixa', motivo: 'nenhuma rua mapeada perto do ponto (' + R + ' m)', rua: '', distM: null, lat: la, lon: lo, aresta: -1, alternativa: null };
+      let esc = lista[0], motivoNome = '';
+      if (opc.nome) { const igual = lista.find(x => mesmaRua(x.rua, opc.nome)); if (igual) { esc = igual; if (igual !== lista[0]) motivoNome = 'rua do endereço escolhida (outra rua estava ' + Math.round(igual.distM - lista[0].distM) + ' m mais perto)'; } else motivoNome = 'NOME_NAO_ENCONTRADO'; }
+      const outra = lista.find(x => x !== esc), folga = outra ? outra.distM - esc.distM : Infinity; let qualidade, motivo;
+      if (motivoNome === 'NOME_NAO_ENCONTRADO') { qualidade = 'baixa'; motivo = 'a rua "' + opc.nome + '" não existe no mapa perto do ponto; a mais próxima é "' + esc.rua + '" a ' + Math.round(esc.distM) + ' m'; }
+      else if (esc.distM > 60) { qualidade = 'baixa'; motivo = 'o ponto está a ' + Math.round(esc.distM) + ' m da rua mais próxima'; }
+      else if (opc.nome && !motivoNome) { qualidade = esc.distM <= 40 ? 'alta' : 'media'; motivo = esc.distM <= 40 ? 'rua do endereço confirmada' : 'rua confirmada, mas o ponto está a ' + Math.round(esc.distM) + ' m dela'; }
+      else if (opc.nome) { qualidade = esc.distM <= 40 ? 'media' : 'baixa'; motivo = motivoNome; }
+      else if (folga < 15 && esc.distM > 8) { qualidade = 'media'; motivo = 'duas ruas quase à mesma distância ("' + esc.rua + '" e "' + outra.rua + '"): confirme a rua'; }
+      else if (esc.distM > 35) { qualidade = 'media'; motivo = 'o ponto está a ' + Math.round(esc.distM) + ' m da rua'; }
+      else { qualidade = 'alta'; motivo = 'ponto sobre a rua'; }
+      return { qualidade, motivo, rua: esc.rua, distM: esc.distM, lat: esc.lat, lon: esc.lon, aresta: esc.aresta, alternativa: outra ? { rua: outra.rua, distM: outra.distM } : null };
+    }
     // heap binário em arrays tipados (sem alocação por operação); remoção preguiçosa
     class Heap { constructor() { this.cap = 1024; this.k = new Float64Array(this.cap); this.v = new Int32Array(this.cap); this.n = 0; this.rk = 0; this.rv = 0; }
       push(key, val) { if (this.n === this.cap) { this.cap *= 2; const nk = new Float64Array(this.cap), nv = new Int32Array(this.cap); nk.set(this.k); nv.set(this.v); this.k = nk; this.v = nv; } const k = this.k, v = this.v; let i = this.n++; while (i > 0) { const p = (i - 1) >> 1; if (k[p] <= key) break; k[i] = k[p]; v[i] = v[p]; i = p; } k[i] = key; v[i] = val; }
@@ -223,7 +250,7 @@
         const v = eLen[i] / Math.max(eTempo[i], 0.1), cls = v >= 15 ? 2 : v >= 8.5 ? 1 : 0; if (cls < minCls) continue; const k = a < b ? a * nN + b : b * nN + a; if (vistos.has(k)) continue; vistos.add(k); R.push({ a: [lo, la], b: [ob, lb], cls }); if (R.length >= (max || 80000)) break; }
       return R;
     }
-    return { viasNaCaixa, projetar, stats: { nosNaComponentePrincipal: forte.reduce((x, y) => x + y, 0), nos: nN, arestas: nE, restricoesAplicadas: nRestr, viasRoteaveis: g.nVias }, snap, rota, matriz, matrizEsparsa, completarPares, nomes };
+    return { viasNaCaixa, projetar, avaliarPonto, stats: { nosNaComponentePrincipal: forte.reduce((x, y) => x + y, 0), nos: nN, arestas: nE, restricoesAplicadas: nRestr, viasRoteaveis: g.nVias }, snap, rota, matriz, matrizEsparsa, completarPares, nomes };
   }
   function criarMotor(osm) { return criarMotorDeGrafo(construirGrafo(osm)); }
 

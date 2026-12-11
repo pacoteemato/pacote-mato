@@ -29,6 +29,8 @@ self.onmessage = (ev) => {
       ok({ r: E.inserirParada(motor, m.pts, m.ordem, m.novo, { fim: m.fim, k: m.k, minPos: m.minPos, maxPos: m.maxPos }) });
     } else if (m.tipo === 'projetar') {
       ok({ r: motor.projetar(m.lat, m.lon, m.raio, m.rumo) });
+    } else if (m.tipo === 'avaliar') { // precisão de cada ponto (rua, ambiguidade, nome do endereço)
+      ok({ r: m.pts.map(p => motor.avaliarPonto(p.lat, p.lon, { nome: p.nome, raioM: m.raio })) });
     } else if (m.tipo === 'tile') { // tile vetorial offline z/x/y
       const V = self.RadianMvtVias, b = V.tileBox(m.z, m.x, m.y), mg = (b.e - b.w) * 0.05, minCls = m.z >= 14 ? 0 : m.z >= 12 ? 1 : 2;
       const u8 = V.codificar(motor.viasNaCaixa(b.w - mg, b.s - mg, b.e + mg, b.n + mg, minCls, 60000), m.z, m.x, m.y); ok({ bytes: u8.buffer }, [u8.buffer]);
@@ -57,7 +59,9 @@ self.onmessage = (ev) => {
         leg.passos = self.RadianManobras.gerar(leg, { destino: i === seq.length - 1 ? 'seu destino' : 'a parada ' + i });
         legs.push(leg);
       }
-      ok({ cobre: true, ordem: r.ordem, custo: r.custo, exato: r.exato, restricoes: r.restrito ? { acrescimoPct: r.acrescimoPct, custoSemRestricoesS: Math.round(r.custoSemRestricoes), custoS: Math.round(r.custo) } : null, legs, ms: { matriz: tMat, otimizacao: r.ms, total: Date.now() - t0 } });
+      // Precisão de cada parada (rua certa? rua paralela? ponto longe da rua?). Só devolve as que merecem confirmação do entregador.
+      const precisao = []; m.pts.forEach((p, i) => { const a = motor.avaliarPonto(p.lat, p.lon, { nome: p.nome }); if (a.qualidade !== 'alta') precisao.push({ indice: i, qualidade: a.qualidade, motivo: a.motivo, rua: a.rua, distM: a.distM == null ? null : Math.round(a.distM) }); });
+      ok({ cobre: true, precisao, ordem: r.ordem, custo: r.custo, exato: r.exato, restricoes: r.restrito ? { acrescimoPct: r.acrescimoPct, custoSemRestricoesS: Math.round(r.custoSemRestricoes), custoS: Math.round(r.custo) } : null, legs, ms: { matriz: tMat, otimizacao: r.ms, total: Date.now() - t0 } });
     } else throw new Error('mensagem desconhecida: ' + m.tipo);
   } catch (e) { self.postMessage({ id, ok: false, erro: String(e && e.message || e) }); }
 };
