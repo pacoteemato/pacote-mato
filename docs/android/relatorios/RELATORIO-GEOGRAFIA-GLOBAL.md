@@ -4,7 +4,7 @@ Executado na nuvem (GitHub Actions, run 48835489772, ramo `android/migracao-nati
 Tabela completa: [geografia-tabela.md](geografia-tabela.md). Imagem das rotas: [geografia-mapas.png](geografia-mapas.png). Dados © contribuidores do OpenStreetMap (ODbL).
 
 ## O que foi testado (e o que NÃO foi)
-**Testado, de verdade:** 33 locais (14 do Brasil: SP capital, interior de SP, rural de MT, Manaus, Belém, Rio Branco, Recife, Salvador, Caicó, Porto Alegre, Curitiba, Brasília, Goiânia, Cuiabá; e 19 de fora: Nova York, Toronto, Cidade do México, Buenos Aires, Bogotá, Lisboa, Madri, Londres, Paris, Berlim, Sófia, Cairo, Nairóbi, Cidade do Cabo, Tóquio, Mumbai, Bangkok, Sydney, Auckland). Em cada um, com recortes reais do OpenStreetMap (cerca de 1,3 km por 1,3 km, ~7 km² na zona rural 5 km):
+**Testado, de verdade:** 33 locais (14 do Brasil: SP capital, interior de SP, rural de MT, Manaus, Belém, Rio Branco, Recife, Salvador, Caicó, Porto Alegre, Curitiba, Brasília, Goiânia, Cuiabá; e 19 de fora: Nova York, Toronto, Cidade do México, Buenos Aires, Bogotá, Lisboa, Madri, Londres, Paris, Berlim, Sófia, Cairo, Nairóbi, Cidade do Cabo, Tóquio, Mumbai, Bangkok, Sydney, Auckland). Em cada um, com recortes reais do OpenStreetMap (quadrados de cerca de 1,3 km de lado; a zona rural tem cerca de 6,7 km de lado):
 - montagem da malha viária, gravação como pacote offline e reabertura, com rota idêntica à do motor direto;
 - 247 rotas calculadas: 0 trechos na contramão, nenhuma menor que a linha reta;
 - alcançabilidade entre 9 pontos: 100% em 30 locais; 88–89% em Nova York, Madri e Bangkok (ruas isoladas no recorte);
