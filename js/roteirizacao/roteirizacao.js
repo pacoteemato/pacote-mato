@@ -1607,6 +1607,7 @@
 
   async function otimizarRota(opcoes) {
     if (!rotaAtual) return;
+    if (global.PEMATO_PAUSA_OTIMIZACAO) { definirStatusImportacao(global.PacoteEMatoPausa.MSG_OTIMIZACAO, 'warning'); return notificar(global.PacoteEMatoPausa.MSG_OTIMIZACAO); } // pausa temporária: não chama o servidor de otimização
     if (await garantirConfiguracoesObrigatorias('otimizar a rota') === false) return;
     if (!workerConfigurado() || !global.PacoteEMatoServicoRota?.endpoint?.('optimize')) {
       const msg = 'O serviço de otimização ainda não está disponível. As paradas foram preservadas.';
@@ -2433,6 +2434,13 @@
   }
 
   async function abrirNavegacao() {
+    if (global.PEMATO_PAUSA_NAVEGACAO) { // pausa temporária: segue pelo Waze ou Google Maps
+      const mapa = new Map((rotaAtual?.paradas || []).map(p => [String(p.id), p]));
+      const sel = global.appState?.roteirizacao?.paradaSelecionadaId;
+      const prox = (sel && mapa.get(String(sel)) && !paradaFinalizada(mapa.get(String(sel)))) ? mapa.get(String(sel)) : (rotaAtual?.ordem || [...mapa.keys()]).map(id => mapa.get(String(id))).find(p => p && !paradaFinalizada(p));
+      if (!prox) return notificar('Não há paradas pendentes nesta rota.');
+      return global.PacoteEMatoPausa.escolher(prox, rotaAtual);
+    }
     if (await garantirConfiguracoesObrigatorias('iniciar a rota') === false) return;
     if (['concluida','arquivada'].includes(rotaAtual?.status)) return notificar('Rota concluída. Abra o Histórico e toque em DESFAZER para refazê-la.');
     if (rotaAtual?.precisaRecalculo) return notificar('A rota foi alterada. Recalcule o trajeto antes de iniciar a navegação.');
