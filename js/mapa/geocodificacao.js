@@ -15,7 +15,7 @@
       .toLowerCase()
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-z0-9]+/g, ' ')
+      .replace(/(?:[^\p{L}\p{M}\p{N}]|[ªºµ²³¹¼½¾])+/gu, ' ') // mantém cirílico, árabe, japonês, ß, ł…: antes sumiam e o endereço era recusado
       .replace(/\s+/g, ' ')
       .trim();
   }
@@ -37,7 +37,9 @@
   function tokensLogradouro(valor) {
     const ignorar = new Set([
       'rua', 'r', 'avenida', 'av', 'alameda', 'travessa', 'tv', 'estrada', 'rodovia',
-      'do', 'da', 'dos', 'das', 'de', 'e', 'bairro', 'brasil'
+      'do', 'da', 'dos', 'das', 'de', 'e', 'bairro', 'brasil',
+      // tipo de via de outros idiomas: sem isto "Oak Street" e "Main Street" pareciam a mesma rua e o ponto errado era aceito
+      ...['street', 'st', 'road', 'rd', 'avenue', 'ave', 'boulevard', 'blvd', 'drive', 'lane', 'way', 'court', 'place', 'calle', 'carrera', 'paseo', 'plaza', 'rue', 'chemin', 'impasse', 'piazza', 'viale', 'corso', 'улица', 'ул', 'булевард', 'бул', 'شارع', 'طريق', 'ถนน', 'ซอย', 'soi'].map(normalizarTexto)
     ]);
 
     return normalizarTexto(valor)

@@ -35,7 +35,7 @@
     const numero = String(p?.numero || (endereco.match(/\b\d+[a-z]?\b/i) || [''])[0] || '').toLowerCase();
     let rua = endereco;
     if (numero) rua = rua.replace(new RegExp(`\\b${numero.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}\\b.*$`,'i'),'');
-    rua = rua.replace(/\b(ap|apto|apartamento|casa|bloco|sala|loja|suite|fundos|frente)\b.*$/i,'').replace(/[^a-z0-9]+/g,' ').trim();
+    rua = rua.replace(/\b(ap|apto|apartamento|casa|bloco|sala|loja|suite|fundos|frente)\b.*$/i,'').replace(/(?:[^\p{L}\p{M}\p{N}]|[ªºµ²³¹¼½¾])+/gu,' ').trim();
     return rua && numero ? `${rua}_${numero}` : `parada_${String(p?.id || '')}`;
   }
 

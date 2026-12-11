@@ -121,7 +121,7 @@
       .replace(/\b(bloco|bl)\b/g, 'bloco')
       .replace(/\b(sala|sl)\b/g, 'sala')
       .replace(/\b(loja|lj)\b/g, 'loja')
-      .replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+      .replace(/(?:[^\p{L}\p{M}\p{N}]|[ªºµ²³¹¼½¾])+/gu, ' ').replace(/\s+/g, ' ').trim();
     const add = valor => {
       const texto = String(valor || '').trim();
       if (!texto) return;
@@ -164,7 +164,7 @@
     const numero = String(p?.numero || (texto.match(/\b\d+[a-z]?\b/i) || [''])[0] || '').toLowerCase();
     let rua = String(p?.logradouro || p?.enderecoFonte || p?.enderecoOriginal || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     if (numero) rua = rua.replace(new RegExp(`\\b${numero.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}\\b.*$`, 'i'), '');
-    rua = rua.replace(/\b(ap|apto|apartamento|casa|bloco|sala|loja|suite|fundos|frente)\b.*$/i,'').replace(/[^a-z0-9]+/g,' ').trim();
+    rua = rua.replace(/\b(ap|apto|apartamento|casa|bloco|sala|loja|suite|fundos|frente)\b.*$/i,'').replace(/(?:[^\p{L}\p{M}\p{N}]|[ªºµ²³¹¼½¾])+/gu,' ').trim();
     return rua && numero ? `${rua}|${numero}` : '';
   }
 

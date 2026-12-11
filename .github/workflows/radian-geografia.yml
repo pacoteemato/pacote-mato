@@ -1,0 +1,45 @@
+# Testes geográficos (Brasil e mundo) sobre recortes guardados no repositório. Não consulta nenhum servidor de mapas.
+name: Radian - geografia
+
+on:
+  push:
+    branches: [android/migracao-nativa]
+    paths:
+      - 'js/engine/**'
+      - 'js/geocoder/**'
+      - 'js/mapa/geocodificacao.js'
+      - 'js/core/regiao.js'
+      - 'tests/geografia/**'
+      - '.github/workflows/radian-geografia.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: radian-geografia-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  geografia:
+    name: Brasil e mundo
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Rotas, pacote offline e busca de endereços
+        run: node tests/geografia/rodar.cjs
+      - name: Imagem das rotas
+        if: always()
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node -e "const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1270,height:900}});await p.goto('file://'+process.cwd()+'/relatorios/mapas.html');await p.screenshot({path:'relatorios/mapas.png',fullPage:true});await b.close()})()"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: geografia
+          path: relatorios/
+          retention-days: 30

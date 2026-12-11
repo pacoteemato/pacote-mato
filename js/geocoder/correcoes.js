@@ -3,7 +3,7 @@
 (function (root, factory) { const api = factory(root); if (typeof module === 'object' && module.exports) module.exports = api; if (root) root.RadianCorrecoes = api; })(typeof globalThis !== 'undefined' ? globalThis : null, function (root) {
   'use strict';
   const CHAVE = 'radian_correcoes_enderecos_v1', MAX = 3000;
-  const sa = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const sa = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/(?:[^\p{L}\p{M}\p{N}]|[ªºµ²³¹¼½¾])+/gu, ' ').replace(/\s+/g, ' ').trim();
   const dig = t => String(t || '').replace(/\D+/g, '');
   const chave = p => { if (!p) return null; const rua = sa(p.logradouro), num = dig(p.numero); if (!rua || !num) return null; return rua + '|' + num + '|' + sa(p.cidade); };
   function ler(st) { try { return JSON.parse((st || root.localStorage).getItem(CHAVE) || '{}') || {}; } catch (_) { return {}; } }

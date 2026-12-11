@@ -66,7 +66,7 @@
   function normalizarTexto(v) {
     return String(v || '')
       .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+      .toLowerCase().replace(/(?:[^\p{L}\p{M}\p{N}]|[ªºµ²³¹¼½¾])+/gu, ' ').replace(/\s+/g, ' ').trim();
   }
 
   function chaveFisica(parada) {

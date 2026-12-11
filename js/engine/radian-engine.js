@@ -35,7 +35,8 @@
   }
   function velocidadeMs(t) {
     let v = VEL_KMH[t.highway]; const m = parseFloat(String(t.maxspeed || '').replace(',', '.'));
-    if (Number.isFinite(m) && m > 0 && m < v) v = m;
+    const kmh = /mph/i.test(String(t.maxspeed)) ? m * 1.609344 : m; // EUA e Reino Unido anotam em milhas por hora
+    if (Number.isFinite(kmh) && kmh > 0 && kmh < v) v = kmh;
     return v / 3.6;
   }
 

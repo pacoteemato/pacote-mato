@@ -49,6 +49,8 @@
     const partes = s.split(/\s*[,;]\s*/).map(x => x.trim()).filter(Boolean); let logradouro = partes[0] || '', numero = null; const resto = partes.slice(1);
     const m = L.numeroAntes ? logradouro.match(/^(\d{1,6})[a-z]?\s+(.+)$/i) : logradouro.match(/^(.*?)[\s,]+(?:n[º°o.]?\s*)?(\d{1,6})\s*[a-z]?\s*$/i);
     if (m) { if (L.numeroAntes) { numero = parseInt(m[1], 10); logradouro = m[2]; } else { logradouro = m[1]; numero = parseInt(m[2], 10); } }
+    // "Calle del Carmen, 22" / "Rua da Betesga, 3" / "Oranienburger Straße, 87": o número vem depois da vírgula
+    if (numero == null && !L.numeroAntes && resto.length) { const n = resto[0].match(/^(?:n[º°o.]?\s*)?(\d{1,6})\s*[a-z]?$/i); if (n) { numero = parseInt(n[1], 10); resto.shift(); } }
     return { logradouro, numero, cep, resto };
   }
   const lev = (a, b, max) => { if (Math.abs(a.length - b.length) > max) return max + 1; const dp = Array.from({ length: b.length + 1 }, (_, j) => j); for (let i = 1; i <= a.length; i++) { let prev = dp[0]; dp[0] = i; let melhor = dp[0]; for (let j = 1; j <= b.length; j++) { const t = dp[j]; dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; melhor = Math.min(melhor, dp[j]); } if (melhor > max) return max + 1; } return dp[b.length]; };
