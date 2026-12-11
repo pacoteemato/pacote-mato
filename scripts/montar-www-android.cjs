@@ -6,7 +6,7 @@ const fs = require('node:fs'), path = require('node:path');
 const raiz = path.resolve(__dirname, '..'), [destino, cache] = process.argv.slice(2).map(p => path.resolve(p)); if (!destino || !cache) { console.error('uso: <destino> <cache>'); process.exit(1); }
 const VENDOR = [ // [url, arquivo local, licença]
   ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js', 'pdf.min.js', 'Apache-2.0'], ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js', 'pdf.worker.min.js', 'Apache-2.0'],
-  ['https://unpkg.com/html5-qrcode', 'html5-qrcode.min.js', 'Apache-2.0'], ['https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js', 'qrcode.min.js', 'MIT'],
+  ['https://unpkg.com/html5-qrcode', 'html5-qrcode.min.js', 'Apache-2.0', 'https://unpkg.com/html5-qrcode@2.3.9/html5-qrcode.min.js'], ['https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js', 'qrcode.min.js', 'MIT'],
   ['https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js', 'xlsx.full.min.js', 'Apache-2.0'], ['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'jspdf.umd.min.js', 'MIT'],
   ['https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js', 'firebase-app-compat.js', 'Apache-2.0'], ['https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js', 'firebase-auth-compat.js', 'Apache-2.0'],
   ['https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js', 'firebase-firestore-compat.js', 'Apache-2.0'],
@@ -16,7 +16,7 @@ const copiar = (a, b) => { fs.mkdirSync(b, { recursive: true }); for (const n of
 (async () => {
   fs.mkdirSync(cache, { recursive: true }); fs.rmSync(destino, { recursive: true, force: true }); copiar(raiz, destino);
   const vend = path.join(destino, 'vendor'); fs.mkdirSync(vend, { recursive: true });
-  for (const [url, arq] of VENDOR) { const c = path.join(cache, arq); if (!fs.existsSync(c) || fs.statSync(c).size < 1000) { const r = await fetch(url, { redirect: 'follow' }); if (!r.ok) throw new Error(url + ' → ' + r.status); fs.writeFileSync(c, Buffer.from(await r.arrayBuffer())); console.log('baixado', arq, fs.statSync(c).size); } fs.copyFileSync(c, path.join(vend, arq)); }
+  for (const [url, arq, , fixa] of VENDOR) { const c = path.join(cache, arq); if (!fs.existsSync(c) || fs.statSync(c).size < 1000) { const r = await fetch(fixa || url, { redirect: 'follow' }); if (!r.ok) throw new Error(url + ' → ' + r.status); fs.writeFileSync(c, Buffer.from(await r.arrayBuffer())); console.log('baixado', arq, fs.statSync(c).size); } fs.copyFileSync(c, path.join(vend, arq)); }
   const mapa = Object.fromEntries(VENDOR.map(([u, a]) => [u, 'vendor/' + a]));
   const troca = (txt) => { for (const [u, l] of Object.entries(mapa)) txt = txt.split(u).join(l); return txt; };
   let html = troca(fs.readFileSync(path.join(destino, 'index.html'), 'utf8'));
