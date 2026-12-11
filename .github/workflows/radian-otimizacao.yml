@@ -1,0 +1,41 @@
+# Mede o tempo de otimizar 100 / 300 / 500 paradas em ruas reais de 3 cidades (dados guardados no repositório; sem internet).
+name: Radian - otimizacao
+
+on:
+  push:
+    branches: [android/migracao-nativa]
+    paths:
+      - 'js/engine/**'
+      - 'js/roteirizacao/otimizador-local.js'
+      - 'tests/otimizacao/**'
+      - '.github/workflows/radian-otimizacao.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: radian-otimizacao-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  medir:
+    name: 100, 300 e 500 paradas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Perfil equilibrado
+        run: ROTULO=base PERFIL=equilibrado node tests/otimizacao/rodar.cjs
+      - name: Perfil leve
+        run: ROTULO=base PERFIL=leve node tests/otimizacao/rodar.cjs
+      - name: Perfil alto
+        run: ROTULO=base PERFIL=alto node tests/otimizacao/rodar.cjs
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: otimizacao
+          path: relatorios/
+          retention-days: 30
