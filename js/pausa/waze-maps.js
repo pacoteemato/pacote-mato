@@ -4,6 +4,25 @@
   'use strict';
   global.PEMATO_PAUSA_NAVEGACAO = true;
   global.PEMATO_PAUSA_OTIMIZACAO = true;
+  global.PEMATO_PAUSA_MAPA = true;
+  // Barreira única: nenhuma chamada de endereço, otimização ou rota (Geoapify) sai do site enquanto estiver em pausa.
+  // Pix, login e demais serviços do mesmo servidor passam normalmente.
+  const CAMINHOS_GEO = ['/geocode', '/optimize', '/route'];
+  function ehGeo(url) {
+    try { const u = new URL(String(url && url.url ? url.url : url), global.location ? global.location.href : undefined); return /(^|\.)holy-frog-272c\.joaovitor250p\.workers\.dev$/.test(u.hostname) && CAMINHOS_GEO.some(c => u.pathname === c || u.pathname.startsWith(c + '/')); } catch (_) { return false; }
+  }
+  if (typeof global.fetch === 'function') {
+    const original = global.fetch.bind(global);
+    global.fetch = function (entrada, opcoes) {
+      if (global.PEMATO_PAUSA_MAPA && ehGeo(entrada)) return Promise.resolve(new Response(JSON.stringify({ ok: false, erro: 'manutencao', mensagem: 'Mapa em manutenção.' }), { status: 503, headers: { 'Content-Type': 'application/json' } }));
+      return original(entrada, opcoes);
+    };
+  }
+  if (typeof document !== 'undefined' && document.head) {
+    const st = document.createElement('style');
+    st.textContent = '#mapaRoteirizacao,#mapaNavegacao{position:relative}#mapaRoteirizacao::after,#mapaNavegacao::after{content:"Mapa em manutenção. Voltamos em breve. Suas paradas continuam salvas.";position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:#fff;color:#222;font-weight:700;font-size:1.05rem}';
+    document.head.appendChild(st);
+  }
   const MSG_OTIMIZACAO = 'A otimização de rota está em manutenção por enquanto. Suas paradas continuam salvas e você pode seguir na ordem atual.';
   const num = v => { const n = Number(v); return Number.isFinite(n) ? n : null; };
 
@@ -47,5 +66,5 @@
     el.appendChild(caixa); el.addEventListener('click', ev => { if (ev.target === el) fechar(); });
     document.body.appendChild(el);
   }
-  global.PacoteEMatoPausa = { MSG_OTIMIZACAO, escolher, linkWaze, linkMaps, destino };
+  global.PacoteEMatoPausa = { ehGeo, MSG_OTIMIZACAO, escolher, linkWaze, linkMaps, destino };
 })(typeof window !== 'undefined' ? window : globalThis);
