@@ -26,3 +26,9 @@ const html = ler('index.html'); assert.ok(html.indexOf('js/pausa/waze-maps.js') 
   await win.fetch(B + '/criar-pix'); assert.deepEqual(chamadas, [B + '/criar-pix'], 'Pix continua passando');
   console.log('pausa OK');
 })();
+
+// Aviso ao abrir o app: bipagem funcionando, roteirização em manutenção, com botão que abre a bipagem.
+assert.equal(win.PEMATO_PAUSA_AVISO_INICIAL, true);
+assert.match(P.TEXTO_AVISO.titulo, /Bipagem funcionando/); assert.match(P.TEXTO_AVISO.corpo, /bipagem est[aá] funcionando/); assert.match(P.TEXTO_AVISO.corpo, /roteiriza[cç][aã]o.*manuten[cç][aã]o/); assert.match(P.TEXTO_AVISO.botao, /Abrir bipagem/);
+assert.ok(ler('js/pausa/waze-maps.js').includes('[data-pemato-nav="bipagem"]'), 'o botão aciona a entrada de bipagem do menu');
+console.log('aviso inicial OK');
