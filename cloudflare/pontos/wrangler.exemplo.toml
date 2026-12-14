@@ -1,0 +1,19 @@
+# EXEMPLO — não aplicado. Só com autorização para publicar. Nada aqui cria conta, banco ou cobrança.
+# Passos (feitos por você, depois de autorizar): wrangler d1 create radian-pontos ; colar o database_id abaixo ;
+# wrangler d1 execute radian-pontos --remote --file=cloudflare/pontos/schema.sql ; wrangler secret put SAL_DISPOSITIVO ; wrangler deploy
+name = "radian-pontos"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "radian-pontos"
+database_id = "COLOQUE-AQUI-O-ID-QUE-O-CLOUDFLARE-DEVOLVER"
+
+[vars]
+ALLOWED_ORIGINS = "https://pacoteemato.github.io"
+MAX_ITENS = "40"
+LIMITE_DIARIO = "200"
+RAIO_CONCORDANCIA_M = "25"
+MIN_APARELHOS = "2"
+# SAL_DISPOSITIVO: segredo (wrangler secret put). Nunca colocar aqui.
