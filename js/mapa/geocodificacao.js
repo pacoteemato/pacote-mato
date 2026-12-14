@@ -319,9 +319,9 @@
     const LOCAL = global.RadianGeocoderLocal;
     if (LOCAL && typeof LOCAL.pronto === 'function' && LOCAL.pronto()) {
       const r = LOCAL.geocodificar(parada.enderecoConsulta, { cidade: parada.cidade || undefined, regiao: regiaoRota });
-      if (r && r.ok && (r.precisao === 'exata' || r.precisao === 'interpolada')) {
+      if (r && r.ok && (r.precisao === 'exata' || r.precisao === 'interpolada' || r.precisao === 'estimada')) {
         aplicarResultado(parada, { status: 'ok', resultado: { lat: r.lat, lon: r.lon, confidence: r.confianca, streetConfidence: r.confianca, formatted: [r.rua, r.bairro].filter(Boolean).join(' - ') } }, 'local');
-        parada.precisaoGeocodificacao = r.precisao === 'exata' ? 'logradouro_numero_validado' : 'interpolada_local'; parada.nivelConfianca = r.nivel || null;
+        parada.precisaoGeocodificacao = r.precisao === 'exata' ? 'logradouro_numero_validado' : (r.precisao === 'estimada' ? 'estimada_local' : 'interpolada_local'); parada.nivelConfianca = r.nivel || null;
         emitir('pemato:geo:update', { paradaId: parada.id, local: true });
         return parada.statusGeocodificacao;
       }

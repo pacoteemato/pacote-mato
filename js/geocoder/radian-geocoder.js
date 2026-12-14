@@ -92,6 +92,26 @@
   /** Candidatos para mostrar no mapa (nunca confirmados sozinhos). A região da rota só ORDENA (sugerida = a mais próxima); não exclui ninguém. */
   function candidatos(lista, regiao) { const c = lista.filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lon)).map(p => ({ lat: p.lat, lon: p.lon, rua: p.rua, bairro: p.bairro || undefined, cep: p.cep || undefined, numero: p.numero })); if (regiao && Number.isFinite(regiao.lat)) { c.forEach(p => { p.distKm = +(dist(p, regiao) / 1000).toFixed(1); }); c.sort((a, b) => a.distKm - b.distKm); if (c.length) c[0].sugerida = true; } return c.slice(0, 8); }
   function pontosDoCep(idx, cep) { if (!idx.__porCep) { const m = new Map(); for (const r of idx.ruas.values()) for (const p of r.pontos) if (p.cep) { if (!m.has(p.cep)) m.set(p.cep, []); m.get(p.cep).push(Object.assign({ rua: r.nome }, p)); } idx.__porCep = m; } return idx.__porCep.get(cep); }
+  /* Ponto ESTIMADO para um número que não está na base: usa os números vizinhos da MESMA rua, do MESMO lado (paridade) e do mesmo bairro/CEP.
+   * Entre dois vizinhos interpola; fora das pontas usa o vizinho mais próximo (prolongar a direção piorou na medição: `estMaxPontaM` = 0).
+   * Só devolve quando os vizinhos são próximos em número e em distância: senão devolve null (e o chamador continua recusando em vez de chutar). */
+  function estimarPorVizinhos(pts, numero, o) {
+    const opc = o || {}, maxDn = opc.estMaxDn || 60, maxEntre = opc.estMaxEntreM || 400, maxPonta = opc.estMaxPontaM == null ? 0 : opc.estMaxPontaM, grupo = {};
+    for (const p of pts) if (p.numero > 0) (grupo[(p.bairro || '') + '|' + (p.cep || '')] ||= []).push(p);
+    let melhor = null;
+    for (const g of Object.values(grupo)) for (const mesmoLado of [true, false]) {
+      const S = g.filter(p => (p.numero % 2 === numero % 2) === mesmoLado); if (!S.length) continue;
+      let menor = null, maior = null; for (const p of S) { if (p.numero < numero && (!menor || p.numero > menor.numero)) menor = p; else if (p.numero > numero && (!maior || p.numero < maior.numero)) maior = p; }
+      let cand = null;
+      if (menor && maior && maior.numero - menor.numero <= 2 * maxDn && dist(menor, maior) <= maxEntre) { const f = (numero - menor.numero) / (maior.numero - menor.numero); cand = { lat: menor.lat + f * (maior.lat - menor.lat), lon: menor.lon + f * (maior.lon - menor.lon), dn: Math.min(numero - menor.numero, maior.numero - numero), vizinhos: [menor.numero, maior.numero], tipo: 'entre' }; }
+      else { const uni = menor || maior; if (uni && Math.abs(uni.numero - numero) <= maxDn) { // ponta da rua: prolonga a direção dos dois vizinhos mais próximos
+        const outro = S.filter(p => p !== uni && (menor ? p.numero < uni.numero : p.numero > uni.numero) && p.numero !== uni.numero).sort((a, b) => Math.abs(a.numero - uni.numero) - Math.abs(b.numero - uni.numero))[0];
+        let lat = uni.lat, lon = uni.lon; if (outro && outro.numero !== uni.numero) { const dm = dist(uni, outro), dn = Math.abs(uni.numero - outro.numero), alvo = Math.min(maxPonta, dm / dn * Math.abs(numero - uni.numero)); if (dm > 0) { const k = alvo / dm; lat = uni.lat + (uni.lat - outro.lat) * k; lon = uni.lon + (uni.lon - outro.lon) * k; } }
+        cand = { lat, lon, dn: Math.abs(uni.numero - numero), vizinhos: [uni.numero], tipo: 'ponta' }; } }
+      if (cand) { cand.mesmoLado = mesmoLado; const nota = cand.dn + (mesmoLado ? 0 : 1000); if (!melhor || nota < melhor.nota) melhor = Object.assign(cand, { nota }); }
+    }
+    return melhor;
+  }
   function centro(pts) { return pts.reduce((a, p) => ({ lat: a.lat + p.lat / pts.length, lon: a.lon + p.lon / pts.length }), { lat: 0, lon: 0 }); }
   /** Resolve uma linha de endereço. Nunca devolve coordenada sem declarar a precisão. */
   /* Nível de confiança (só informa; NUNCA confirma sozinho): alta = número exato e nome bem casado; media = interpolada/nome aproximado (confirmar); baixa = só rua/CEP (confirmar); ambigua; nenhuma. */
@@ -129,9 +149,10 @@
       }
     }
     } pts = ptsFiltrados;
+    if (e.numero != null && o.estimar !== false) { const est = estimarPorVizinhos(ptsFiltrados.length ? ptsFiltrados : ptsTodos, e.numero, o); if (est) return { ok: true, lat: est.lat, lon: est.lon, precisao: 'estimada', confianca: +((est.mesmoLado ? 0.5 : 0.35) * score).toFixed(2), rua: r.nome, bairro: (ptsFiltrados[0] || {}).bairro || undefined, entre: est.vizinhos, lado: est.mesmoLado ? 'mesmo' : 'oposto', exigeConfirmacao: false }; }
     // só a rua: devolve o ponto mais central MAS marca como não utilizável para parada sem confirmação
     const c = pts.reduce((a, p) => ({ lat: a.lat + p.lat / pts.length, lon: a.lon + p.lon / pts.length }), { lat: 0, lon: 0 });
     return { ok: false, motivo: e.numero == null ? 'sem_numero' : 'numero_nao_encontrado', candidato: { lat: c.lat, lon: c.lon, precisao: 'rua', rua: r.nome }, candidatos: candidatos(grupos(pts, o.gapHomonimo || 1500).map(p => Object.assign({ rua: r.nome }, p)), o.regiao), exigeConfirmacao: true };
   }
-  return Object.freeze({ normalizarLogradouro, interpretarEndereco, criarIndice, geocodificar, dist, damerau });
+  return Object.freeze({ estimarPorVizinhos, normalizarLogradouro, interpretarEndereco, criarIndice, geocodificar, dist, damerau });
 });

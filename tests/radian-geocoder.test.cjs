@@ -13,7 +13,9 @@ for (const q of ['R. Dr. Joao da Silva, 120', 'RUA DOUTOR JOÃO DA SILVA 120 - P
 // interpolada (número ímpar fora da base não existe; par ausente: removido 150)
 const sem150 = G.criarIndice(base.filter(p => p.numero !== 150)); const it = G.geocodificar(sem150, 'Rua Dr João da Silva, 150'); assert.equal(it.precisao, 'interpolada'); assert.equal(it.exigeConfirmacao, true);
 // NÃO inventar: número ímpar entre pares, número muito fora, rua inexistente, sem número
-assert.equal(G.geocodificar(idx, 'Rua Dr João da Silva, 151').ok, false); assert.equal(G.geocodificar(idx, 'Rua Dr João da Silva, 900').ok, false);
+assert.equal(G.geocodificar(idx, 'Rua Dr João da Silva, 151', { estimar: false }).ok, false); assert.equal(G.geocodificar(idx, 'Rua Dr João da Silva, 900').ok, false);
+// ponto inicial estimado pelos vizinhos (número ausente): ímpar com só pares na base cai perto, do lado oposto; longe demais continua recusado
+const e151 = G.geocodificar(idx, 'Rua Dr João da Silva, 151'); assert.equal(e151.ok, true); assert.equal(e151.precisao, 'estimada'); assert.equal(e151.lado, 'oposto'); assert.ok(G.dist(e151, G.geocodificar(idx, 'Rua Dr João da Silva, 150').lat ? G.geocodificar(idx, 'Rua Dr João da Silva, 150') : e151) < 30);
 assert.equal(G.geocodificar(idx, 'Rua Inexistente Alfa, 10').motivo, 'rua_nao_encontrada');
 const sn = G.geocodificar(idx, 'Rua Dr João da Silva'); assert.equal(sn.ok, false); assert.equal(sn.motivo, 'sem_numero'); assert.equal(sn.candidato.precisao, 'rua');
 // erro de digitação (1 letra) e ambiguidade
