@@ -1,0 +1,75 @@
+# Gera e mede os pacotes de UM estado inteiro (ruas, mapa visual, endereços) a partir do extrato público da Geofabrik. Gratuito (Actions de repositório público).
+# Só roda quando o commit tem [estado] na mensagem. NÃO publica nada: só guarda os pacotes e um relatório como artefato.
+name: Radian - estado
+
+on:
+  push:
+    branches: [android/migracao-nativa]
+    paths:
+      - '.github/workflows/radian-estado.yml'
+      - 'scripts/osm-para-rgeo2.cjs'
+      - 'scripts/ci/medir-estado.cjs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: radian-estado-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  estado:
+    name: Estado (Sergipe)
+    if: contains(github.event.head_commit.message, '[estado]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      UF: se
+      PBF_URL: https://download.geofabrik.de/south-america/brazil/nordeste-latest.osm.pbf
+      # Sergipe: sul oeste norte leste (o retângulo pega um pouco de BA e AL na borda)
+      BBOX: '-11.57 -38.25 -9.51 -36.39'
+      CAPITAL: '-10.9472 -37.0731' # Aracaju
+      OUTRA: '-10.685 -37.425'     # Itabaiana (rota longa)
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Baixar o extrato do Nordeste (Geofabrik)
+        run: |
+          mkdir -p dados relatorios
+          s=$(date +%s); curl -fsSL --retry 3 -A "RadianEngine-CI/1.0" -o dados/nordeste.osm.pbf "$PBF_URL"; echo "baixar_s=$(( $(date +%s) - s ))" | tee -a relatorios/tempos.txt; ls -l dados/nordeste.osm.pbf
+      - name: Ruas (recorte do estado)
+        run: |
+          s=$(date +%s); /usr/bin/time -v node --max-old-space-size=6144 scripts/extrair-pbf.cjs dados/nordeste.osm.pbf $BBOX dados/$UF.ndjson 2> relatorios/tempo-extrair.txt; cat relatorios/tempo-extrair.txt | grep -E "Maximum resident|Elapsed" ; echo "extrair_s=$(( $(date +%s) - s ))" | tee -a relatorios/tempos.txt; ls -l dados/$UF.ndjson
+      - name: Pacote da malha (.rgraph)
+        run: |
+          s=$(date +%s); /usr/bin/time -v node --max-old-space-size=6144 scripts/construir-pacote-malha.cjs dados/$UF.ndjson dados/$UF.rgraph 2> relatorios/tempo-malha.txt | tee relatorios/malha.txt; grep -E "Maximum resident" relatorios/tempo-malha.txt; echo "malha_s=$(( $(date +%s) - s ))" | tee -a relatorios/tempos.txt
+      - name: Mapa visual (.rtiles)
+        run: |
+          s=$(date +%s); /usr/bin/time -v node --max-old-space-size=6144 scripts/construir-tiles-vias.cjs dados/$UF.rgraph dados/$UF.rtiles 2> relatorios/tempo-tiles.txt | tee relatorios/tiles.txt; grep -E "Maximum resident" relatorios/tempo-tiles.txt; echo "tiles_s=$(( $(date +%s) - s ))" | tee -a relatorios/tempos.txt
+      - name: Endereços do OpenStreetMap (.rgeo2)
+        run: |
+          s=$(date +%s); /usr/bin/time -v node --max-old-space-size=6144 scripts/extrair-enderecos-pbf.cjs dados/nordeste.osm.pbf $BBOX dados/$UF-enderecos.json 2> relatorios/tempo-enderecos.txt | tee relatorios/enderecos.txt; grep -E "Maximum resident" relatorios/tempo-enderecos.txt
+          node scripts/osm-para-rgeo2.cjs dados/$UF-enderecos.json dados/$UF.rgeo2 Sergipe | tee -a relatorios/enderecos.txt; echo "enderecos_s=$(( $(date +%s) - s ))" | tee -a relatorios/tempos.txt
+      - name: Medir malha (rota longa e otimização)
+        run: node --max-old-space-size=6144 scripts/ci/medir-estado.cjs dados/$UF.rgraph $UF $CAPITAL $OUTRA
+      - name: Medir ponto do endereço (número ausente)
+        run: |
+          MIN_PONTOS=6 node tests/ponto-inicial/medir.cjs dados/$UF.rgeo2 2000 7 | tee relatorios/estado-$UF-enderecos.json || true
+      - name: Resumo
+        if: always()
+        run: |
+          { echo "### Estado $UF"; echo '```'; cat relatorios/tempos.txt relatorios/malha.txt relatorios/tiles.txt relatorios/enderecos.txt 2>/dev/null; for f in relatorios/tempo-*.txt; do echo "$f: $(grep -E 'Maximum resident' $f | tr -s ' ')"; done; echo '```'; ls -l dados | grep -E "rgraph|rtiles|rgeo2|ndjson"; } | tee -a "$GITHUB_STEP_SUMMARY"
+          ls -l dados > relatorios/arquivos.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: estado-${{ env.UF }}
+          path: |
+            relatorios/
+            dados/*.rgraph
+            dados/*.rtiles
+            dados/*.rgeo2
+          if-no-files-found: ignore
+          retention-days: 14

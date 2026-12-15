@@ -7,7 +7,7 @@ const arq = process.argv[2], N = +(process.argv[3] || 3000); let sem = +(process
 if (!arq) { console.error('uso: node tests/ponto-inicial/medir.cjs <pacote.rgeo2> [amostra] [semente]'); process.exit(1); }
 let b = fs.readFileSync(arq); if (b[0] === 0x1f && b[1] === 0x8b) b = zlib.gunzipSync(b);
 const idx = I.abrir(b, { lru: 400 }); const rnd = () => (sem = (sem * 1664525 + 1013904223) >>> 0) / 4294967296;
-const ruas = [...idx.ruas.values()].filter(r => r.qtd >= 12 && r.qtd <= 400); const casos = [];
+const ruas = [...idx.ruas.values()].filter(r => r.qtd >= (+process.env.MIN_PONTOS || 12) && r.qtd <= 400); const casos = [];
 while (casos.length < N) { const r = ruas[Math.floor(rnd() * ruas.length)], pts = r.pontos.filter(p => p.numero > 0), p = pts[Math.floor(rnd() * pts.length)]; if (!p) continue;
   const iguais = pts.filter(q => q.numero === p.numero); const la = iguais.reduce((s, q) => s + q.lat, 0) / iguais.length, lo = iguais.reduce((s, q) => s + q.lon, 0) / iguais.length;
   casos.push({ rua: r.nome, numero: p.numero, bairro: p.bairro, cep: p.cep, la, lo }); }
