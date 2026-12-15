@@ -1,0 +1,51 @@
+# Gera e mede os pacotes das regiões metropolitanas (uma por tarefa, em paralelo). Gratuito (Actions de repositório público).
+# Só roda com [regioes] na mensagem do commit. NÃO publica nada: guarda os pacotes e um resumo como artefato.
+name: Radian - regioes
+
+on:
+  push:
+    branches: [android/migracao-nativa]
+    paths:
+      - '.github/workflows/radian-regioes.yml'
+      - 'scripts/ci/gerar-regiao.sh'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: radian-regioes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regiao:
+    name: ${{ matrix.nome }}
+    if: contains(github.event.head_commit.message, '[regioes]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { id: sp, nome: "São Paulo", pbf: sudeste, pbf2: southeast, bbox: "-24.00 -46.90 -23.30 -46.30", cap: "-23.55 -46.63", outro: "-23.46 -46.53" }
+          - { id: rj, nome: "Rio de Janeiro", pbf: sudeste, pbf2: southeast, bbox: "-23.08 -43.80 -22.70 -43.10", cap: "-22.9068 -43.1729", outro: "-22.95 -43.35" }
+          - { id: bh, nome: "Belo Horizonte", pbf: sudeste, pbf2: southeast, bbox: "-20.10 -44.10 -19.75 -43.80", cap: "-19.9167 -43.9345", outro: "-19.93 -44.05" }
+          - { id: recife, nome: "Recife", pbf: nordeste, pbf2: northeast, bbox: "-8.25 -35.10 -7.90 -34.80", cap: "-8.0476 -34.877", outro: "-8.11 -34.93" }
+          - { id: curitiba, nome: "Curitiba", pbf: sul, pbf2: south, bbox: "-25.65 -49.45 -25.30 -49.10", cap: "-25.4284 -49.2733", outro: "-25.50 -49.30" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Gerar e medir ${{ matrix.nome }}
+        run: bash scripts/ci/gerar-regiao.sh "${{ matrix.id }}" "https://download.geofabrik.de/south-america/brazil/${{ matrix.pbf }}-latest.osm.pbf" "https://download.openstreetmap.fr/extracts/south-america/brazil/${{ matrix.pbf2 }}.osm.pbf" "${{ matrix.bbox }}" "${{ matrix.cap }}" "${{ matrix.outro }}"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: regiao-${{ matrix.id }}
+          path: |
+            relatorios/
+            dados/*.rgraph
+            dados/*.rtiles
+            dados/*.rgeo2
+          if-no-files-found: ignore
+          retention-days: 14
