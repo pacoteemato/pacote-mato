@@ -51,5 +51,14 @@ const G = require('../js/geocoder/radian-geocoder.js'), C = require('../js/geoco
   let h = await W.default.fetch(new Request('https://x/pontos/delta', { headers: { Origin: 'https://site-estranho.com' } }), e1); assert.equal(h.status, 403);
   h = await W.default.fetch(new Request('https://x/pontos/delta', { headers: { Origin: 'https://pacoteemato.github.io' } }), e1); assert.equal(h.status, 200); assert.equal(h.headers.get('Access-Control-Allow-Origin'), 'https://pacoteemato.github.io');
   h = await W.default.fetch(new Request('https://x/outra', { headers: { Origin: 'https://pacoteemato.github.io' } }), e1); assert.equal(h.status, 404);
+  // defesa contra aparelhos falsos: no máximo 25 aparelhos diferentes por rede por dia; o IP não fica guardado
+  const e3 = env(novoDB().DB, { MAX_APARELHOS_REDE: '25' }); const ipA = '203.0.113.7', um = (n, k) => ({ v: 1, d: 'aparelho-falso-0000' + String(n).padStart(3, '0'), itens: [{ k: k || 'rua falsa|' + n + '|01001000', la: -23.55, lo: -46.63 }] });
+  for (let n = 0; n < 25; n++) { r = await W.confirmar(req(um(n)), e3, T, ipA); assert.equal(r.status, 200, 'aparelho ' + n); }
+  r = await W.confirmar(req(um(25)), e3, T, ipA); assert.equal(r.status, 429); assert.equal(r.corpo.erro, 'limite_rede');
+  r = await W.confirmar(req(um(3, 'outra rua|3|01001000')), e3, T + 5, ipA); assert.equal(r.status, 200, 'aparelho que já usou hoje continua valendo');
+  r = await W.confirmar(req(um(25)), e3, T, '198.51.100.9'); assert.equal(r.status, 200, 'outra rede não é afetada');
+  r = await W.confirmar(req(um(26)), e3, T + 86400, ipA); assert.equal(r.status, 200, 'no dia seguinte volta');
+  assert.equal(await (async () => { const { results } = await e3.DB.prepare("SELECT ip FROM ip_dia").all(); return JSON.stringify(results).includes('203.0.113') || JSON.stringify(results).includes('198.51.100'); })(), false, 'IP em claro não pode ficar no banco');
+  assert.equal((await e3.DB.prepare('SELECT COUNT(*) AS c FROM ip_dia WHERE dia < ?').bind(Math.floor(T / 86400)).first()).c, 0);
   console.log('PASSOU: pontos colaborativos (promoção só com 2+ aparelhos, outra rua ignorada, limite diário, delta, privacidade, origem).');
 })().catch(e => { console.error(e); process.exit(1); });

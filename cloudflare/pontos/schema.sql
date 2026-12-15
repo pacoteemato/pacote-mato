@@ -20,3 +20,13 @@ CREATE TABLE IF NOT EXISTS limite_diario (
   dia INTEGER NOT NULL, disp TEXT NOT NULL, qtd INTEGER NOT NULL,
   PRIMARY KEY (dia, disp)
 ) WITHOUT ROWID;
+
+-- Defesa contra aparelhos falsos SEM guardar IP: só um hash curto (IP + dia + segredo) que vale 1 dia e é apagado no dia seguinte.
+CREATE TABLE IF NOT EXISTS ip_dia (
+  dia INTEGER NOT NULL, ip TEXT NOT NULL, qtd INTEGER NOT NULL,
+  PRIMARY KEY (dia, ip)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS ip_disp (
+  dia INTEGER NOT NULL, ip TEXT NOT NULL, disp TEXT NOT NULL,
+  PRIMARY KEY (dia, ip, disp)
+) WITHOUT ROWID;

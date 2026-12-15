@@ -31,7 +31,7 @@ const permitido = (origem, env) => { const l = String(env.ALLOWED_ORIGINS || '')
 function resp(obj, status, origem, env, cache) { const h = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': cache || 'no-store', Vary: 'Origin' }; if (permitido(origem, env)) { h['Access-Control-Allow-Origin'] = origem; h['Access-Control-Allow-Headers'] = 'Content-Type'; h['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS'; } return new Response(JSON.stringify(obj), { status, headers: h }); }
 
 /** POST /pontos/confirmar  corpo: {v:1, d:"<id anônimo do aparelho, 16–64 caracteres>", itens:[{k,la,lo}]} */
-export async function confirmar(req, env, agora) {
+export async function confirmar(req, env, agora, ip) {
   const txt = await req.text(); if (txt.length > MAX_CORPO) return { status: 413, corpo: { erro: 'corpo_grande' } };
   let c; try { c = JSON.parse(txt); } catch (_) { return { status: 400, corpo: { erro: 'json' } }; }
   if (!c || c.v !== 1 || typeof c.d !== 'string' || c.d.length < 16 || c.d.length > 64 || !Array.isArray(c.itens)) return { status: 400, corpo: { erro: 'formato' } };
@@ -40,9 +40,19 @@ export async function confirmar(req, env, agora) {
   const disp = await hashDispositivo(c.d, env.SAL_DISPOSITIVO), dia = Math.floor(agora / 86400), limite = num(env.LIMITE_DIARIO, 200);
   const usado = (await env.DB.prepare('SELECT qtd FROM limite_diario WHERE dia = ? AND disp = ?').bind(dia, disp).first()) || { qtd: 0 };
   const cabem = Math.max(0, limite - usado.qtd); if (!cabem) return { status: 429, corpo: { erro: 'limite_diario' } };
+  // contra aparelhos falsos: por rede (hash de 1 dia, sem guardar o IP) há um teto de pontos e de aparelhos diferentes por dia
+  const hip = ip ? await hashDispositivo(ip + '|' + dia, env.SAL_DISPOSITIVO) : null;
+  if (hip) {
+    const u = (await env.DB.prepare('SELECT qtd FROM ip_dia WHERE dia = ? AND ip = ?').bind(dia, hip).first()) || { qtd: 0 };
+    const ja = await env.DB.prepare('SELECT 1 AS x FROM ip_disp WHERE dia = ? AND ip = ? AND disp = ?').bind(dia, hip, disp).first();
+    const ap = ja ? 0 : ((await env.DB.prepare('SELECT COUNT(*) AS c FROM ip_disp WHERE dia = ? AND ip = ?').bind(dia, hip).first()) || { c: 0 }).c;
+    if (u.qtd >= num(env.LIMITE_DIARIO_REDE, 1500) || (!ja && ap >= num(env.MAX_APARELHOS_REDE, 25))) return { status: 429, corpo: { erro: 'limite_rede' } };
+  }
   const aceitos = itens.slice(0, cabem), raio = num(env.RAIO_CONCORDANCIA_M, 25), minAp = num(env.MIN_APARELHOS, 2); let promovidos = 0;
   await env.DB.batch([
     env.DB.prepare('INSERT INTO limite_diario (dia, disp, qtd) VALUES (?, ?, ?) ON CONFLICT(dia, disp) DO UPDATE SET qtd = qtd + excluded.qtd').bind(dia, disp, aceitos.length),
+    ...(hip ? [env.DB.prepare('INSERT INTO ip_dia (dia, ip, qtd) VALUES (?, ?, ?) ON CONFLICT(dia, ip) DO UPDATE SET qtd = qtd + excluded.qtd').bind(dia, hip, aceitos.length), env.DB.prepare('INSERT OR IGNORE INTO ip_disp (dia, ip, disp) VALUES (?, ?, ?)').bind(dia, hip, disp)] : []),
+    ...(usado.qtd === 0 ? [env.DB.prepare('DELETE FROM ip_dia WHERE dia < ?').bind(dia - 1), env.DB.prepare('DELETE FROM ip_disp WHERE dia < ?').bind(dia - 1), env.DB.prepare('DELETE FROM limite_diario WHERE dia < ?').bind(dia - 1)] : []), // limpeza do dia anterior, uma vez por aparelho por dia
     ...aceitos.map(i => env.DB.prepare('INSERT INTO confirmacoes (chave, disp, lat, lon, ts) VALUES (?, ?, ?, ?, ?) ON CONFLICT(chave, disp) DO UPDATE SET lat = excluded.lat, lon = excluded.lon, ts = excluded.ts').bind(i.k, disp, i.lat, i.lon, agora)),
   ]);
   for (const i of aceitos) {
@@ -68,7 +78,7 @@ export default {
     if (req.method === 'OPTIONS') return resp({}, permitido(origem, env) ? 204 : 403, origem, env);
     if (origem && !permitido(origem, env)) return resp({ erro: 'origem' }, 403, origem, env);
     try {
-      if (req.method === 'POST' && url.pathname === '/pontos/confirmar') { const r = await confirmar(req, env, Math.floor(Date.now() / 1000)); return resp(r.corpo, r.status, origem, env); }
+      if (req.method === 'POST' && url.pathname === '/pontos/confirmar') { const r = await confirmar(req, env, Math.floor(Date.now() / 1000), req.headers.get('CF-Connecting-IP')); return resp(r.corpo, r.status, origem, env); }
       if (req.method === 'GET' && url.pathname === '/pontos/delta') { const r = await delta(url, env); return resp(r.corpo, r.status, origem, env, 'public, max-age=300'); }
       return resp({ erro: 'nao_encontrado' }, 404, origem, env);
     } catch (e) { return resp({ erro: 'interno' }, 500, origem, env); } // não devolve detalhes do erro

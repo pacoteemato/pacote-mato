@@ -16,4 +16,6 @@ MAX_ITENS = "40"
 LIMITE_DIARIO = "200"
 RAIO_CONCORDANCIA_M = "25"
 MIN_APARELHOS = "2"
+LIMITE_DIARIO_REDE = "1500"   # pontos por rede por dia
+MAX_APARELHOS_REDE = "25"     # aparelhos diferentes por rede por dia (várias pessoas no mesmo Wi-Fi/operadora cabem)
 # SAL_DISPOSITIVO: segredo (wrangler secret put). Nunca colocar aqui.

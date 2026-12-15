@@ -29,7 +29,7 @@ Por envio: 1 gravação por ponto + 1 do limite diário + 1 se o ponto for promo
 
 ## O que ainda NÃO está feito
 1. **Publicar** o D1 e o Worker e preencher `PEMATO_PONTOS_URL`: só com a sua autorização e feito por você (conta Cloudflare).
-2. **Abuso:** quem criar muitos aparelhos falsos consegue forjar a concordância. Sem IP guardado, a defesa ainda não existe; tratar antes de publicar.
-3. **Política de privacidade** precisa citar esse envio (LGPD).
+2. **Abuso (parcialmente resolvido):** por rede há um teto de 25 aparelhos diferentes e 1.500 pontos por dia (429 depois disso). A rede vira um código de 1 dia (IP + dia + segredo), apagado no dia seguinte; o IP não é guardado. Isso barra criar centenas de "aparelhos" num mesmo lugar, mas **não** barra quem usa muitas redes (celular com troca de IP, VPN). Fica o risco residual; a regra de 2+ aparelhos concordando e o teto diário por aparelho (200) continuam valendo.
+3. **Política de privacidade:** o texto foi escrito em `politica-privacidade.html` (seção 4), na branch, **sem publicar**. Precisa da sua revisão (ou de um advogado) antes de ir ao ar. Falta também um botão para o entregador desligar o envio: **não existe ainda**.
 4. **Nada foi testado em celular nem no Cloudflare real.** A parada por GPS foi testada só com dados simulados; o limite de 20 s / 25 m pode precisar de ajuste na rua de verdade (trânsito parado perto do endereço pode contar como entrega: a regra de 2+ aparelhos reduz, não elimina).
 5. O site (PWA) não aprende porque não tem o motor para conferir a rua.
