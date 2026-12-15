@@ -1,0 +1,58 @@
+# Teste de limite: gera e mede os pacotes de um estado GRANDE e denso (São Paulo) para ver onde a nuvem gratuita (7 GB) deixa de caber.
+# Cada etapa registra se passou ou falhou e continua, para sabermos exatamente onde quebra. Só roda com [estado-sp] na mensagem do commit. NÃO publica nada.
+name: Radian - estado grande
+
+on:
+  push:
+    branches: [android/migracao-nativa]
+    paths:
+      - '.github/workflows/radian-estado-grande.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: radian-estado-grande-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  estado:
+    name: Estado grande (São Paulo)
+    if: contains(github.event.head_commit.message, '[estado-sp]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      UF: sp
+      PBF_URL: https://download.geofabrik.de/south-america/brazil/sudeste-latest.osm.pbf
+      PBF_URL2: https://download.openstreetmap.fr/extracts/south-america/brazil/southeast.osm.pbf
+      BBOX: '-25.32 -53.11 -19.78 -44.16'
+      CAPITAL: '-23.55 -46.63'
+      OUTRA: '-22.906 -47.06'   # Campinas
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Gerar e medir (cada etapa registra passou/falhou e segue)
+        run: |
+          set +e; mkdir -p dados relatorios; S=relatorios/status.txt
+          etapa() { nome="$1"; shift; ini=$(date +%s); "$@"; cod=$?; echo "$nome: exit=$cod tempo=$(( $(date +%s) - ini ))s" | tee -a $S; return $cod; }
+          echo "disco livre antes:"; df -h . | tail -1 | tee -a $S; free -m | sed -n 2p | tee -a $S
+          baixar() { curl -fsSL --retry 2 --connect-timeout 30 -A "RadianEngine-CI/1.0" -o dados/regiao.osm.pbf "$PBF_URL" || { echo "Geofabrik indisponível; espelho"; curl -fsSL --retry 3 --connect-timeout 30 -A "RadianEngine-CI/1.0" -o dados/regiao.osm.pbf "$PBF_URL2"; }; }
+          etapa baixar baixar; ls -l dados/regiao.osm.pbf | tee -a $S
+          etapa extrair /usr/bin/time -v -o relatorios/t-extrair.txt node --max-old-space-size=6144 scripts/extrair-pbf.cjs dados/regiao.osm.pbf $BBOX dados/$UF.ndjson; ls -l dados/$UF.ndjson | tee -a $S
+          etapa malha /usr/bin/time -v -o relatorios/t-malha.txt node --max-old-space-size=6144 scripts/construir-pacote-malha.cjs dados/$UF.ndjson dados/$UF.rgraph; ls -l dados/$UF.rgraph* | tee -a $S
+          etapa tiles /usr/bin/time -v -o relatorios/t-tiles.txt node --max-old-space-size=6144 scripts/construir-tiles-vias.cjs dados/$UF.rgraph dados/$UF.rtiles; ls -l dados/$UF.rtiles | tee -a $S
+          etapa medir node --max-old-space-size=6144 scripts/ci/medir-estado.cjs dados/$UF.rgraph $UF $CAPITAL $OUTRA
+          for f in relatorios/t-*.txt; do echo "$f: $(grep -E 'Maximum resident' $f | tr -s ' ')" | tee -a $S; done
+          { echo '### Estado grande (SP)'; echo '```'; cat $S; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: estado-grande-sp
+          path: |
+            relatorios/
+            dados/*.rgraph
+            dados/*.rtiles
+          if-no-files-found: ignore
+          retention-days: 14
