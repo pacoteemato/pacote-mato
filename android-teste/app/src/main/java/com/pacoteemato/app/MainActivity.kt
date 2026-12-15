@@ -1463,7 +1463,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     val u = request?.url ?: return null
                     // ISOLAMENTO (variante de teste): nada vai para Firebase/Google APIs/Worker/Mercado Pago de PRODUÇÃO nem consome créditos do Geoapify.
                     val h = u.host?.lowercase().orEmpty()
-                    if (h.endsWith(".googleapis.com") || h.endsWith("firebaseio.com") || h.endsWith("firebaseapp.com") || h.endsWith("workers.dev") ||
+                    if (h.endsWith(".googleapis.com") || h.endsWith("firebaseio.com") || h.endsWith("firebaseapp.com") || (h.endsWith("workers.dev") && h != "radian-pontos.joaovitor250p.workers.dev") || // exceção: Worker de pontos compartilhados (anônimo, só chave+coordenada)
+                        
                         h.endsWith("mercadopago.com") || h.endsWith("mercadolibre.com") || h.endsWith("geoapify.com")) {
                         android.util.Log.i("RADIAN_ISOLAMENTO", "bloqueado: " + h)
                         return android.webkit.WebResourceResponse("text/plain", "utf-8", 403, "Bloqueado (Radian Teste isolado)", mapOf("Access-Control-Allow-Origin" to "*"), java.io.ByteArrayInputStream(ByteArray(0)))

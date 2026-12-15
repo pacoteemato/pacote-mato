@@ -1,4 +1,9 @@
-# Pontos de entrega compartilhados (estrutura pronta, NADA publicado)
+# Pontos de entrega compartilhados
+
+**Situação (15/12/2026):** o banco D1 `radian-pontos` e o Worker `https://radian-pontos.joaovitor250p.workers.dev` estão **publicados** na conta Cloudflare do dono (plano grátis), por autorização dele. O segredo `SAL_DISPOSITIVO` foi gerado ao acaso e guardado só no Cloudflare. Testado ao vivo: delta 200, origem estranha 403, corpo inválido 400, rota inexistente 404, envio válido 200 (linha de teste apagada depois; banco vazio). O app da **branch** aponta para ele (`PEMATO_PONTOS_URL` em `index.html`); o **site de produção (main) e a Play não foram alterados**.
+Para desfazer: `npx wrangler delete` na pasta `cloudflare/pontos` e esvaziar `PEMATO_PONTOS_URL`.
+
+(O texto abaixo foi escrito antes da publicação.)
 
 **Objetivo:** quando vários entregadores confirmam a mesma porta, o ponto fica certo para todos. Custo R$ 0 (Cloudflare Workers + D1, plano grátis).
 

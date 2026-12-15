@@ -1,0 +1,19 @@
+# Configuração REAL do Worker radian-pontos (id do banco da conta do dono). Sem segredos: o segredo SAL_DISPOSITIVO fica só no Cloudflare.
+name = "radian-pontos"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "radian-pontos"
+database_id = "a5950521-88f8-472c-9e6e-ac3f4bacce4c"
+
+[vars]
+ALLOWED_ORIGINS = "https://pacoteemato.github.io,https://appassets.androidplatform.net"
+MAX_ITENS = "40"
+LIMITE_DIARIO = "200"
+RAIO_CONCORDANCIA_M = "25"
+MIN_APARELHOS = "2"
+LIMITE_DIARIO_REDE = "1500"
+MAX_APARELHOS_REDE = "25"
