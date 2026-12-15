@@ -19,10 +19,17 @@
 ## Gasto do plano grátis (D1: 100.000 gravações e 5 milhões de leituras por dia)
 Por envio: 1 gravação por ponto + 1 do limite diário + 1 se o ponto for promovido ou mudar. Repetir um ponto que não mudou não grava em `pontos`. O app deve mandar só pontos novos ou diferentes, em lote.
 
+## Lado do app (feito, DESLIGADO)
+- `js/geocoder/aprendizado-ponto.js`: detecta a parada pelo GPS (parado ≥ 20 s, a até 25 m, velocidade < 1,5 m/s, GPS melhor que 30 m), liga a parada a UMA entrega da rota (a até 80 m; duas entregas diferentes coladas = ambíguo, descarta), **confere com o motor que o local está na rua do endereço** (senão descarta), guarda numa fila local e envia em lote (mínimo 5 pontos ou 15 min), só pontos novos ou diferentes do que a base já tem.
+- Não depende de marcar "entregue". Sem rua conferida pelo motor, **não aprende** (por isso só o app nativo aprende; o site só recebe).
+- Recebe os pontos compartilhados (`/pontos/delta`) e o geocoder usa o ponto compartilhado (2+ aparelhos) antes de qualquer estimativa.
+- Fica **inerte**: `PEMATO_PONTOS_URL` está vazio, então nada é enviado nem baixado. Só liga depois que o Worker for publicado e o endereço dele for colocado ali.
+- Para o Worker, o que sai do aparelho é só `{v, d, itens:[{k,la,lo}]}`: chave rua|número|CEP, coordenada e o id anônimo. O teste confere que o endereço completo não sai.
+- Teste: dois "celulares" falam com o Worker real (SQL em memória). Um bug foi achado e corrigido nesse teste: o gerador do id anônimo devolvia sempre o mesmo id quando faltava `crypto`.
+
 ## O que ainda NÃO está feito
-1. **Lado do app:** detectar a parada pelo GPS (parada de alguns segundos, na rua do endereço) e enviar o lote. Ainda não existe.
-2. **Receber no app:** baixar o `delta` e aplicar por cima do geocoder (não implementado).
-3. **Publicar:** criar o banco D1, colocar o segredo `SAL_DISPOSITIVO` e fazer o deploy. Só com a sua autorização e feito por você (precisa da sua conta).
-4. **Abuso:** quem gerar muitos "aparelhos" falsos consegue forjar a concordância. A defesa por IP não foi montada para não guardar IP; fica como risco aberto, a tratar antes de publicar.
-5. **LGPD:** texto da política de privacidade ainda precisa citar esse envio.
-6. Nada disso foi testado no Cloudflare real nem em celular.
+1. **Publicar** o D1 e o Worker e preencher `PEMATO_PONTOS_URL`: só com a sua autorização e feito por você (conta Cloudflare).
+2. **Abuso:** quem criar muitos aparelhos falsos consegue forjar a concordância. Sem IP guardado, a defesa ainda não existe; tratar antes de publicar.
+3. **Política de privacidade** precisa citar esse envio (LGPD).
+4. **Nada foi testado em celular nem no Cloudflare real.** A parada por GPS foi testada só com dados simulados; o limite de 20 s / 25 m pode precisar de ajuste na rua de verdade (trânsito parado perto do endereço pode contar como entrega: a regra de 2+ aparelhos reduz, não elimina).
+5. O site (PWA) não aprende porque não tem o motor para conferir a rua.

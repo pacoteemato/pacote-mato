@@ -1,0 +1,12 @@
+/* Liga o aprendizado de ponto. INERTE: só funciona se `window.PEMATO_PONTOS_URL` (endereço do Worker radian-pontos) estiver preenchido.
+ * Hoje está vazio de propósito: o Worker ainda não foi publicado. Nada é enviado nem baixado enquanto estiver vazio. */
+(function (g) {
+  'use strict';
+  try {
+    const A = g.RadianAprendizadoPonto, url = String(g.PEMATO_PONTOS_URL || ''); if (!A || !url || !g.RadianGeocoder || !g.RadianPontoColaborativo || !g.localStorage) return;
+    const c = A.iniciar({ url, G: g.RadianGeocoder, C: g.RadianPontoColaborativo, armazem: g.localStorage, avaliarRua: (la, lo, nome) => (typeof g.RadianPontoAvaliar === 'function' ? g.RadianPontoAvaliar(la, lo, nome) : null) });
+    A.controlador = c; if (!c.ativo) return;
+    const tenta = () => { if (g.navigator && g.navigator.onLine === false) return; c.enviar(false).catch(() => {}); };
+    setTimeout(() => c.atualizarBase().catch(() => {}), 15000); setInterval(() => c.atualizarBase().catch(() => {}), 6 * 3600e3); setInterval(tenta, 10 * 60e3); g.addEventListener('online', tenta);
+  } catch (_) { /* nunca atrapalha o app */ }
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -58,6 +58,8 @@
     return { fechar: () => { if (w) { w.terminate(); w = null; } }, abrir: async bytes => { const buf = bytes.buffer.byteLength === bytes.byteLength ? bytes.buffer : bytes.slice().buffer; return (await pedir({ tipo: 'abrir', bytes: buf }, [buf])).stats; }, pedir };
   };
   const motorW = criarPonte(); ESTADO.ajudantes = []; ESTADO.motorW = motorW;
+  // aprendizado do ponto de entrega: o motor confere se o local onde o entregador parou está NA RUA do endereço (inerte sem PEMATO_PONTOS_URL)
+  window.RadianPontoAvaliar = (la, lo, nome) => (ESTADO.motor ? motorW.pedir({ tipo: 'avaliar', pts: [{ lat: la, lon: lo, nome }], raio: 60 }).then(x => x.r[0]) : null);
   // Mapa visual 100% offline: tiles vetoriais gerados no aparelho a partir da malha viária aberta (protocolo radian://z/x/y)
   let malhaPronta; const aguardaMalha = new Promise(r => (malhaPronta = r)); ESTADO.malhaPronta = malhaPronta;
   function ligarMapaOffline() {

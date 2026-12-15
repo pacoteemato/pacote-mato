@@ -315,6 +315,16 @@
       emitir('pemato:geo:update', { paradaId: parada.id, local: true });
       return parada.statusGeocodificacao;
     }
+    // Ponto confirmado por vários entregadores (base compartilhada, 2+ aparelhos concordando): vale mais que qualquer estimativa.
+    try {
+      const comp = global.RadianAprendizadoPonto?.controlador?.pontoCompartilhado?.(parada);
+      if (comp) {
+        aplicarResultado(parada, { status: 'ok', resultado: { lat: comp.lat, lon: comp.lon, confidence: 1, streetConfidence: 1, formatted: parada.enderecoOriginal || '' } }, 'local');
+        parada.precisaoGeocodificacao = 'ponto_compartilhado'; parada.fonteCoordenada = 'ponto_compartilhado'; parada.nivelConfianca = 'alta';
+        emitir('pemato:geo:update', { paradaId: parada.id, local: true });
+        return parada.statusGeocodificacao;
+      }
+    } catch (_) { /* a base compartilhada nunca pode impedir a geocodificação normal */ }
     // Radian Geocoder local (pacote de endereços no aparelho): tenta primeiro, sem rede e sem créditos. Nunca inventa coordenada.
     const LOCAL = global.RadianGeocoderLocal;
     if (LOCAL && typeof LOCAL.pronto === 'function' && LOCAL.pronto()) {
