@@ -1,0 +1,52 @@
+# Gera e mede os pacotes das 22 capitais restantes, em 5 lotes (um por macrorregião: baixa o extrato uma vez e gera as capitais dela). Gratuito.
+# Só roda com [capitais] na mensagem do commit. NÃO publica nada: guarda os pacotes e resumos como artefato.
+name: Radian - capitais
+
+on:
+  push:
+    branches: [android/migracao-nativa]
+    paths:
+      - '.github/workflows/radian-capitais.yml'
+      - 'scripts/ci/gerar-lote.sh'
+      - 'scripts/ci/capitais.txt'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: radian-capitais-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lote:
+    name: ${{ matrix.macro }}
+    if: contains(github.event.head_commit.message, '[capitais]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { macro: sul, pbf: sul, pbf2: south }
+          - { macro: sudeste, pbf: sudeste, pbf2: southeast }
+          - { macro: nordeste, pbf: nordeste, pbf2: northeast }
+          - { macro: norte, pbf: norte, pbf2: north }
+          - { macro: centro-oeste, pbf: centro-oeste, pbf2: central-west }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Gerar as capitais de ${{ matrix.macro }}
+        run: bash scripts/ci/gerar-lote.sh "${{ matrix.macro }}" "https://download.geofabrik.de/south-america/brazil/${{ matrix.pbf }}-latest.osm.pbf" "https://download.openstreetmap.fr/extracts/south-america/brazil/${{ matrix.pbf2 }}.osm.pbf"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: capitais-${{ matrix.macro }}
+          path: |
+            relatorios/
+            dados/*.rgraph
+            dados/*.rtiles
+            dados/*.rgeo2
+          if-no-files-found: ignore
+          retention-days: 14

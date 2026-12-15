@@ -5,7 +5,7 @@ set +e
 ID="$1"; URL1="$2"; URL2="$3"; BBOX="$4"; CAP="$5"; OUT="$6"; D=dados; R=relatorios; mkdir -p $D $R; S=$R/status-$ID.txt; : > $S
 etapa() { nome="$1"; shift; ini=$(date +%s); "$@" 2> >(tee $R/erro-$ID-$nome.txt >&2); cod=$?; [ $cod -ne 0 ] && tail -4 $R/erro-$ID-$nome.txt | tee -a $S; echo "$nome: exit=$cod tempo=$(( $(date +%s) - ini ))s" | tee -a $S; return $cod; }
 baixar() { for t in 1 2 3; do curl -fsSL --connect-timeout 30 --max-time 2400 -A "RadianEngine-CI/1.0" -o $D/regiao.osm.pbf "$URL1" && return 0; echo "Geofabrik falhou ($t); tentando o espelho"; curl -fsSL --connect-timeout 30 --max-time 2400 -A "RadianEngine-CI/1.0" -o $D/regiao.osm.pbf "$URL2" && return 0; done; return 1; }
-etapa baixar baixar; ls -l $D/regiao.osm.pbf | tee -a $S
+if [ -z "$PBF_PRONTO" ]; then etapa baixar baixar; else echo "baixar: exit=0 tempo=0s (extrato já baixado)" | tee -a $S; fi; ls -l $D/regiao.osm.pbf | tee -a $S
 etapa extrair /usr/bin/time -v -o $R/t-$ID-extrair.txt node --max-old-space-size=12288 scripts/extrair-pbf.cjs $D/regiao.osm.pbf $BBOX $D/$ID.ndjson
 etapa malha /usr/bin/time -v -o $R/t-$ID-malha.txt node --max-old-space-size=12288 scripts/construir-pacote-malha.cjs $D/$ID.ndjson $D/$ID.rgraph
 etapa tiles /usr/bin/time -v -o $R/t-$ID-tiles.txt node --max-old-space-size=12288 scripts/construir-tiles-vias.cjs $D/$ID.rgraph $D/$ID.rtiles
