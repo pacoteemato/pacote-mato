@@ -25,7 +25,7 @@ Dados: extrato público do Nordeste (espelho openstreetmap.fr; o site da Geofabr
 - Otimizar na capital (perfil equilibrado): **100 paradas em 1,24 s** e **300 paradas em 4,08 s**, 0 trechos sem caminho.
 
 ## Endereços: o ponto fraco (resultado importante)
-O OpenStreetMap tem **só 7.068 endereços** em Sergipe inteiro (2.642 em pontos + 4.426 em edificações) contra **2,86 milhões de edificações**: cerca de **0,25%** dos prédios têm endereço com número. Para geocodificar número de casa em Sergipe, o OSM sozinho **não serve**. Vale o IBGE (CNEFE), cuja licença de distribuição ainda não está confirmada, ou o aprendizado pelo GPS (pontos compartilhados).
+O OpenStreetMap tem **7.068 endereços** com rua e número em Sergipe inteiro (2.642 em pontos + 4.426 em edificações). **Correção (15/12/2026):** numa versão anterior deste texto eu comparei isso com 2,86 milhões de edificações e disse "0,25%"; essa conta estava **errada**, porque o contador de edificações do script olha o arquivo inteiro do Nordeste, não só Sergipe. Não tenho a proporção real. O que vale: comparado com as capitais medidas (Curitiba 306 mil, Recife 82 mil, São Paulo 156 mil endereços no recorte), 7 mil para um estado inteiro é **muito pouco**. Para geocodificar número de casa em Sergipe, o OSM sozinho **provavelmente não serve** Vale o IBGE (CNEFE), cuja licença de distribuição ainda não está confirmada, ou o aprendizado pelo GPS (pontos compartilhados).
 
 Teste de "número ausente" sobre esses poucos endereços (amostra 2.000, só ruas com 6+ pontos, não representativa do estado): mediana 9 m, 61,5% até 25 m, mas 16% sem ponto utilizável e cauda longa (p90 729 m).
 
