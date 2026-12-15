@@ -36,14 +36,14 @@ jobs:
       - name: Gerar e medir (cada etapa registra passou/falhou e segue)
         run: |
           set +e; mkdir -p dados relatorios; S=relatorios/status.txt
-          etapa() { nome="$1"; shift; ini=$(date +%s); "$@"; cod=$?; echo "$nome: exit=$cod tempo=$(( $(date +%s) - ini ))s" | tee -a $S; return $cod; }
+          etapa() { nome="$1"; shift; ini=$(date +%s); "$@" 2> >(tee relatorios/erro-$nome.txt >&2); cod=$?; [ $cod -ne 0 ] && tail -5 relatorios/erro-$nome.txt | tee -a $S; echo "$nome: exit=$cod tempo=$(( $(date +%s) - ini ))s" | tee -a $S; return $cod; }
           echo "disco livre antes:"; df -h . | tail -1 | tee -a $S; free -m | sed -n 2p | tee -a $S
           baixar() { curl -fsSL --retry 2 --connect-timeout 30 -A "RadianEngine-CI/1.0" -o dados/regiao.osm.pbf "$PBF_URL" || { echo "Geofabrik indisponível; espelho"; curl -fsSL --retry 3 --connect-timeout 30 -A "RadianEngine-CI/1.0" -o dados/regiao.osm.pbf "$PBF_URL2"; }; }
           etapa baixar baixar; ls -l dados/regiao.osm.pbf | tee -a $S
           etapa extrair /usr/bin/time -v -o relatorios/t-extrair.txt node --max-old-space-size=6144 scripts/extrair-pbf.cjs dados/regiao.osm.pbf $BBOX dados/$UF.ndjson; ls -l dados/$UF.ndjson | tee -a $S
-          etapa malha /usr/bin/time -v -o relatorios/t-malha.txt node --max-old-space-size=6144 scripts/construir-pacote-malha.cjs dados/$UF.ndjson dados/$UF.rgraph; ls -l dados/$UF.rgraph* | tee -a $S
-          etapa tiles /usr/bin/time -v -o relatorios/t-tiles.txt node --max-old-space-size=6144 scripts/construir-tiles-vias.cjs dados/$UF.rgraph dados/$UF.rtiles; ls -l dados/$UF.rtiles | tee -a $S
-          etapa medir node --max-old-space-size=6144 scripts/ci/medir-estado.cjs dados/$UF.rgraph $UF $CAPITAL $OUTRA
+          etapa malha /usr/bin/time -v -o relatorios/t-malha.txt node --max-old-space-size=12288 scripts/construir-pacote-malha.cjs dados/$UF.ndjson dados/$UF.rgraph; ls -l dados/$UF.rgraph* | tee -a $S
+          etapa tiles /usr/bin/time -v -o relatorios/t-tiles.txt node --max-old-space-size=12288 scripts/construir-tiles-vias.cjs dados/$UF.rgraph dados/$UF.rtiles; ls -l dados/$UF.rtiles | tee -a $S
+          etapa medir node --max-old-space-size=12288 scripts/ci/medir-estado.cjs dados/$UF.rgraph $UF $CAPITAL $OUTRA
           for f in relatorios/t-*.txt; do echo "$f: $(grep -E 'Maximum resident' $f | tr -s ' ')" | tee -a $S; done
           { echo '### Estado grande (SP)'; echo '```'; cat $S; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
