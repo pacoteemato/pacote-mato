@@ -67,6 +67,7 @@
       tamanho() { return Object.keys(carregar().it).length; },
       lote(agora, forcar) { const q = carregar(), ks = Object.keys(q.it); if (!ks.length || agora < q.prox) return []; const velho = Math.min(...ks.map(k => q.it[k][2]));
         if (!forcar && ks.length < CFG.minLote && agora - velho < CFG.esperaMaxMs) return []; return ks.sort((a, z) => q.it[a][2] - q.it[z][2]).slice(0, CFG.lote).map(k => ({ k, la: q.it[k][0], lo: q.it[k][1] })); },
+      limpar() { const q = carregar(); q.it = {}; salvar(); },
       concluir(itens) { const q = carregar(); for (const i of itens) delete q.it[i.k]; salvar(); },
       adiar(ate) { const q = carregar(); q.prox = ate; salvar(); },
     };
@@ -75,13 +76,13 @@
   function idAnonimo(armazem, aleatorio) { let id = null; try { id = armazem.getItem('radian_disp_anonimo'); } catch (_) {}
     if (!id || id.length < 16) { const b = new Uint8Array(16); const fonte = aleatorio || (root && root.crypto) || (typeof globalThis !== 'undefined' && globalThis.crypto); if (fonte && fonte.getRandomValues) fonte.getRandomValues(b); else for (let i = 0; i < b.length; i++) b[i] = Math.floor(Math.random() * 256); id = [...b].map(x => x.toString(16).padStart(2, '0')).join(''); try { armazem.setItem('radian_disp_anonimo', id); } catch (_) {} } return id; }
 
-  /** Liga tudo. `dep`: {url, G, C, armazem, fetchFn, avaliarRua(lat,lon,nome)→{qualidade}, agora()}. Sem `url`, devolve um controlador que não faz nada. */
+  /** Liga tudo. `dep`: {url, G, C, armazem, fetchFn, avaliarRua(lat,lon,nome)→{qualidade}, agora(), permitido()→boolean (escolha do entregador; false = não guarda nem envia nada)}. Sem `url`, devolve um controlador que não faz nada. */
   function iniciar(dep) {
     const nada = { ativo: false, amostra() {}, pontoCompartilhado() { return null; }, async atualizarBase() { return 0; }, async enviar() { return { enviados: 0 }; } };
     if (!dep || !dep.url || !dep.G || !dep.C || !dep.armazem) return nada;
     const agora = dep.agora || Date.now, fetchFn = dep.fetchFn || (root && root.fetch && root.fetch.bind(root)), url = String(dep.url).replace(/\/$/, '');
     const base = criarBase(dep.armazem), fila = criarFila(dep.armazem), det = criarDetector(dep.detector), id = idAnonimo(dep.armazem);
-    const chaveDe = p => chaveDaParada(dep.G, dep.C, p); let ocupado = false;
+    const chaveDe = p => chaveDaParada(dep.G, dep.C, p), permitido = () => { try { return typeof dep.permitido === 'function' ? dep.permitido() !== false : true; } catch (_) { return true; } }; let ocupado = false;
     async function tratar(ev, paradas) {
       const a = associarParada(ev, paradas, chaveDe); if (!a) return 'sem_parada';
       if (dep.exigirRua !== false) { if (typeof dep.avaliarRua !== 'function') return 'sem_motor'; let r = null; try { r = await dep.avaliarRua(ev.lat, ev.lon, a.rua); } catch (_) {} if (!r || r.qualidade !== 'alta') return 'rua_nao_confere'; }
@@ -89,11 +90,11 @@
       fila.adicionar(a.chave, Math.round(ev.lat * 1e6) / 1e6, Math.round(ev.lon * 1e6) / 1e6, agora()); return 'guardado';
     }
     return {
-      ativo: true, base, fila,
-      amostra(pos, paradas) { const ev = det.amostra(pos); if (ev) return tratar(ev, paradas).catch(() => 'erro'); return null; },
+      ativo: true, base, fila, permitido,
+      amostra(pos, paradas) { if (!permitido()) { det.reiniciar(); return null; } const ev = det.amostra(pos); if (ev) return tratar(ev, paradas).catch(() => 'erro'); return null; },
       pontoCompartilhado(parada) { const k = chaveDe(parada); if (!k) return null; const b = base.obter(k.chave); return b && b.n >= CFG.minAparelhosUso ? { lat: b.lat, lon: b.lon, n: b.n } : null; },
       async atualizarBase() { if (!fetchFn) return 0; let total = 0; for (let i = 0; i < CFG.maxPaginas; i++) { let r; try { r = await (await fetchFn(url + '/pontos/delta?desde=' + base.desde() + '&limite=1000')).json(); } catch (_) { break; } total += base.aplicar(r); if (!r || r.completo !== false) break; } return total; },
-      async enviar(forcar) { if (!fetchFn || ocupado) return { enviados: 0 }; const t = agora(), itens = fila.lote(t, forcar); if (!itens.length) return { enviados: 0 }; ocupado = true;
+      async enviar(forcar) { if (!permitido()) { fila.limpar(); return { enviados: 0, desligado: true }; } if (!fetchFn || ocupado) return { enviados: 0 }; const t = agora(), itens = fila.lote(t, forcar); if (!itens.length) return { enviados: 0 }; ocupado = true;
         try { const r = await fetchFn(url + '/pontos/confirmar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ v: 1, d: id, itens }) });
           if (r.status === 200) { fila.concluir(itens); return { enviados: itens.length }; } if (r.status === 400) { fila.concluir(itens); return { enviados: 0, descartados: itens.length }; } fila.adiar(t + (r.status === 429 ? 6 * 3600e3 : 30 * 60e3)); return { enviados: 0, status: r.status };
         } catch (_) { fila.adiar(t + 30 * 60e3); return { enviados: 0, erro: true }; } finally { ocupado = false; } },

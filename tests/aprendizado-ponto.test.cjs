@@ -57,5 +57,10 @@ const G = require('../js/geocoder/radian-geocoder.js'), C = require('../js/geoco
   // o que vai para a nuvem é só chave + coordenada + id anônimo
   const corpo = []; const E = celular({ fetchFn: async (u, init) => { corpo.push(init && init.body); return nuvem(u, init); } }); await parar(E, alvo.lat + 0.00002, alvo.lon, [p1, p2]); await E.c.enviar(true); const j = JSON.parse(corpo[0]); assert.deepEqual(Object.keys(j).sort(), ['d', 'itens', 'v']); assert.deepEqual(Object.keys(j.itens[0]).sort(), ['k', 'la', 'lo']);
   assert.ok(!/joao silva, 120|apto|Pinheiros/i.test(corpo[0]), 'endereço completo não sai do aparelho');
+  // o entregador pode desligar: nada é guardado nem enviado, e o que estava na fila é apagado
+  let liga = true; const O = celular({ permitido: () => liga }); assert.equal(await parar(O, alvo.lat, alvo.lon, [p1, p2]), 'guardado'); assert.equal(O.c.fila.tamanho(), 1);
+  liga = false; assert.equal((await O.c.enviar(true)).desligado, true); assert.equal(O.c.fila.tamanho(), 0, 'desligar apaga a fila');
+  assert.equal(await parar(O, alvo.lat + 0.00001, alvo.lon, [p1, p2]), null, 'desligado: nem detecta'); assert.equal(O.c.fila.tamanho(), 0);
+  liga = true; assert.equal(await parar(O, alvo.lat, alvo.lon, [p1, p2]), 'guardado', 'ligou de novo: volta a aprender');
   console.log('PASSOU: aprendizado de ponto (detector, associação à entrega, rua, fila, dois aparelhos com o Worker, privacidade, inerte sem URL).');
 })().catch(e => { console.error(e); process.exit(1); });

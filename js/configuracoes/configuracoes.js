@@ -11,7 +11,8 @@
     tempoParadaSegundos: 0,
     tempoParadaPersonalizado: false,
     pontoInicial: null,
-    retornarAoInicio: false
+    retornarAoInicio: false,
+    compartilharPontos: true // ajuda a melhorar o ponto de entrega para todos (anônimo); o entregador pode desligar
   };
 
   function $(id) { return document.getElementById(id); }
@@ -64,6 +65,7 @@
     if ($('settingsVehicle')) $('settingsVehicle').value = cfg.veiculo;
     if ($('settingsStopMinutes')) $('settingsStopMinutes').value = String(Math.round(Number(cfg.tempoParadaSegundos || 0) / 60));
     if ($('settingsReturnStart')) $('settingsReturnStart').checked = cfg.retornarAoInicio === true;
+    if ($('settingsSharePoints')) $('settingsSharePoints').checked = cfg.compartilharPontos !== false;
   }
 
   async function validarEnderecoPartida() {
@@ -148,6 +150,7 @@
     const veiculo = $('settingsVehicle')?.value || 'carro';
     const tempoParadaSegundos = Math.max(0, Number($('settingsStopMinutes')?.value || 0) * 60);
     const retornarAoInicio = $('settingsReturnStart')?.checked === true;
+    const compartilharPontos = $('settingsSharePoints') ? $('settingsSharePoints').checked === true : atual.compartilharPontos !== false; // sem o campo na tela, não muda a escolha salva
 
     const cfg = salvar({
       navegacao,
@@ -155,6 +158,7 @@
       tempoParadaSegundos,
       tempoParadaPersonalizado: opcoes?.tempoParadaAlterado === true ? true : atual.tempoParadaPersonalizado === true,
       retornarAoInicio,
+      compartilharPontos,
       pontoInicial: null
     });
     const hint = $('settingsAutosaveStatus');
@@ -178,6 +182,7 @@
     $('settingsNavigation')?.addEventListener('change', () => salvarFormulario({ notificar: false }));
     $('settingsVehicle')?.addEventListener('change', () => salvarFormulario({ notificar: false }));
     $('settingsReturnStart')?.addEventListener('change', () => salvarFormulario({ notificar: false }));
+    $('settingsSharePoints')?.addEventListener('change', () => salvarFormulario({ notificar: false }));
     $('settingsStopMinutes')?.addEventListener('input', () => {
       clearTimeout(autoSaveTimer);
       autoSaveTimer = setTimeout(() => salvarFormulario({ notificar: false, tempoParadaAlterado: true }), 350);
