@@ -35,3 +35,18 @@ Teste de "número ausente" sobre esses poucos endereços (amostra 2.000, só rua
 - **O download domina o tempo:** 11 min para o Nordeste; o Brasil inteiro (2,1 GB) deve ser baixado uma vez e reaproveitado, ou baixar por macrorregião.
 - **Endereços** variam muito por cidade; cobrir o país com número de casa depende da licença do CNEFE.
 - Falta medir: um estado grande, a qualidade visual do mapa, e o tamanho dos pacotes para o Brasil todo.
+
+## Teste de limite: estado de São Paulo inteiro (execução 49535260187)
+Runner real: **16 GB de memória e 145 GB de disco** (maior que os 7 GB que eu tinha suposto).
+| Etapa | Resultado |
+|---|---|
+| Baixar o extrato do Sudeste (866 MB) | passou, mas variou de **27 s a 27 min** entre duas execuções |
+| Recortar as ruas do estado | passou: 72 s, 5,2 GB de memória, arquivo de **1,3 GB** |
+| Pacote da malha (`.rgraph`) | **FALHOU por falta de memória** depois de 283 s, mesmo com limite de 12 GB (pico 12,9 GB) |
+| Mapa visual e medições | não rodaram (dependem da malha) |
+
+Primeira tentativa: o script lia o arquivo de 1,3 GB de uma vez e o Node recusou (limite de texto). Corrigi lendo em blocos (resultado idêntico byte a byte num teste pequeno); mesmo assim o grafo de SP inteiro **não cabe** na memória da nuvem gratuita.
+
+**Conta que sai dos dois testes:** o montador gasta cerca de **17 vezes** o tamanho do arquivo de ruas em memória (Sergipe: 113 MB → 2 GB; SP: 1,3 GB → mais de 20 GB). Para caber em 16 GB, cada pacote precisa partir de um recorte com **até uns 600 MB** de ruas.
+
+**Conclusão:** o pacote **por estado grande não funciona** — nem na nuvem (memória) nem no celular (um pacote de SP inteiro teria algo como 0,7 a 1 GB, estimativa por proporção). A unidade certa é a **região metropolitana ou município**, como o plano já previa (SP capital ≈ 60 MB). Estados pequenos como Sergipe cabem inteiros (68 MB).
