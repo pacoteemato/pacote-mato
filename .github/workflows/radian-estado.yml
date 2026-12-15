@@ -26,6 +26,7 @@ jobs:
     env:
       UF: se
       PBF_URL: https://download.geofabrik.de/south-america/brazil/nordeste-latest.osm.pbf
+      PBF_URL2: https://download.openstreetmap.fr/extracts/south-america/brazil/northeast.osm.pbf
       # Sergipe: sul oeste norte leste (o retângulo pega um pouco de BA e AL na borda)
       BBOX: '-11.57 -38.25 -9.51 -36.39'
       CAPITAL: '-10.9472 -37.0731' # Aracaju
@@ -38,7 +39,7 @@ jobs:
       - name: Baixar o extrato do Nordeste (Geofabrik)
         run: |
           mkdir -p dados relatorios
-          s=$(date +%s); curl -fsSL --retry 3 -A "RadianEngine-CI/1.0" -o dados/nordeste.osm.pbf "$PBF_URL"; echo "baixar_s=$(( $(date +%s) - s ))" | tee -a relatorios/tempos.txt; ls -l dados/nordeste.osm.pbf
+          s=$(date +%s); ( curl -fsSL --retry 2 --connect-timeout 30 -A "RadianEngine-CI/1.0" -o dados/nordeste.osm.pbf "$PBF_URL" || { echo "Geofabrik indisponível; usando o espelho openstreetmap.fr"; curl -fsSL --retry 3 --connect-timeout 30 -A "RadianEngine-CI/1.0" -o dados/nordeste.osm.pbf "$PBF_URL2"; } ); echo "baixar_s=$(( $(date +%s) - s ))" | tee -a relatorios/tempos.txt; ls -l dados/nordeste.osm.pbf
       - name: Ruas (recorte do estado)
         run: |
           s=$(date +%s); /usr/bin/time -v node --max-old-space-size=6144 scripts/extrair-pbf.cjs dados/nordeste.osm.pbf $BBOX dados/$UF.ndjson 2> relatorios/tempo-extrair.txt; cat relatorios/tempo-extrair.txt | grep -E "Maximum resident|Elapsed" ; echo "extrair_s=$(( $(date +%s) - s ))" | tee -a relatorios/tempos.txt; ls -l dados/$UF.ndjson
