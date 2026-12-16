@@ -1,185 +1,122 @@
-/* Radian Bipagem: variante do APK só de bipagem. Telas: entrar, início, conferir rota, erro, pacotes, histórico, configurações;
- * a câmera é a nativa (ScannerActivity). Sem rota, mapa, otimização nem Pix. Só entra no APK com RADIAN_SO_BIPAGEM=1. */
+/* Radian Bipagem: variante do APK só de bipagem. A bipagem (câmera, contadores, resultado, histórico e configurações) é a
+ * tela original do app (#moduloBipagem). Aqui só ficam: entrar, importar PDF, conferir a rota, erro e o menu lateral.
+ * Só entra no APK com RADIAN_SO_BIPAGEM=1. */
 (function (global) {
   'use strict';
   const doc = document, $ = id => doc.getElementById(id), LS = global.localStorage;
   const css = doc.createElement('style');
   css.textContent = `
-    body>*:not(#soApp):not(#soEntrar):not(#telaBloqueio):not(#toastNotificacao):not(#pdfLoadingScreen):not(script):not(style){display:none!important}
+    body>*:not(#soApp):not(#soEntrar):not(#moduloBipagem):not(#telaBloqueio):not(#toastNotificacao):not(#pdfLoadingScreen):not(script):not(style){display:none!important}
+    body{display:block!important;background:#f4f8f5!important;padding:0!important}
     #areaPlanosRenovacao{display:none!important}
     #pdfLoadingScreen{z-index:200000!important}
-    #soApp,#soEntrar{position:fixed;inset:0;overflow:auto;background:#0c0f0e;color:#eef2f0;font:16px/1.45 system-ui,Roboto,sans-serif}
-    #soApp{z-index:100}#soEntrar{z-index:2147483001;display:none;flex-direction:column;padding:28px 24px;box-sizing:border-box}
-    #soApp *,#soEntrar *{box-sizing:border-box;font-family:system-ui,Roboto,sans-serif;letter-spacing:normal}
-    #soApp button,#soEntrar button{margin:0;box-shadow:none;text-transform:none;cursor:pointer}
-    .so-marca{font-weight:800;letter-spacing:.32em!important;color:#eef2f0}
-    .so-topo{display:flex;align-items:center;gap:16px;padding:16px 20px}
-    .so-ico{border:0;background:none;color:#eef2f0;font-size:1.6rem;padding:0 4px}
-    .so-pagina{display:none;max-width:520px;margin:0 auto;padding:8px 20px 32px}
-    #soApp h1,#soEntrar h1{margin:18px 0 8px;font-size:1.85rem;line-height:1.2;font-weight:700;color:#eef2f0!important;background:none!important;-webkit-text-fill-color:#eef2f0}
-    #soApp h2{margin:8px 0 16px;font-size:1.25rem;color:#eef2f0!important;background:none!important;-webkit-text-fill-color:#eef2f0;word-break:break-word}
-    .so-sub{margin:0 0 24px;color:#93a09a}
-    .so-botao{display:block;width:100%;padding:17px;border:0;border-radius:12px;background:#34d17a;color:#062512;font-weight:700;font-size:1rem}
-    .so-botao.so-fraco{background:transparent;color:#eef2f0;border:1px solid #2b332f;margin-top:12px!important}
-    .so-importar{display:block;width:100%;margin:26px 0 0!important;padding:30px 20px;border:0;border-radius:16px;background:#34d17a;color:#062512;text-align:left}
-    .so-importar b{display:block;font-size:1.3rem}.so-importar span{font-size:.92rem}
-    .so-cartao{display:block;width:100%;margin-top:18px!important;padding:18px;border:1px solid #222a26;border-radius:14px;background:#141917;color:#eef2f0;text-align:left}
-    .so-cartao small{display:block;color:#93a09a}.so-cartao b{display:block;margin:4px 0;word-break:break-word}
-    .so-barra{height:6px;border-radius:3px;background:#26302b;margin-top:10px}.so-barra i{display:block;height:6px;border-radius:3px;background:#34d17a;width:0}
-    .so-numero{font-size:5rem;line-height:1;font-weight:800;color:#34d17a;margin-top:22px}
-    .so-linha{display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid #222a26}
-    .so-linha b{min-width:52px;font-size:1.15rem;color:#34d17a}.so-linha span{flex:1;min-width:0;word-break:break-word}.so-linha small{color:#93a09a;display:block}
-    #soApp input[type=text]{width:100%;padding:15px;margin-top:6px;border:1px solid #2b332f;border-radius:12px;background:#141917;color:#eef2f0;font-size:1rem}
-    #soAviso{display:none;margin-top:14px;padding:14px;border-radius:12px;background:#141917;border:1px solid #2b332f;white-space:pre-line}
-    #soMenu{position:fixed;inset:0;z-index:5;display:none;background:rgba(0,0,0,.6)}
-    #soMenu nav{width:78%;max-width:300px;height:100%;background:#141917;padding:24px 8px}
-    #soMenu nav .so-marca{display:block;padding:0 14px 18px}
-    #soMenu nav button{display:block;width:100%;padding:16px 14px;border:0;background:none;color:#eef2f0;text-align:left;font-size:1rem}
-    #soApp #bipagemHistoryView *,#soApp #bipagemConfigView *{color:#eef2f0}
-    #soApp #bipagemHistoryView article,#soApp #bipagemHistoryView div,#soApp #bipagemConfigView label,#soApp #bipagemConfigView div{background:transparent;border-color:#222a26}`;
+    #moduloBipagem{display:none!important;margin:0 auto!important;padding-top:4px!important}
+    body[data-so=camera] #moduloBipagem,body[data-so=historico] #moduloBipagem,body[data-so=config] #moduloBipagem{display:block!important}
+    #moduloBipagem>.bipagem-area-head,#moduloBipagem>.bipagem-tabs,#moduloBipagem .toolbar-rota-ativa,#moduloBipagem .hero-banner,#elSecaoUpload,#cardRetomarRota,#resumoRotaHome,#btnVerParadasModal{display:none!important}
+    #soApp{font:16px/1.45 system-ui,Roboto,sans-serif;color:#10241a;max-width:520px;margin:0 auto}
+    #soApp *,#soEntrar *{box-sizing:border-box;letter-spacing:normal}
+    #soApp button,#soEntrar button{margin:0;text-transform:none;cursor:pointer;font-family:inherit}
+    .so-topo{display:flex;align-items:center;gap:14px;padding:14px 18px}
+    .so-ico{border:0;background:none;color:#05803a;font-size:1.7rem;padding:0 4px}
+    .so-marca{font-weight:900;letter-spacing:.24em!important;color:#05803a}
+    .so-pagina{display:none;padding:4px 18px 28px}
+    .so-pagina h1,#soEntrar h1{margin:10px 0 6px;font-size:1.7rem;line-height:1.2;color:#10241a!important;background:none!important;-webkit-text-fill-color:#10241a}
+    .so-sub{margin:0 0 20px;color:#5c6f64}
+    .so-botao{display:block;width:100%;padding:17px;border:0;border-radius:14px;background:#05803a;color:#fff;font-weight:800;font-size:1rem;box-shadow:0 6px 16px rgba(5,128,58,.22)}
+    .so-botao.so-fraco{background:#fff;color:#05803a;border:1.5px solid #bfe0cd;box-shadow:none;margin-top:12px!important}
+    .so-pdf{display:block;width:100%;padding:38px 20px;border:2px dashed #05803a;border-radius:20px;background:#fff;color:#05803a;text-align:center}
+    .so-pdf i{display:inline-block;font-style:normal;font-weight:900;font-size:.95rem;background:#05803a;color:#fff;border-radius:10px;padding:16px 12px;margin-bottom:14px}
+    .so-pdf b{display:block;font-size:1.25rem}.so-pdf span{display:block;color:#5c6f64;font-size:.9rem;margin-top:4px}
+    .so-cartao{display:block;width:100%;margin-top:16px!important;padding:18px;border:1px solid #d9e9df;border-radius:18px;background:#fff;color:#10241a;text-align:left;box-shadow:0 4px 14px rgba(16,36,26,.06)}
+    .so-cartao small{display:block;color:#5c6f64}.so-cartao b{display:block;margin:3px 0 0;word-break:break-word}
+    .so-grade{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 20px}
+    .so-grade div{background:#fff;border:1px solid #d9e9df;border-radius:16px;padding:16px 8px;text-align:center}
+    .so-grade strong{display:block;font-size:2.4rem;line-height:1.1;color:#05803a}.so-grade span{color:#5c6f64;font-size:.85rem}
+    .so-grade .so-larga{grid-column:1/-1;background:#fff7e0;border-color:#f0d88a;color:#7a5800;padding:12px}
+    #soMenu{position:fixed;inset:0;z-index:12000;display:none;background:rgba(10,30,18,.45)}
+    #soMenu nav{width:78%;max-width:300px;height:100%;background:#fff;padding:26px 10px}
+    #soMenu .so-marca{display:block;padding:0 14px 16px}
+    #soMenu button{display:block;width:100%;padding:16px 14px;border:0;border-bottom:1px solid #edf4ef;background:none;color:#10241a;text-align:left;font-size:1rem;font-weight:700}
+    #soEntrar{position:fixed;inset:0;z-index:2147483001;display:none;flex-direction:column;padding:28px 24px;background:#fff;font-family:system-ui,Roboto,sans-serif}`;
   doc.head.appendChild(css);
 
-  const nativo = () => !!(global.Android && global.Android.scannerNativoDisponivel && global.Android.scannerNativoDisponivel());
   const total = () => (global.todosPacotes && global.todosPacotes.size) || 0;
   const lidos = () => (global.pacotesBipados && global.pacotesBipados.size) || 0;
-  const txt = id => (($(id) && $(id).textContent) || '').trim();
-  const ligado = k => LS.getItem(k) !== '0';
+  const paradas = () => Object.values(global.mapaRotas || {});
   const rotaNome = () => LS.getItem('so_rota_nome') || 'Rota';
-  let pagina = 'soInicio', pdfPendente = false, nomePdf = '', ultimo = null;
+  let pendente = false;
 
-  /* ---------- câmera ---------- */
-  function estadoCamera() {
-    if (nativo() && global.Android.scannerEstado) global.Android.scannerEstado(lidos(), total(), ligado('pemato_bipagem_som'), ligado('pemato_bipagem_voz'));
-  }
-  function lerCodigo(codigo) {
-    if (typeof global.processarCodigo !== 'function') return;
-    global.processarCodigo(codigo);
-    const card = $('cardResult'); if (!card || card.style.display === 'none') return;
-    const erro = card.classList.contains('error-state'), multipla = !erro && $('boxAviso') && $('boxAviso').style.display !== 'none';
-    const titulo = txt('resStop'), detalhe = [txt('resEndereco'), txt('resPacote')].filter(Boolean).join('\n');
-    ultimo = { titulo, detalhe: (multipla ? 'ATENÇÃO: mais de um pacote nesta parada\n' : '') + detalhe, tipo: erro ? 'erro' : multipla ? 'duplo' : 'ok' };
-    const a = $('soAviso'); a.style.display = 'block'; a.textContent = `${ultimo.titulo}\n${ultimo.detalhe}`;
-    if (nativo()) { if (global.Android.scannerResultado) global.Android.scannerResultado(erro ? 'erro' : 'ok'); if (global.Android.scannerMostrar) global.Android.scannerMostrar(ultimo.titulo, ultimo.detalhe, ultimo.tipo); }
-    setTimeout(() => { estadoCamera(); desenhar(); }, 60);
-  }
-  function daCamera(j) {
-    let m; try { m = JSON.parse(j); } catch (e) { return; }
-    if (m.texto) return lerCodigo(m.texto);
-    if (m.cmd === 'pronto') estadoCamera();
-    if (m.cmd === 'lista') { global.Android.fecharScannerNativo(); mostrar('soPacotes'); }
-    if (m.cmd === 'som' || m.cmd === 'voz') { const k = 'pemato_bipagem_' + m.cmd; LS.setItem(k, ligado(k) ? '0' : '1'); estadoCamera(); }
-  }
-  function abrirCamera() {
-    if (!total()) return;
-    if (!nativo()) { mostrar('soPacotes'); return; }
-    global.RadianLeituraNativa = daCamera;
-    global.Android.abrirScannerNativo(false);
-  }
-  /* o app original chama iniciarScanner() depois de ler um PDF (e ao restaurar a rota): só leva à conferência, nunca abre a câmera sozinho */
-  global.RadianScannerNativo = { disponivel: () => true, abrir: () => { if (pdfPendente) { pdfPendente = false; LS.setItem('so_rota_nome', nomePdf); setTimeout(conferir, 650); } }, resultado: t => global.Android && global.Android.scannerResultado(t), fechar: () => global.Android && global.Android.fecharScannerNativo() };
+  /* A câmera é a original do app; ela só liga quando a tela de bipagem está aberta (nunca atrás da conferência). */
+  const ligarOriginal = global.iniciarScanner;
+  global.iniciarScanner = async function () { if (doc.body.dataset.so === 'camera') return ligarOriginal.apply(this, arguments); };
 
-  /* ---------- telas ---------- */
-  function paradas() {
-    return Object.keys(global.mapaRotas || {}).map((k, i) => ({ n: i + 1, nome: (global.nomeExibicao && global.nomeExibicao[k]) || k, pacotes: global.mapaRotas[k] || [] }));
-  }
-  function desenhar() {
-    const t = total(), l = lidos();
-    $('soRotaCartao').style.display = t ? 'block' : 'none';
-    $('soRotaNome').textContent = rotaNome(); $('soRotaConta').textContent = `${l} de ${t} pacotes bipados`;
-    $('soRotaBarra').style.width = t ? `${Math.round(l / t * 100)}%` : '0';
-    if (pagina !== 'soPacotes') return;
-    const lista = $('soLista'); lista.textContent = '';
-    for (const p of paradas()) {
-      const feitos = p.pacotes.filter(c => global.pacotesBipados && global.pacotesBipados.has(c)).length;
-      const linha = doc.createElement('div'); linha.className = 'so-linha';
-      const n = doc.createElement('b'); n.textContent = 'P' + p.n;
-      const meio = doc.createElement('span'); meio.textContent = p.nome; const s = doc.createElement('small'); s.textContent = `${feitos} de ${p.pacotes.length} bipado(s)${p.pacotes.length > 1 ? ' · mais de um pacote' : ''}`; meio.appendChild(s);
-      const ok = doc.createElement('em'); ok.textContent = feitos === p.pacotes.length ? '✓' : ''; ok.style.cssText = 'color:#34d17a;font-style:normal;font-size:1.3rem';
-      linha.append(n, meio, ok); lista.appendChild(linha);
+  function ir(estado) {
+    const antes = doc.body.dataset.so;
+    doc.body.dataset.so = estado; $('soMenu').style.display = 'none';
+    for (const p of doc.querySelectorAll('#soApp .so-pagina')) p.style.display = p.dataset.pagina === estado ? 'block' : 'none';
+    if (antes === 'camera' && estado !== 'camera') global.finalizarCameraHardware && global.finalizarCameraHardware();
+    if (estado === 'inicio') {
+      $('soContinuar').style.display = total() ? 'block' : 'none';
+      $('soContNome').textContent = rotaNome(); $('soContConta').textContent = `${lidos()} de ${total()} pacotes bipados · ${paradas().length} paradas`;
     }
+    if (estado === 'camera' || estado === 'historico' || estado === 'config') global.PacoteEMatoBipagemArea?.abrir(estado === 'camera' ? 'scanner' : estado);
+    global.scrollTo(0, 0);
   }
-  function mostrar(id) {
-    pagina = id; $('soMenu').style.display = 'none';
-    for (const p of doc.querySelectorAll('#soApp .so-pagina')) p.style.display = p.id === id ? 'block' : 'none';
-    $('soApp').scrollTop = 0; desenhar();
-    if (id === 'soHistorico') global.PacoteEMatoBipagemArea?.renderHistorico();
-    if (id === 'soAjustes') { const s = $('bipagemSoundToggle'), v = $('bipagemVoiceToggle'); if (s) s.checked = ligado('pemato_bipagem_som'); if (v) v.checked = ligado('pemato_bipagem_voz'); }
-  }
+  function bipar() { if (!total()) return ir('inicio'); ir('camera'); global.atualizarStats && global.atualizarStats(); global.iniciarScanner(); }
   function conferir() {
-    const p = paradas(), multiplas = p.filter(x => x.pacotes.length > 1).length;
-    $('soConfNome').textContent = rotaNome(); $('soConfPacotes').textContent = total();
-    $('soConfParadas').textContent = `pacotes em ${p.length} parada(s)` + (multiplas ? ` · ${multiplas} com mais de um pacote` : '');
-    mostrar('soConferir');
+    const p = paradas(), multiplas = p.filter(x => x.length > 1).length;
+    $('soConfNome').textContent = rotaNome(); $('soConfPacotes').textContent = total(); $('soConfParadas').textContent = p.length;
+    $('soConfMultiplas').style.display = multiplas ? 'block' : 'none';
+    $('soConfMultiplas').textContent = `${multiplas} parada(s) com mais de um pacote`;
+    ir('conferir');
   }
-  function falha(msg) { $('soErroTexto').textContent = msg; mostrar('soErro'); }
+  function falha(msg) { $('soErroTexto').textContent = msg; ir('erro'); }
 
-  async function importarPlanilha(file) {
-    $('soImportarSub').textContent = 'Lendo o arquivo...';
-    try {
-      const res = await global.PacoteEMatoImportacaoXLSX.lerArquivo(file);
-      if (!res.paradas || !res.paradas.length) throw new Error('Não encontrei entregas nessa planilha.');
-      const Store = global.PacoteEMatoRotaStore, nome = file.name.replace(/\.(xlsx|xls|csv)$/i, '');
-      await Store.salvarRota(Store.criarRota({ nome, origem: 'xlsx', status: 'planejamento', paradas: res.paradas, ordem: res.paradas.map(p => p.id), arquivoOrigem: file.name, perfilImportacao: res.perfil || 'generico' }), { ativa: true });
-      const r = await global.PacoteEMatoBipagemBridge.prepararRotaAtivaParaBipagem({ iniciarScanner: false });
-      if (!r.ok) throw new Error(r.reason === 'pacotes_duplicados' ? 'A planilha tem o mesmo código de pacote em endereços diferentes.' : 'Essa planilha não tem a coluna com o código dos pacotes.');
-      LS.setItem('so_rota_nome', file.name); $('soAviso').style.display = 'none'; conferir();
-    } catch (e) { console.error('so-bipagem', e); falha((e && e.message) || 'Não consegui ler essa planilha.'); }
-    finally { $('soImportarSub').textContent = 'Planilha (Excel, CSV) ou PDF da rota'; }
-  }
-  /* PDF que falhou, ou sem código de pacote, cai na mesma tela de erro (com ajuda no WhatsApp) */
-  function vigiarPdf() {
+  /* acompanha a leitura de PDF original (ela tem a própria tela de andamento) */
+  function vigiarPdf(nome) {
+    pendente = true; ir('inicio');
     const t = setInterval(() => {
-      const tela = $('pdfLoadingScreen'); if (!pdfPendente) { clearInterval(t); return; }
-      if (tela.classList.contains('error')) { clearInterval(t); pdfPendente = false; global.voltarUploadAposErroPdf && global.voltarUploadAposErroPdf(); falha('Não consegui ler esse PDF. Confira se é o PDF da rota, com o código dos pacotes.'); }
-      else if (!tela.classList.contains('active')) { clearInterval(t); setTimeout(() => { if (pdfPendente) { pdfPendente = false; falha('Esse PDF não tem o código dos pacotes, então não dá para bipar.'); } }, 1500); }
-    }, 400);
-  }
-  function importar(file) {
-    if (/\.pdf$/i.test(file.name)) { // leitor de PDF original do app (com a tela de andamento e de erro dele)
-      pdfPendente = true; nomePdf = file.name; $('soAviso').style.display = 'none';
-      const dt = new DataTransfer(); dt.items.add(file); const i = $('pdfInput'); i.files = dt.files; i.dispatchEvent(new Event('change'));
-      vigiarPdf();
-    } else importarPlanilha(file);
+      const tela = $('pdfLoadingScreen');
+      if (tela.classList.contains('error')) { clearInterval(t); pendente = false; global.voltarUploadAposErroPdf && global.voltarUploadAposErroPdf(); falha('Não consegui ler esse PDF. Confira se é o PDF da sua rota, com o código dos pacotes.'); }
+      else if (!tela.classList.contains('active')) {
+        clearInterval(t);
+        setTimeout(() => { pendente = false; if (!total()) return falha('Esse PDF não tem o código dos pacotes, então não dá para bipar.'); LS.setItem('so_rota_nome', nome.replace(/\.pdf$/i, '')); conferir(); }, 400);
+      }
+    }, 300);
   }
 
   function montar() {
     if ($('soApp')) return;
-    const voltar = '<button type="button" class="so-botao so-fraco" data-so="soInicio">Voltar ao início</button>';
     const app = doc.createElement('div'); app.id = 'soApp';
     app.innerHTML = `<div class="so-topo"><button type="button" class="so-ico" id="soAbreMenu" aria-label="Menu">☰</button><span class="so-marca">RADIAN</span></div>
-      <main class="so-pagina" id="soInicio">
-        <h1>Bipagem rápida,<br>seu corre mais rápido.</h1>
-        <button type="button" class="so-importar" id="soImportar"><b>Importar rota</b><span id="soImportarSub">Planilha (Excel, CSV) ou PDF da rota</span></button>
-        <input type="file" id="soArquivo" hidden accept=".xlsx,.xls,.csv,.pdf">
-        <button type="button" class="so-cartao" id="soRotaCartao" style="display:none"><small>Rota carregada · toque para bipar</small><b id="soRotaNome"></b><small id="soRotaConta"></small><div class="so-barra"><i id="soRotaBarra"></i></div></button>
-      </main>
-      <main class="so-pagina" id="soConferir"><p class="so-sub">É essa a sua rota?</p><h2 id="soConfNome"></h2><div class="so-numero" id="soConfPacotes"></div><p class="so-sub" id="soConfParadas"></p>
-        <button type="button" class="so-botao" id="soConfirmar">Confirmar e abrir a câmera</button><button type="button" class="so-botao so-fraco" data-so="soOutro">Escolher outro arquivo</button></main>
-      <main class="so-pagina" id="soErro"><h1>Esse arquivo não deu certo</h1><p class="so-sub" id="soErroTexto"></p>
-        <button type="button" class="so-botao" data-so="soOutro">Escolher outro arquivo</button><button type="button" class="so-botao so-fraco" id="soAjuda">Pedir ajuda no WhatsApp</button>${voltar}</main>
-      <main class="so-pagina" id="soPacotes"><h2>Pacotes da rota</h2><input type="text" id="soCodigo" placeholder="Digitar código do pacote" autocapitalize="characters"><div id="soAviso" role="status"></div><div id="soLista"></div><div style="height:16px"></div><button type="button" class="so-botao" id="soCamera">Abrir a câmera</button>${voltar}</main>
-      <main class="so-pagina" id="soHistorico">${voltar}</main>
-      <main class="so-pagina" id="soAjustes">${voltar}</main>
-      <div id="soMenu"><nav><span class="so-marca">RADIAN</span><button type="button" data-so="soInicio">Início</button><button type="button" data-so="soPacotes">Pacotes da rota</button><button type="button" data-so="soHistorico">Histórico</button><button type="button" data-so="soAjustes">Configurações</button><button type="button" data-so="soWhats">Ajuda no WhatsApp</button></nav></div>`;
-    doc.body.appendChild(app);
-    for (const [de, para] of [['bipagemHistoryView', 'soHistorico'], ['bipagemConfigView', 'soAjustes']]) { const el = $(de); if (el) { el.style.display = ''; $(para).prepend(el); } }
-    const ajuda = () => global.abrirSuporteWhatsApp && global.abrirSuporteWhatsApp();
+      <main class="so-pagina" data-pagina="inicio"><h1>Importar rota</h1><p class="so-sub">Bipagem rápida, seu corre mais rápido.</p>
+        <button type="button" class="so-pdf" id="soPdf"><i>PDF</i><b>Escolher PDF da rota</b><span>Toque e selecione o arquivo</span></button>
+        <button type="button" class="so-cartao" id="soContinuar" style="display:none"><small>Rota em andamento · toque para continuar</small><b id="soContNome"></b><small id="soContConta"></small></button></main>
+      <main class="so-pagina" data-pagina="conferir"><h1>Confira sua rota</h1><p class="so-sub">É essa mesmo?</p>
+        <div class="so-cartao" style="margin-top:0!important"><small>Arquivo</small><b id="soConfNome"></b></div>
+        <div class="so-grade"><div><strong id="soConfPacotes"></strong><span>pacotes</span></div><div><strong id="soConfParadas"></strong><span>paradas</span></div><div class="so-larga" id="soConfMultiplas"></div></div>
+        <button type="button" class="so-botao" id="soConfirmar">Confirmar e bipar</button><button type="button" class="so-botao so-fraco" data-escolher>Trocar o PDF</button></main>
+      <main class="so-pagina" data-pagina="erro"><h1>Esse arquivo não deu certo</h1><p class="so-sub" id="soErroTexto"></p>
+        <button type="button" class="so-botao" data-escolher>Escolher outro PDF</button><button type="button" class="so-botao so-fraco" data-ajuda>Pedir ajuda no WhatsApp</button><button type="button" class="so-botao so-fraco" data-ir="inicio">Voltar</button></main>
+      <div id="soMenu"><nav><span class="so-marca">RADIAN</span><button type="button" data-ir="inicio">Importar rota</button><button type="button" data-ir="camera">Bipar pacotes</button><button type="button" data-ir="historico">Histórico</button><button type="button" data-ir="config">Configurações</button><button type="button" data-ajuda>Ajuda no WhatsApp</button></nav></div>`;
+    doc.body.insertBefore(app, doc.body.firstChild);
+    const escolher = () => { const i = $('pdfInput'); i.value = ''; i.click(); };
+    $('pdfInput').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) vigiarPdf(f.name); });
     app.addEventListener('click', e => {
       if (e.target.id === 'soMenu') { $('soMenu').style.display = 'none'; return; }
-      const b = e.target.closest('[data-so]'); if (!b) return;
-      if (b.dataset.so === 'soOutro') { mostrar('soInicio'); $('soArquivo').click(); } else if (b.dataset.so === 'soWhats') { $('soMenu').style.display = 'none'; ajuda(); } else mostrar(b.dataset.so);
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.id === 'soAbreMenu') $('soMenu').style.display = 'block';
+      else if (b.id === 'soPdf' || b.hasAttribute('data-escolher')) escolher();
+      else if (b.id === 'soContinuar' || b.id === 'soConfirmar' || b.dataset.ir === 'camera') bipar();
+      else if (b.hasAttribute('data-ajuda')) { $('soMenu').style.display = 'none'; global.abrirSuporteWhatsApp && global.abrirSuporteWhatsApp(); }
+      else if (b.dataset.ir) ir(b.dataset.ir);
     });
-    $('soAbreMenu').onclick = () => { $('soMenu').style.display = 'block'; };
-    $('soImportar').onclick = () => $('soArquivo').click();
-    $('soArquivo').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) importar(f); };
-    $('soRotaCartao').onclick = abrirCamera; $('soCamera').onclick = abrirCamera; $('soConfirmar').onclick = () => { mostrar('soInicio'); abrirCamera(); };
-    $('soAjuda').onclick = ajuda;
-    $('soCodigo').onkeydown = e => { if (e.key === 'Enter' && e.target.value.trim()) { lerCodigo(e.target.value.trim()); e.target.value = ''; } };
-    mostrar('soInicio'); telaDeEntrada();
-    global.PacoteEMatoBipagemBridge?.prepararRotaAtivaParaBipagem({ iniciarScanner: false }).then(desenhar).catch(() => {});
+    ir('inicio'); telaDeEntrada();
+    const restaurar = global.PacoteEMatoBipagemBridge?.prepararRotaAtivaParaBipagem({ iniciarScanner: false });
+    restaurar && restaurar.catch(() => {}).then(() => { if (!pendente && doc.body.dataset.so === 'inicio') ir('inicio'); });
   }
 
-  /* Tela de entrada: só o nome e os botões. O login de WhatsApp e senha é o mesmo de sempre (#telaBloqueio). */
+  /* Tela de entrada: nome e Google, sem login por número. */
   function telaDeEntrada() {
     const e = doc.createElement('div'); e.id = 'soEntrar';
     e.innerHTML = `<div style="flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center"><div class="so-marca" style="font-size:2.4rem">RADIAN</div><p class="so-sub" style="margin-top:14px">Bipagem rápida, seu corre mais rápido.</p></div>
