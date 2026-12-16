@@ -1,4 +1,6 @@
 # Pacotes das 22 capitais restantes (execução 49547801001, 15/12/2026)
+
+> **Atenção (16/12/2026):** a precisão de endereço abaixo foi medida com endereços da própria base do OSM e ficou muito otimista. Ver [RELATORIO-CNEFE-CAPITAIS.md](RELATORIO-CNEFE-CAPITAIS.md).
 Nuvem (Node, 16 GB), 5 lotes por macrorregião. **Não é medida em celular.** Nada publicado. R$ 0. Dados © contribuidores do OpenStreetMap (ODbL). Só OSM (sem IBGE).
 Junto com as 5 de [RELATORIO-REGIOES.md](RELATORIO-REGIOES.md) = 27 capitais. **Todas** geraram ruas, mapa e passaram na otimização (100 e 300 paradas, 0 trechos sem caminho; 1,0–2,7 s e 2,5–5,2 s na nuvem).
 Recortes de ~25–55 km por capital (caixa retangular fixa, não limite do município): conferir cobertura da região metropolitana antes de usar.

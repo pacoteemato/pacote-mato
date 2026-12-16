@@ -1,5 +1,7 @@
 # Pacotes de 5 regiões metropolitanas (execução 49541768563, 15/12/2026)
 
+> **Atenção (16/12/2026):** a precisão de endereço abaixo foi medida com endereços da própria base do OSM e ficou muito otimista. Ver [RELATORIO-CNEFE-CAPITAIS.md](RELATORIO-CNEFE-CAPITAIS.md).
+
 Medido no GitHub Actions (Node, runner de 16 GB), 5 tarefas em paralelo. **Não é medida em celular.** Nada foi publicado. Custo R$ 0. Dados © contribuidores do OpenStreetMap (ODbL). Pacotes só de OSM (sem CNEFE).
 
 ## Pacotes gerados
