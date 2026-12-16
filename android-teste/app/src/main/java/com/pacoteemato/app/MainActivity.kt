@@ -1063,7 +1063,10 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         fun scannerResultado(tipo: String?) { runOnUiThread { ScannerActivity.instancia?.resultado(tipo ?: "ok") } }
 
         @JavascriptInterface
-        fun scannerMostrar(titulo: String?, detalhe: String?, tipo: String?) { runOnUiThread { ScannerActivity.instancia?.mostrar(titulo ?: "", detalhe ?: "", tipo == "erro") } }
+        fun scannerMostrar(titulo: String?, detalhe: String?, tipo: String?) { runOnUiThread { ScannerActivity.instancia?.mostrar(titulo ?: "", detalhe ?: "", tipo ?: "ok") } }
+
+        @JavascriptInterface
+        fun scannerEstado(lidos: Int, total: Int, som: Boolean, voz: Boolean) { runOnUiThread { ScannerActivity.instancia?.estado(lidos, total, som, voz) } }
 
         /** Diagnostico (APK experimental): memoria total do processo (PSS, MB) e modelo do aparelho. Nenhum dado pessoal. */
         @JavascriptInterface

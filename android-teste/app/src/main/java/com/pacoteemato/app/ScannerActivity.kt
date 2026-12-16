@@ -1,7 +1,6 @@
 package com.pacoteemato.app
 
 import android.Manifest
-import android.animation.ValueAnimator
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Canvas
@@ -9,6 +8,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.Build
@@ -19,8 +19,6 @@ import android.util.Size
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.LinearInterpolator
-import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -51,8 +49,20 @@ class ScannerActivity : AppCompatActivity() {
     private lateinit var painelTitulo: TextView
     private lateinit var painelDetalhe: TextView
     private lateinit var painel: LinearLayout
-    /** Variante só-bipagem: só "Voltar" e "Lanterna" na câmera. */
-    private val soBipagem by lazy { packageName.endsWith(".bipagem") }
+    private lateinit var botaoLista: TextView
+    private lateinit var botaoSom: TextView
+    private lateinit var botaoVoz: TextView
+    private var somLigado = true
+
+    private fun fundo(cor: Int) = GradientDrawable().apply { setColor(cor); cornerRadius = 48f }
+    private fun margem() = LinearLayout.LayoutParams(-2, -2).apply { setMargins(10, 0, 10, 0) }
+    private fun pilula(rotulo: String, aoTocar: () -> Unit) = TextView(this).apply { text = rotulo; textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(40, 28, 40, 28); background = fundo(0xCC141917.toInt()); setOnClickListener { aoTocar() } }
+
+    /** Contagem e estado dos botões, enviados pelo app. */
+    fun estado(lidos: Int, total: Int, som: Boolean, voz: Boolean) {
+        somLigado = som; botaoLista.text = "$lidos/$total pacotes bipados · ver lista"
+        botaoSom.text = if (som) "Som ligado" else "Som desligado"; botaoVoz.text = if (voz) "Voz ligada" else "Voz desligada"
+    }
     private val executor = Executors.newSingleThreadExecutor()
     private val tom by lazy { try { ToneGenerator(AudioManager.STREAM_MUSIC, 85) } catch (_: Exception) { null } }
     private var multiplo = false
@@ -75,19 +85,28 @@ class ScannerActivity : AppCompatActivity() {
         overlay = Overlay(this)
         raiz.addView(previewView, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         raiz.addView(overlay, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-        val fechar = Button(this).apply { text = "Voltar"; setOnClickListener { finish() } }
-        val lanterna = Button(this).apply { text = "Lanterna"; var on = false; setOnClickListener { on = !on; camera?.cameraControl?.enableTorch(on); text = if (on) "Lanterna ON" else "Lanterna" } }
-        val modo = Button(this).apply { text = if (multiplo) "Vários: ON" else "Vários: OFF"; setOnClickListener { multiplo = !multiplo; text = if (multiplo) "Vários: ON" else "Vários: OFF" } }
-        contador = TextView(this).apply { setTextColor(Color.WHITE); textSize = 18f; text = "Aponte para o código"; gravity = Gravity.CENTER; setBackgroundColor(0x88000000.toInt()); setPadding(24, 16, 24, 16) }
-        raiz.addView(fechar, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START).apply { setMargins(24, 48, 0, 0) })
-        raiz.addView(lanterna, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END).apply { setMargins(0, 48, 24, 0) })
-        if (!soBipagem) raiz.addView(modo, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { setMargins(0, 48, 0, 0) })
+        contador = TextView(this).apply { setTextColor(Color.WHITE); textSize = 16f; text = "Aponte para o código"; gravity = Gravity.CENTER; setPadding(24, 20, 24, 20) }
         painelTitulo = TextView(this).apply { textSize = 56f; gravity = Gravity.CENTER; typeface = Typeface.DEFAULT_BOLD }
-        painelDetalhe = TextView(this).apply { textSize = 17f; gravity = Gravity.CENTER; setTextColor(Color.DKGRAY) }
-        painel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.WHITE); setPadding(32, 24, 32, 48); visibility = View.GONE; addView(painelTitulo); addView(painelDetalhe) }
-        val base = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; addView(contador); addView(painel) }
+        painelDetalhe = TextView(this).apply { textSize = 17f; gravity = Gravity.CENTER; setTextColor(Color.LTGRAY) }
+        painel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = fundo(0xF2141917.toInt()); setPadding(32, 20, 32, 24); visibility = View.GONE; addView(painelTitulo); addView(painelDetalhe) }
+        botaoLista = pilula("Ver pacotes") { MainActivity.enviarLeituraNativa("{\"cmd\":\"lista\"}") }
+        botaoSom = pilula("Som") { MainActivity.enviarLeituraNativa("{\"cmd\":\"som\"}") }
+        botaoVoz = pilula("Voz") { MainActivity.enviarLeituraNativa("{\"cmd\":\"voz\"}") }
+        var luz = false
+        val lanterna = pilula("Lanterna") {}
+        lanterna.setOnClickListener { luz = !luz; camera?.cameraControl?.enableTorch(luz); lanterna.text = if (luz) "Lanterna ligada" else "Lanterna" }
+        val controles = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(0, 16, 0, 0); addView(lanterna, margem()); addView(botaoSom, margem()); addView(botaoVoz, margem()) }
+        if (!packageName.endsWith(".bipagem")) { // app completo: mantém o modo "Vários" e não mostra os botões da bipagem
+            botaoLista.visibility = View.GONE; botaoSom.visibility = View.GONE; botaoVoz.visibility = View.GONE
+            val modo = pilula(if (multiplo) "Vários: ON" else "Vários: OFF") {}
+            modo.setOnClickListener { multiplo = !multiplo; modo.text = if (multiplo) "Vários: ON" else "Vários: OFF" }
+            controles.addView(modo, margem())
+        }
+        val base = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(32, 0, 32, 40); addView(contador); addView(painel, LinearLayout.LayoutParams(-1, -2)); addView(botaoLista, margem()); addView(controles) }
         raiz.addView(base, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
+        raiz.addView(pilula("‹ Voltar") { finish() }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START).apply { setMargins(32, 64, 0, 0) })
         setContentView(raiz)
+        previewView.post { MainActivity.enviarLeituraNativa("{\"cmd\":\"pronto\"}") }
         previewView.setOnTouchListener { v, ev -> if (ev.action == android.view.MotionEvent.ACTION_UP) { val p = previewView.meteringPointFactory.createPoint(ev.x, ev.y); camera?.cameraControl?.startFocusAndMetering(FocusMeteringAction.Builder(p).build()); v.performClick() }; true }
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) iniciarCamera() else requestPermissions(arrayOf(Manifest.permission.CAMERA), 77)
     }
@@ -140,7 +159,7 @@ class ScannerActivity : AppCompatActivity() {
         val texto = r.text ?: return; val agora = System.currentTimeMillis()
         synchronized(vistos) { val ult = vistos[texto]; if (ult != null && agora - ult < 3000) { vistos[texto] = agora; return }; vistos[texto] = agora; if (vistos.size > 400) vistos.entries.removeAll { agora - it.value > 60000 } }
         lidos++
-        runOnUiThread { bipar(true); overlay.piscar(Color.GREEN); contador.text = "Lido ($lidos): ${texto.take(40)}" }
+        runOnUiThread { if (somLigado) bipar(true); overlay.piscar(Color.GREEN); contador.text = "Lido ($lidos): ${texto.take(40)}" }
         val esc = texto.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "")
         MainActivity.enviarLeituraNativa("{\"texto\":\"$esc\",\"formato\":\"${r.barcodeFormat}\",\"ts\":$agora}")
     }
@@ -151,28 +170,27 @@ class ScannerActivity : AppCompatActivity() {
     }
 
     /** Número da parada (ou o aviso de erro) grande, por cima da câmera. */
-    fun mostrar(titulo: String, detalhe: String, erro: Boolean) {
-        painelTitulo.text = titulo; painelTitulo.textSize = if (erro) 28f else 56f; painelTitulo.setTextColor(if (erro) Color.rgb(180, 35, 24) else Color.rgb(18, 112, 60))
+    fun mostrar(titulo: String, detalhe: String, tipo: String) {
+        val erro = tipo == "erro"
+        painelTitulo.text = titulo; painelTitulo.textSize = if (erro) 28f else 56f
+        painelTitulo.setTextColor(when (tipo) { "erro" -> Color.rgb(255, 107, 94); "duplo" -> Color.rgb(255, 200, 61); else -> Color.rgb(52, 209, 122) })
         painelDetalhe.text = detalhe; painel.visibility = View.VISIBLE; contador.visibility = View.GONE
     }
 
     /** Resposta do app: "ok" (aceito), "duplicado" ou "erro" (não pertence à rota). */
-    fun resultado(tipo: String) { runOnUiThread { when (tipo) { "duplicado" -> { bipar(false); overlay.piscar(0xFFFFB300.toInt()) } "erro" -> { bipar(false); overlay.piscar(Color.RED) } else -> overlay.piscar(Color.GREEN) } } }
+    fun resultado(tipo: String) { runOnUiThread { when (tipo) { "duplicado" -> { if (somLigado) bipar(false); overlay.piscar(0xFFFFB300.toInt()) } "erro" -> { if (somLigado) bipar(false); overlay.piscar(Color.RED) } else -> overlay.piscar(Color.GREEN) } } }
 
     override fun onDestroy() { if (instancia === this) instancia = null; try { tom?.release() } catch (_: Exception) {}; executor.shutdown(); super.onDestroy() }
 
     /** Moldura + linha de leitura animada. */
     private class Overlay(c: Context) : View(c) {
-        private val p = Paint(Paint.ANTI_ALIAS_FLAG); private var t = 0f; private var cor = Color.WHITE; private var ate = 0L
-        private val anim = ValueAnimator.ofFloat(0f, 1f).apply { duration = 1400; repeatCount = ValueAnimator.INFINITE; repeatMode = ValueAnimator.REVERSE; interpolator = LinearInterpolator(); addUpdateListener { t = it.animatedValue as Float; invalidate() } }
-        override fun onAttachedToWindow() { super.onAttachedToWindow(); anim.start() }
-        override fun onDetachedFromWindow() { anim.cancel(); super.onDetachedFromWindow() }
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG); private var cor = Color.WHITE; private var ate = 0L
         fun piscar(c: Int) { cor = c; ate = System.currentTimeMillis() + 350; invalidate() }
         override fun onDraw(cv: Canvas) {
-            val w = width.toFloat(); val h = height.toFloat(); val r = RectF(w * 0.1f, h * 0.5f - h * 0.17f, w * 0.9f, h * 0.5f + h * 0.17f)
-            p.style = Paint.Style.FILL; p.color = 0x99000000.toInt(); cv.drawRect(0f, 0f, w, r.top, p); cv.drawRect(0f, r.bottom, w, h, p); cv.drawRect(0f, r.top, r.left, r.bottom, p); cv.drawRect(r.right, r.top, w, r.bottom, p)
-            val ativo = System.currentTimeMillis() < ate; p.style = Paint.Style.STROKE; p.strokeWidth = 6f; p.color = if (ativo) cor else Color.WHITE; cv.drawRoundRect(r, 18f, 18f, p)
-            p.style = Paint.Style.FILL; p.color = if (ativo) cor else 0xFFFF3B30.toInt(); val y = r.top + r.height() * t; cv.drawRect(r.left + 12f, y - 2f, r.right - 12f, y + 2f, p)
+            val w = width.toFloat(); val h = height.toFloat(); val lado = w * 0.72f; val r = RectF((w - lado) / 2, h * 0.4f - lado / 2, (w + lado) / 2, h * 0.4f + lado / 2)
+            val ativo = System.currentTimeMillis() < ate; p.style = Paint.Style.STROKE; p.strokeWidth = 12f; p.strokeCap = Paint.Cap.ROUND; p.color = if (ativo) cor else Color.WHITE
+            val c = lado * 0.14f
+            for ((x, dx) in listOf(r.left to c, r.right to -c)) for ((y, dy) in listOf(r.top to c, r.bottom to -c)) { cv.drawLine(x, y, x + dx, y, p); cv.drawLine(x, y, x, y + dy, p) }
             if (ativo) postInvalidateDelayed(50)
         }
     }
