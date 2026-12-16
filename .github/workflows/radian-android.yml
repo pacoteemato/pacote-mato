@@ -131,7 +131,7 @@ jobs:
         run: ./gradlew lintDebug --no-daemon
       - name: Relatório e APK
         run: |
-          versao=$(grep -o 'versionName = "[^"]*"' android-teste/app/build.gradle.kts | cut -d'"' -f2)
+          versao=$(grep -o 'versionName = "[^"]*"' android-teste/app/build.gradle.kts | head -1 | cut -d'"' -f2)
           mkdir -p saida
           apk="saida/Radian-Teste-${versao%-radian-teste}-nuvem-debug.apk"
           cp android-teste/app/build/outputs/apk/debug/app-debug.apk "$apk"

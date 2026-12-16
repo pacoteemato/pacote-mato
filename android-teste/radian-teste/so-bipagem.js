@@ -183,16 +183,14 @@
   function telaDeEntrada() {
     const e = doc.createElement('div'); e.id = 'soEntrar';
     e.innerHTML = `<div style="flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center"><div class="so-marca" style="font-size:2.4rem">RADIAN</div><p class="so-sub" style="margin-top:14px">Bipagem rápida, seu corre mais rápido.</p></div>
-      <button type="button" class="so-botao" id="soGoogle">Continuar com Google</button><button type="button" class="so-botao so-fraco" id="soSenha">Entrar com WhatsApp e senha</button><button type="button" class="so-botao so-fraco" id="soTeste">Entrar sem conta (modo teste)</button>`;
+      <button type="button" class="so-botao" id="soGoogle">Continuar com Google</button><button type="button" class="so-botao so-fraco" id="soTeste">Entrar sem conta (modo teste)</button>`;
     doc.body.appendChild(e);
-    let comSenha = false;
     $('soGoogle').onclick = () => global.notificar && global.notificar('O login com Google funciona na versão oficial do app.');
-    $('soSenha').onclick = () => { comSenha = true; e.style.display = 'none'; };
     $('soTeste').onclick = () => { LS.setItem('rt_local', '1'); ver(); };
     const ver = () => {
       const tela = $('telaBloqueio');
       if (LS.getItem('rt_local') === '1') { if (tela) tela.style.setProperty('display', 'none', 'important'); e.style.display = 'none'; return; }
-      e.style.display = !comSenha && tela && getComputedStyle(tela).display !== 'none' ? 'flex' : 'none';
+      e.style.display = tela && getComputedStyle(tela).display !== 'none' ? 'flex' : 'none';
     };
     ver(); setInterval(ver, 700);
   }
