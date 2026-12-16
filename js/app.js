@@ -7306,6 +7306,9 @@ try {
         else frase += '. Atenção.';
       }
 
+      // No aplicativo Android a WebView costuma não ter speechSynthesis: usa a voz do próprio aparelho.
+      if (window.Android && typeof window.Android.falar === 'function') { window.Android.falar(frase); return; }
+
       if (!('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) {
         console.error('Este navegador/WebView não disponibilizou speechSynthesis.');
         return;
