@@ -1062,6 +1062,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         @JavascriptInterface
         fun scannerResultado(tipo: String?) { runOnUiThread { ScannerActivity.instancia?.resultado(tipo ?: "ok") } }
 
+        @JavascriptInterface
+        fun scannerMostrar(titulo: String?, detalhe: String?, tipo: String?) { runOnUiThread { ScannerActivity.instancia?.mostrar(titulo ?: "", detalhe ?: "", tipo == "erro") } }
+
         /** Diagnostico (APK experimental): memoria total do processo (PSS, MB) e modelo do aparelho. Nenhum dado pessoal. */
         @JavascriptInterface
         fun memoriaNativaMB(): Double {

@@ -8,6 +8,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.Build
@@ -21,6 +22,7 @@ import android.view.ViewGroup
 import android.view.animation.LinearInterpolator
 import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.camera.core.*
@@ -46,6 +48,11 @@ class ScannerActivity : AppCompatActivity() {
     private lateinit var overlay: Overlay
     private lateinit var contador: TextView
     private var camera: Camera? = null
+    private lateinit var painelTitulo: TextView
+    private lateinit var painelDetalhe: TextView
+    private lateinit var painel: LinearLayout
+    /** Variante só-bipagem: só "Voltar" e "Lanterna" na câmera. */
+    private val soBipagem by lazy { packageName.endsWith(".bipagem") }
     private val executor = Executors.newSingleThreadExecutor()
     private val tom by lazy { try { ToneGenerator(AudioManager.STREAM_MUSIC, 85) } catch (_: Exception) { null } }
     private var multiplo = false
@@ -68,14 +75,18 @@ class ScannerActivity : AppCompatActivity() {
         overlay = Overlay(this)
         raiz.addView(previewView, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         raiz.addView(overlay, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-        val fechar = Button(this).apply { text = "Fechar"; setOnClickListener { finish() } }
+        val fechar = Button(this).apply { text = "Voltar"; setOnClickListener { finish() } }
         val lanterna = Button(this).apply { text = "Lanterna"; var on = false; setOnClickListener { on = !on; camera?.cameraControl?.enableTorch(on); text = if (on) "Lanterna ON" else "Lanterna" } }
         val modo = Button(this).apply { text = if (multiplo) "Vários: ON" else "Vários: OFF"; setOnClickListener { multiplo = !multiplo; text = if (multiplo) "Vários: ON" else "Vários: OFF" } }
         contador = TextView(this).apply { setTextColor(Color.WHITE); textSize = 18f; text = "Aponte para o código"; gravity = Gravity.CENTER; setBackgroundColor(0x88000000.toInt()); setPadding(24, 16, 24, 16) }
         raiz.addView(fechar, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START).apply { setMargins(24, 48, 0, 0) })
         raiz.addView(lanterna, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END).apply { setMargins(0, 48, 24, 0) })
-        raiz.addView(modo, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { setMargins(0, 48, 0, 0) })
-        raiz.addView(contador, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
+        if (!soBipagem) raiz.addView(modo, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { setMargins(0, 48, 0, 0) })
+        painelTitulo = TextView(this).apply { textSize = 56f; gravity = Gravity.CENTER; typeface = Typeface.DEFAULT_BOLD }
+        painelDetalhe = TextView(this).apply { textSize = 17f; gravity = Gravity.CENTER; setTextColor(Color.DKGRAY) }
+        painel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.WHITE); setPadding(32, 24, 32, 48); visibility = View.GONE; addView(painelTitulo); addView(painelDetalhe) }
+        val base = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; addView(contador); addView(painel) }
+        raiz.addView(base, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
         setContentView(raiz)
         previewView.setOnTouchListener { v, ev -> if (ev.action == android.view.MotionEvent.ACTION_UP) { val p = previewView.meteringPointFactory.createPoint(ev.x, ev.y); camera?.cameraControl?.startFocusAndMetering(FocusMeteringAction.Builder(p).build()); v.performClick() }; true }
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) iniciarCamera() else requestPermissions(arrayOf(Manifest.permission.CAMERA), 77)
@@ -137,6 +148,12 @@ class ScannerActivity : AppCompatActivity() {
     fun bipar(ok: Boolean) {
         try { tom?.startTone(if (ok) ToneGenerator.TONE_PROP_BEEP else ToneGenerator.TONE_PROP_NACK, if (ok) 90 else 220) } catch (_: Exception) {}
         try { val v = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator; if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(if (ok) 40 else 120, VibrationEffect.DEFAULT_AMPLITUDE)) else @Suppress("DEPRECATION") v.vibrate(40) } catch (_: Exception) {}
+    }
+
+    /** Número da parada (ou o aviso de erro) grande, por cima da câmera. */
+    fun mostrar(titulo: String, detalhe: String, erro: Boolean) {
+        painelTitulo.text = titulo; painelTitulo.textSize = if (erro) 28f else 56f; painelTitulo.setTextColor(if (erro) Color.rgb(180, 35, 24) else Color.rgb(18, 112, 60))
+        painelDetalhe.text = detalhe; painel.visibility = View.VISIBLE; contador.visibility = View.GONE
     }
 
     /** Resposta do app: "ok" (aceito), "duplicado" ou "erro" (não pertence à rota). */
