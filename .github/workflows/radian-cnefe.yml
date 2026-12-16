@@ -1,0 +1,52 @@
+# Mede o IBGE (CNEFE) contra o OSM nas 27 capitais. Guarda SÓ os números: nenhum pacote de endereços é enviado como artefato.
+# Só roda com [cnefe] na mensagem do commit. NÃO publica nada.
+name: Radian - medir cnefe
+
+on:
+  push:
+    branches: [android/migracao-nativa]
+    paths:
+      - '.github/workflows/radian-cnefe.yml'
+      - 'scripts/ci/medir-cnefe*'
+      - 'scripts/ci/cnefe-capitais.txt'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: radian-cnefe-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lote:
+    name: ${{ matrix.macro }}
+    if: contains(github.event.head_commit.message, '[cnefe]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        macro: [sul, sudeste, nordeste, norte, centro-oeste]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Buscar os índices OSM já gerados
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p osm baixado
+          gh run download 49547801001 -n "capitais-${{ matrix.macro }}" -D baixado/cap
+          for id in sp rj bh recife curitiba; do gh run download 49541768563 -n "regiao-$id" -D "baixado/$id"; done
+          find baixado -name '*.rgeo2' -exec cp {} osm/ \;
+          ls osm
+      - name: Medir
+        run: bash scripts/ci/medir-cnefe-lote.sh "${{ matrix.macro }}"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: cnefe-numeros-${{ matrix.macro }}
+          path: relatorios/
+          retention-days: 14
