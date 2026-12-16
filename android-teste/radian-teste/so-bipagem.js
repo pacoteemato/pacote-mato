@@ -47,8 +47,9 @@
     body[data-so=camera] #elCameraViewport{flex:1 0 260px;display:flex;flex-direction:column;justify-content:center;aspect-ratio:auto!important;max-height:none!important;margin-bottom:8px!important}
     #elCameraViewport #reader{width:100%}
     #inputManual{margin-bottom:0!important}
-    #soLogo{display:block;width:84px;height:84px;margin:0 auto 6px;animation:so-gira 3s linear infinite}
-    @keyframes so-gira{to{transform:rotate(360deg)}}
+    #soLogo{display:block;width:84px;height:84px;margin:0 auto 6px;animation:so-gira3d 3.6s cubic-bezier(.2,.8,.2,1) infinite;filter:drop-shadow(0 12px 22px rgba(52,211,153,.55))}
+    /* o mesmo movimento 3D da abertura do app (rotate3dBox), repetindo com uma pausa */
+    @keyframes so-gira3d{0%{transform:perspective(600px) rotateY(-180deg) scale(.2);opacity:0}33%{transform:perspective(600px) rotateY(30deg) scale(1.15);opacity:1}50%{transform:perspective(600px) rotateY(-10deg) scale(.95)}66%,92%{transform:perspective(600px) rotateY(0) scale(1);opacity:1}100%{transform:perspective(600px) rotateY(180deg) scale(.2);opacity:0}}
     #soEntrar{position:fixed;inset:0;z-index:2147483001;display:none;flex-direction:column;padding:28px 24px;background:#fff;font-family:system-ui,Roboto,sans-serif}`;
   doc.head.appendChild(css);
 
@@ -74,7 +75,7 @@
     if (estado === 'camera' || estado === 'historico' || estado === 'config') global.PacoteEMatoBipagemArea?.abrir(estado === 'camera' ? 'scanner' : estado);
     global.scrollTo(0, 0);
   }
-  function bipar() { if (!total()) return ir('inicio'); ir('camera'); global.atualizarStats && global.atualizarStats(); global.iniciarScanner(); }
+  function bipar() { if (!total()) return ir('inicio'); ir('camera'); $('areaExecucao').style.display = 'block'; global.atualizarStats && global.atualizarStats(); global.iniciarScanner(); }
   function conferir() {
     $('soConfNome').textContent = rotaNome(); $('soConfPacotes').textContent = total();
     ir('conferir');
@@ -123,7 +124,7 @@
         <button type="button" class="so-botao" id="soConfirmar">Confirmar e bipar</button><button type="button" class="so-botao so-fraco" data-ir="inicio">Trocar o arquivo</button></main>
       <main class="so-pagina" data-pagina="erro"><h1>Esse arquivo não deu certo</h1><p class="so-sub" id="soErroTexto"></p>
         <button type="button" class="so-botao" data-ir="inicio">Escolher outro arquivo</button><button type="button" class="so-botao so-fraco" data-ajuda>Pedir ajuda no WhatsApp</button><button type="button" class="so-botao so-fraco" data-ir="inicio">Voltar</button></main>
-      <div id="soMenu"><nav><span class="so-marca">RADIAN</span><button type="button" data-ir="inicio">Importar rota</button><button type="button" data-ir="historico">Histórico</button><button type="button" data-ir="config">Configurações</button><button type="button" data-ajuda>Ajuda no WhatsApp</button></nav></div>`;
+      <div id="soMenu"><nav><span class="so-marca">RADIAN</span><button type="button" data-ir="inicio">Importar rota</button><button type="button" data-ir="historico">Histórico</button><button type="button" data-ir="config">Configurações</button><button type="button" data-ajuda>Ajuda no WhatsApp</button><button type="button" id="soSair" style="color:#c0392b">Sair da conta</button></nav></div>`;
     doc.body.insertBefore(app, doc.body.firstChild);
     const escolher = () => { const i = $('pdfInput'); i.value = ''; i.click(); };
     $('pdfInput').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) vigiarPdf(f.name); });
@@ -138,6 +139,7 @@
       else if (b.id === 'soPlanilha') { const i = $('routingXlsxInput'); i.value = ''; i.click(); }
       else if (b.id === 'soContinuar' || b.id === 'soConfirmar') bipar();
       else if (b.hasAttribute('data-ajuda')) { $('soMenu').style.display = 'none'; global.abrirSuporteWhatsApp && global.abrirSuporteWhatsApp(); }
+      else if (b.id === 'soSair') { if (!global.confirm('Sair da conta?')) return; ir('inicio'); LS.removeItem('rt_local'); global.sairDoApp && global.sairDoApp(); }
       else if (b.dataset.ir) ir(b.dataset.ir);
     });
     ir('inicio'); telaDeEntrada();
