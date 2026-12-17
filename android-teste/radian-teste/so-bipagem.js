@@ -25,8 +25,8 @@
     body.so-cam #reader__scan_region{height:100%!important}
     .so-chk{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid #b8cfc1;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:.85rem}
     .parada-box-pro.so-ok{border-color:#05803a}.parada-box-pro.so-ok .so-chk{background:#05803a;border-color:#05803a}
-    .so-seta{display:flex;flex-direction:column;align-items:center;color:#05803a;line-height:1;font-weight:900;margin:-4px 0}
-    .so-seta i{display:block;width:3px;height:9px;background:#05803a;border-radius:2px}.so-seta b{font-size:1.1rem;color:#05803a}
+    .so-seta{display:flex;flex-direction:column;align-items:center;line-height:1;margin:-4px 0;color:#05803a!important}
+    .so-seta i{display:block;width:3px;height:9px;background:#05803a!important;border-radius:2px}.so-seta b{font-size:1.2rem;font-weight:900;color:#05803a!important;-webkit-text-fill-color:#05803a!important}
     #soEntrar{position:fixed;inset:0;z-index:2147483001;display:none;flex-direction:column;padding:28px 24px;background:#fff;color:#10241a;font:16px/1.45 system-ui,Roboto,sans-serif}
     #soEntrar *{box-sizing:border-box}#soEntrar button{margin:0;text-transform:none;cursor:pointer;font-family:inherit}
     .so-marca{font-weight:900;letter-spacing:.24em;color:#05803a}.so-sub{margin:0 0 20px;color:#5c6f64}
