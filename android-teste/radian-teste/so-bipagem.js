@@ -286,7 +286,7 @@
   /* ===== Conta Google + assinatura pelo Google Play =====
    Login: o Android abre a seleção de conta Google e devolve o token; o servidor confere com o Google e devolve uma sessão.
    Assinatura: o app abre a compra do Google Play; o servidor confere a compra no Google e só ele libera o acesso. */
-  const aviso = m => global.notificar ? global.notificar(m) : console.log(m);
+  const aviso = m => { const el = doc.getElementById('soMsg'); if (el) el.textContent = m || ''; if (global.notificar) global.notificar(m); else console.log(m); };
   const sessao = () => LS.getItem('so_sessao') || '';
   const contaId = () => (sessao().split('.')[1] || '');
   /* O acesso guardado no aparelho só vale se foi confirmado pelo servidor há menos de 3 dias e o relógio não foi voltado para trás */
@@ -343,12 +343,14 @@
   /* O Android devolve aqui o token da conta Google escolhida */
   global.PEMATO_LOGIN_GOOGLE_V81 = {
     async receberToken(token) {
+      aviso('Conta escolhida. Entrando…');
       try {
         const dispositivo = nativo('idDispositivoRadian') ? String(global.Android.idDispositivoRadian() || '') : '';
         const j = await api('/sessao', { idToken: token, dispositivo, integridade: await pedirIntegridade() });
         LS.setItem('so_sessao', j.sessao);
         await conferirAssinatura(true);
-      } catch (e) { aviso(e.message === 'semservidor' ? 'A assinatura ainda não está configurada neste aplicativo.' : 'Não consegui entrar com o Google. Tente de novo.'); }
+      } catch (e) { aviso(e.message === 'semservidor' ? 'A assinatura ainda não está configurada neste aplicativo.' : 'Não consegui entrar com o Google (' + String((e && e.message) || e).slice(0, 60) + '). Tente de novo.'); return ver(); }
+      aviso('');
       ver();
     },
     erro(m) { aviso(m || 'Login com Google cancelado.'); }
@@ -369,11 +371,11 @@
   }
   function telaDeEntrada() {
     const e = doc.createElement('div'); e.id = 'soEntrar';
-    e.innerHTML = '<div id="soEntrarTopo" style="flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center"><img src="assets/brand/radian-mark-green.png" alt="" style="width:130px;height:130px;margin:0 auto 4px;display:block"><div>' + nomeRadian(210, '#07a31a') + '</div><p class="so-sub" style="margin:14px 0 0" id="soSub"></p><div id="soInfo"></div></div>' +
+    e.innerHTML = '<div id="soEntrarTopo" style="flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center"><img src="assets/brand/radian-mark-green.png" alt="" style="width:130px;height:130px;margin:0 auto 4px;display:block"><div>' + nomeRadian(210, '#07a31a') + '</div><p class="so-sub" style="margin:14px 0 0" id="soSub"></p><div id="soInfo"></div><p id="soMsg" style="margin:12px 14px 0;color:#b3261e;font-weight:700;font-size:.95rem"></p></div>' +
       '<div id="soBotoesLogin"><button type="button" class="so-botao" id="soGoogle">Continuar com Google</button>' + (MODO_TESTE ? '<button type="button" class="so-botao so-fraco" id="soTeste">Entrar sem conta (modo teste)</button>' : '') + '</div>' +
       '<div id="soBotoesAssinar" style="display:none"><button type="button" class="so-botao" id="soAssinar">Assinar por R$ 9,99/mês</button><button type="button" class="so-botao so-fraco" id="soTrocar" style="border:0">Usar outra conta Google</button></div>';
     doc.body.appendChild(e);
-    $('soGoogle').onclick = () => { if (nativo('entrarContaGoogleV81')) global.Android.entrarContaGoogleV81(); else aviso('O login com Google funciona no aplicativo da loja.'); };
+    $('soGoogle').onclick = () => { if (nativo('entrarContaGoogleV81')) { aviso('Abrindo o Google…'); global.Android.entrarContaGoogleV81(); } else aviso('O login com Google funciona no aplicativo da loja.'); };
     if ($('soTeste')) $('soTeste').onclick = () => { LS.setItem('rt_local', '1'); ver(); };
     $('soAssinar').onclick = async () => { if (!nativo('assinarRadian')) return aviso('A assinatura funciona no aplicativo da loja.'); global.Android.assinarRadian(await sha256(contaId())); };
     $('soTrocar').onclick = () => { ['so_sessao', 'so_acesso'].forEach(k => LS.removeItem(k)); ver(); };
