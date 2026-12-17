@@ -42,10 +42,21 @@
     body.so-cam #reader{height:100%!important;border:0!important}
     body.so-cam #reader video{width:100%!important;height:100%!important;object-fit:cover!important}
     body.so-cam #reader__scan_region{height:100%!important}
-    .so-chk{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid #b8cfc1;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:.85rem}
-    .parada-box-pro.so-ok{border-color:#05803a}.parada-box-pro.so-ok .so-chk{background:#05803a;border-color:#05803a}
-    .so-seta{display:flex;flex-direction:column;align-items:center;line-height:1;margin:-4px 0;color:#05803a!important}
-    .so-seta i{display:block;width:3px;height:9px;background:#05803a!important;border-radius:2px}.so-seta b{font-size:1.2rem;font-weight:900;color:#05803a!important;-webkit-text-fill-color:#05803a!important}
+    /* lista de paradas: abas e cartões todos iguais */
+    #modalVisualizarRota .segmented-btn{min-height:40px!important;border-radius:12px!important;border:0!important;background:#eef4f0!important;color:#4a5f53!important;font:700 .78rem system-ui,Roboto,sans-serif!important;box-shadow:none!important;padding:0 8px!important}
+    #modalVisualizarRota .segmented-btn.active{background:#05803a!important;color:#fff!important}
+    #modalVisualizarRota .segmented-btn span{color:inherit!important}
+    #listaParadasModal{display:flex!important;flex-direction:column;gap:10px}
+    #listaParadasModal .parada-box-pro{margin:0!important;padding:14px!important;height:114px;box-sizing:border-box;border:1.5px solid #dcebe2!important;border-radius:14px!important;background:#fff!important;box-shadow:none!important;display:flex;flex-direction:column;justify-content:center;gap:5px}
+    #listaParadasModal .parada-box-pro.so-ok{background:#f0faf4!important;border-color:#05803a!important}
+    .so-top{display:flex;align-items:center;gap:8px}.so-top b{font:900 .86rem system-ui,Roboto,sans-serif;color:var(--text-main);letter-spacing:.01em;white-space:nowrap}
+    .so-top code{flex:1;min-width:0;font:600 .7rem ui-monospace,Consolas,monospace;color:#6b7f73;overflow:hidden;text-overflow:ellipsis}
+    .so-chk{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid #c3d6cb;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:.78rem}
+    .so-ok .so-chk{background:#05803a;border-color:#05803a}
+    .so-end{font:600 .92rem system-ui,Roboto,sans-serif;color:var(--text-main)}
+    .so-junto{align-self:flex-start;background:#fff3d6;color:#8a5a00;border-radius:8px;padding:3px 9px;font:700 .72rem system-ui,Roboto,sans-serif}
+    .so-seta{display:flex;flex-direction:column;align-items:center;line-height:1;margin:-6px 0;color:#05803a!important}
+    .so-seta i{display:block;width:3px;height:8px;background:#05803a!important;border-radius:2px}.so-seta b{font-size:1.15rem;font-weight:900;color:#05803a!important;-webkit-text-fill-color:#05803a!important}
     #soEntrar{position:fixed;inset:0;z-index:2147483001;display:none;flex-direction:column;padding:28px 24px;background:#fff;color:#10241a;font:16px/1.45 system-ui,Roboto,sans-serif}
     #soEntrar *{box-sizing:border-box}#soEntrar button{margin:0;text-transform:none;cursor:pointer;font-family:inherit}
     .so-marca{font-weight:900;letter-spacing:.24em;color:#05803a}.so-sub{margin:0 0 20px;color:#5c6f64}
@@ -97,6 +108,7 @@
     case 'entregaOriginalPorPacote': return typeof entregaOriginalPorPacote === 'undefined' ? undefined : entregaOriginalPorPacote;
     case 'stopCorrespondente': return typeof stopCorrespondente === 'undefined' ? undefined : stopCorrespondente;
     case 'pacotesBipados': return typeof pacotesBipados === 'undefined' ? undefined : pacotesBipados;
+    case 'todosPacotes': return typeof todosPacotes === 'undefined' ? undefined : todosPacotes;
     case 'filtroAtualModal': return typeof filtroAtualModal === 'undefined' ? undefined : filtroAtualModal;
     case 'processandoTroca': return typeof processandoTroca === 'undefined' ? undefined : processandoTroca;
   } } catch (_) {} };
@@ -149,33 +161,40 @@
     itens.forEach(x => (porChave[x.chave] = porChave[x.chave] || []).push(x));
     const so2 = _g('filtroAtualModal') === 'duplos';
     let vis = so2 ? itens.filter(x => porChave[x.chave].length > 1) : itens;
-    const q = (($('soBusca') || {}).value || '').trim().toUpperCase();
-    if (q) vis = vis.filter(x => x.codigo.toUpperCase().includes(q) || x.endereco.toUpperCase().includes(q));
+    const q = '';
     const cont = $('rotaModalContagem'); if (cont) cont.textContent = ok + ' de ' + itens.length + ' pacotes bipados';
     let h = '';
     vis.forEach((x, k) => {
       const ant = vis[k - 1], junto = ant && ant.chave === x.chave, grupo = porChave[x.chave], outros = grupo.filter(y => y !== x).map(y => y.n);
       if (junto) h += '<div class="so-seta"><i></i><b>&#8595;</b></div>';
-      h += '<div class="parada-box-pro' + (grupo.length > 1 ? ' duplo-pro' : '') + (x.feito ? ' so-ok' : '') + '"><div class="parada-header-row" style="align-items:center;gap:10px;"><div style="flex:1;min-width:0;"><div style="font-size:.86rem;font-weight:950;color:var(--text-main);letter-spacing:.01em;">ENTREGA ' + x.n + ' <span style="font:700 .72rem ui-monospace,Consolas,monospace;color:var(--text-muted);margin-left:6px;letter-spacing:0">' + esc(x.codigo) + '</span></div></div>' +
-        (grupo.length > 1 ? '<div class="tag-duplo-info" style="margin:0;padding:5px 9px;white-space:nowrap;">ATENÇÃO</div>' : '') + '<div class="so-chk">' + (x.feito ? '&#10003;' : '') + '</div></div>' +
-        '<div class="endereco-texto-pro">' + esc(x.endereco) + '</div>' +
-        (grupo.length > 1 ? '<div style="margin-top:5px;font-size:.76rem;font-weight:850;color:var(--text-main);">Junto com a entrega ' + outros.join(' · ') + '</div>' : '') + '</div>';
+      h += '<div class="parada-box-pro' + (x.feito ? ' so-ok' : '') + '"><div class="so-top"><b>ENTREGA ' + x.n + '</b><code>' + esc(x.codigo) + '</code><div class="so-chk">' + (x.feito ? '&#10003;' : '') + '</div></div>' +
+        '<div class="so-end">' + esc(x.endereco) + '</div>' + (grupo.length > 1 ? '<span class="so-junto">Parada múltipla · junto com a entrega ' + outros.join(' · ') + '</span>' : '') + '</div>';
     });
     const novo = h || "<div style='font-size:0.8rem;color:var(--text-muted);text-align:center;'>" + (q ? 'Nenhum pacote encontrado.' : 'Nenhuma rota carregada no momento.') + '</div>';
     if (box.dataset.so !== novo) { box.innerHTML = novo; box.dataset.so = novo; }
   }
   function modalParadas() {
-    const lista = $('listaParadasModal');
-    if (lista && !$('soBusca')) {
-      const b = doc.createElement('input'); b.id = 'soBusca'; b.type = 'search'; b.placeholder = 'Buscar código (ex.: 4 últimos números)'; b.autocomplete = 'off'; b.className = 'input-auth';
-      b.style.cssText = 'margin:0 0 10px;font-size:.82rem;padding:10px 12px;width:100%;box-sizing:border-box';
-      b.oninput = () => desenharParadas(); lista.before(b);
-    }
     /* o app desenha a lista dele ao abrir; logo depois trocamos pela nossa e mantemos atualizada enquanto aberto */
     doc.addEventListener('click', e => {
       if (e.target.closest && e.target.closest('button[onclick*="abrirModalRota"],#filtroTabTodos,#filtroTabDuplos')) { setTimeout(() => { const b = $('listaParadasModal'); if (b) delete b.dataset.so; desenharParadas(); }, 60); }
     }, true);
     setInterval(desenharParadas, 800);
+  }
+
+  /* Campo "Digite o código": aceita o código inteiro ou só os últimos números (4 ou mais) */
+  function buscaManual() {
+    const campo = $('inputManual'); if (!campo) return;
+    campo.placeholder = 'Digite o código ou os 4 últimos números';
+    campo.setAttribute('inputmode', 'text');
+    campo.addEventListener('change', e => {
+      const v = campo.value.trim().toUpperCase().replace(/\s+/g, '');
+      if (!v || /^BR\d{12}[A-Z0-9]$/.test(v) || v.length < 4) return; // código inteiro: segue o fluxo normal do app
+      const todos = _g('todosPacotes'); if (!todos) return;
+      const achados = [...todos].filter(c => String(c).toUpperCase().endsWith(v));
+      e.stopImmediatePropagation();
+      if (achados.length === 1) { campo.value = ''; global.processarCodigo(achados[0]); }
+      else global.notificar && global.notificar(achados.length ? 'Mais de um pacote termina com ' + v + '. Digite mais números.' : 'Nenhum pacote termina com ' + v + '.');
+    }, true);
   }
 
   function montar() {
@@ -188,7 +207,7 @@
     if (bs[0]) bs[0].innerHTML = ico('<path d="M15 18l-6-6 6-6"/>', 'Voltar ao início');
     if (bs[1]) bs[1].innerHTML = ico('<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', 'Visualizar paradas');
     const pdf = $('btnUploadTxt'); if (pdf) pdf.textContent = 'Escolher PDF da rota';
-    menuLateral(); cameraFixa(); modalParadas();
+    menuLateral(); cameraFixa(); modalParadas(); buscaManual();
     doc.addEventListener('click', e => { if (e.target.closest && e.target.closest('.sidebar-signout')) LS.removeItem('rt_local'); }, true);
     new MutationObserver(soBipagem).observe(doc.body, { attributes: true, attributeFilter: ['data-pemato-module'] });
     soBipagem(); setTimeout(soBipagem, 1500);
