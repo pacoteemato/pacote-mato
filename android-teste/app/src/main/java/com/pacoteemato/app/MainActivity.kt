@@ -19,6 +19,7 @@ import android.os.Build
 import android.provider.OpenableColumns
 import android.os.Handler
 import android.os.Looper
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import android.content.Context
@@ -1003,6 +1004,40 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             }
         }
 
+        /** Lista as vozes em português do aparelho, com nome fácil (Feminina 1, Masculina 1...). */
+        @JavascriptInterface
+        fun listarVozesRadian(): String {
+            val tts = textToSpeech ?: return "[]"
+            val arr = JSONArray()
+            var f = 0; var m = 0; var o = 0
+            val atual = preferenciaVoz.getString("nome", null)
+            for (v in vozesPortugues(tts)) {
+                val n = v.name
+                val rotulo = when {
+                    n.contains("-afs-") || n.contains("-pta-") || n.contains("-ptb-") || n.contains("female", true) -> "Feminina " + (++f)
+                    n.contains("-ptd-") || n.contains("-pte-") || n.contains("-ptc-") || n.contains("-male", true) -> "Masculina " + (++m)
+                    else -> "Voz " + (++o)
+                } + if (v.locale.country == "PT") " (Portugal)" else ""
+                arr.put(JSONObject().put("n", n).put("r", rotulo).put("a", n == atual))
+            }
+            return arr.toString()
+        }
+
+        @JavascriptInterface
+        fun escolherVozRadian(nome: String?, velocidade: Double, tom: Double) {
+            runOnUiThread {
+                val tts = textToSpeech ?: return@runOnUiThread
+                try {
+                    val v = velocidade.toFloat().coerceIn(0.6f, 1.6f)
+                    val t = tom.toFloat().coerceIn(0.6f, 1.4f)
+                    preferenciaVoz.edit().putString("nome", nome).putFloat("velocidade", v).putFloat("tom", t).apply()
+                    aplicarPreferenciaDeVoz(tts)
+                    falarNativamente("Parada 12. Atenção.")
+                } catch (_: Exception) {
+                }
+            }
+        }
+
         @JavascriptInterface
         fun testarVoz() {
             runOnUiThread {
@@ -1437,6 +1472,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             if (escolhida != null) tts.voice = escolhida
         } catch (_: Exception) {
         }
+        aplicarPreferenciaDeVoz(tts)
 
         /*
          * Fala que chegou antes de o motor terminar de iniciar.
@@ -1451,6 +1487,25 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 },
                 500
             )
+        }
+    }
+
+    /** Voz e velocidade escolhidas pela pessoa nas Configurações (ficam salvas no aparelho). */
+    private val preferenciaVoz by lazy { getSharedPreferences("radian_voz", Context.MODE_PRIVATE) }
+
+    private fun vozesPortugues(tts: TextToSpeech): List<android.speech.tts.Voice> = try {
+        val todas = tts.voices?.filter { it.locale.language == "pt" } ?: emptyList()
+        val locais = todas.filter { !it.isNetworkConnectionRequired }
+        (if (locais.isNotEmpty()) locais else todas).sortedBy { it.name }
+    } catch (_: Exception) { emptyList() }
+
+    private fun aplicarPreferenciaDeVoz(tts: TextToSpeech) {
+        try {
+            val nome = preferenciaVoz.getString("nome", null)
+            if (nome != null) vozesPortugues(tts).firstOrNull { it.name == nome }?.let { tts.voice = it }
+            tts.setSpeechRate(preferenciaVoz.getFloat("velocidade", 1.0f))
+            tts.setPitch(preferenciaVoz.getFloat("tom", 1.0f))
+        } catch (_: Exception) {
         }
     }
 

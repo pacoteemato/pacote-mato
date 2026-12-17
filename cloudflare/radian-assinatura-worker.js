@@ -141,7 +141,7 @@ const txt = (c, k) => (c[k] && c[k].stringValue) || '';
 const num = (c, k) => Number(c[k] && c[k].integerValue) || 0;
 function camposExtras(c) {
   return { email: txt(c, 'email'), criadoEm: num(c, 'criadoEm'), ultimaEntradaEm: num(c, 'ultimaEntradaEm'), atualizadoEm: num(c, 'atualizadoEm'), canceladoPor: txt(c, 'canceladoPor'), motivoCancel: txt(c, 'motivoCancel'),
-    bipagem_ok: num(c, 'bipagem_ok'), bipagem_erro: num(c, 'bipagem_erro'), pdf_ok: num(c, 'pdf_ok'), pdf_erro: num(c, 'pdf_erro'), camera_erro: num(c, 'camera_erro'), ultimoErro: txt(c, 'ultimoErro'), ultimaAtividade: num(c, 'ultimaAtividade') };
+    bipagem_ok: num(c, 'bipagem_ok'), bipagem_erro: num(c, 'bipagem_erro'), pdf_ok: num(c, 'pdf_ok'), pdf_erro: num(c, 'pdf_erro'), camera_erro: num(c, 'camera_erro'), ultimoErro: txt(c, 'ultimoErro'), ultimaAtividade: num(c, 'ultimaAtividade'), ateEm: num(c, 'ateEm') };
 }
 async function listarDocs(env, col, tamanho, f) {
   const t = await tokenDeServico(env, 'https://www.googleapis.com/auth/datastore', f);
@@ -196,31 +196,39 @@ async function confirmarCompra(env, purchaseToken, f) {
 const json = (corpo, status, cors) => new Response(JSON.stringify(corpo), { status, headers: { 'Content-Type': 'application/json', ...cors } });
 
 /** O que o app precisa saber: tem acesso (assinatura paga OU teste grátis dentro do prazo) e até quando. */
-function resumo(doc, pagoBruto, expiraEm, estado) {
+function resumo(doc, pagoBruto, expiraEm, estado, cortesiaAteEm = 0, bloqueado = false) {
+  if (bloqueado) return { acesso: false, ativo: false, pago: false, teste: false, cortesia: false, bloqueado: true, testeAteEm: 0, expiraEm: 0, validoAte: 0, estado: 'BLOQUEADO', testeJaUsado: true };
   const pago = !!pagoBruto;
   const testeAteEm = (doc && doc.testeAteEm) || 0, agora = Date.now();
-  const teste = !pago && testeAteEm > agora;
-  return { acesso: pago || teste, ativo: pago, pago, teste, testeAteEm, expiraEm, validoAte: pago ? expiraEm : (teste ? testeAteEm : 0), estado, testeJaUsado: testeAteEm > 0 };
+  const cortesia = cortesiaAteEm > agora;
+  const teste = !pago && !cortesia && testeAteEm > agora;
+  const validoAte = Math.max(pago ? expiraEm : 0, cortesia ? cortesiaAteEm : 0, teste ? testeAteEm : 0);
+  return { acesso: pago || teste || cortesia, ativo: pago, pago, teste, cortesia, testeAteEm, expiraEm, validoAte, estado, testeJaUsado: testeAteEm > 0 };
 }
 
 /** Monta o painel: contagens e lista de pessoas. Função pura, fácil de testar. */
-export function montarPainel(contas, usos, avisos, agora) {
+export function montarPainel(contas, usos, avisos, agora, cortesias = [], bloqueios = []) {
+  const barrados = new Set(bloqueios.filter(b => b.ateEm > agora).map(b => String(b.email).toLowerCase()));
+  const livres = new Map(cortesias.filter(c => c.ateEm > agora).map(c => [String(c.email).toLowerCase(), c.ateEm]));
   const uso = Object.fromEntries(usos.map(u => [u.id, u]));
-  const total = { contas: contas.length, pagando: 0, cancelaramComAcesso: 0, assinaturaVencida: 0, noTeste: 0, testeAcabou: 0, semTeste: 0, ativos7dias: 0, bipagens: 0, bipagensErro: 0, pdfErro: 0 };
+  const total = { contas: contas.length, cortesias: livres.size, bloqueados: barrados.size, pagando: 0, cancelaramComAcesso: 0, assinaturaVencida: 0, noTeste: 0, testeAcabou: 0, semTeste: 0, ativos7dias: 0, bipagens: 0, bipagensErro: 0, pdfErro: 0 };
   const pessoas = contas.map(c => {
-    const u = uso[c.id] || {}, vivo = c.expiraEm > agora && (c.ativo || c.estado === 'SUBSCRIPTION_STATE_CANCELED');
+    const u = uso[c.id] || {}, bloqueado = barrados.has(String(c.email).toLowerCase()), vivo = c.expiraEm > agora && (c.ativo || c.estado === 'SUBSCRIPTION_STATE_CANCELED');
     let situacao;
-    if (c.purchaseToken && vivo && c.estado === 'SUBSCRIPTION_STATE_CANCELED') { situacao = 'Cancelou (tem acesso até vencer)'; total.cancelaramComAcesso++; }
+    if (bloqueado) { situacao = 'Bloqueado'; }
+    else     if (c.purchaseToken && vivo && c.estado === 'SUBSCRIPTION_STATE_CANCELED') { situacao = 'Cancelou (tem acesso até vencer)'; total.cancelaramComAcesso++; }
     else if (c.purchaseToken && vivo) { situacao = c.estado === 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD' ? 'Pagando (pagamento com problema)' : 'Pagando'; total.pagando++; }
     else if (c.purchaseToken) { situacao = 'Assinatura vencida'; total.assinaturaVencida++; }
+    else if (livres.has(String(c.email).toLowerCase())) { situacao = livres.get(String(c.email).toLowerCase()) >= SEM_LIMITE ? 'Acesso liberado por você (sem limite)' : 'Acesso liberado por você'; }
     else if (c.testeAteEm > agora) { situacao = 'No teste grátis'; total.noTeste++; }
     else if (c.testeAteEm > 1) { situacao = 'Teste acabou'; total.testeAcabou++; }
     else { situacao = 'Sem teste (aparelho já usado)'; total.semTeste++; }
     if (u.ultimaAtividade > agora - 7 * 86400000) total.ativos7dias++;
     total.bipagens += u.bipagem_ok || 0; total.bipagensErro += u.bipagem_erro || 0; total.pdfErro += u.pdf_erro || 0;
-    return { email: c.email, situacao, validoAte: c.purchaseToken ? c.expiraEm : c.testeAteEm > 1 ? c.testeAteEm : 0, criadoEm: c.criadoEm, ultimaAtividade: u.ultimaAtividade || 0, bipagens: u.bipagem_ok || 0, bipagensErro: u.bipagem_erro || 0, pdf: u.pdf_ok || 0, pdfErro: u.pdf_erro || 0, cameraErro: u.camera_erro || 0, ultimoErro: u.ultimoErro || '', cancelamento: motivoEmPortugues(c.canceladoPor, c.motivoCancel) };
+    const lib = livres.get(String(c.email).toLowerCase());
+    return { email: c.email, situacao, validoAte: lib && !(c.purchaseToken && vivo) ? lib : c.purchaseToken ? c.expiraEm : c.testeAteEm > 1 ? c.testeAteEm : 0, criadoEm: c.criadoEm, ultimaAtividade: u.ultimaAtividade || 0, bipagens: u.bipagem_ok || 0, bipagensErro: u.bipagem_erro || 0, pdf: u.pdf_ok || 0, pdfErro: u.pdf_erro || 0, cameraErro: u.camera_erro || 0, ultimoErro: u.ultimoErro || '', cancelamento: motivoEmPortugues(c.canceladoPor, c.motivoCancel) };
   }).sort((a, b) => (b.ultimaAtividade || b.criadoEm) - (a.ultimaAtividade || a.criadoEm));
-  return { total, pessoas, avisos: avisos.map(a => ({ tipo: a.tipo, email: a.email, motivo: a.motivo, em: a.em })).sort((a, b) => b.em - a.em), geradoEm: agora };
+  return { total, pessoas, cortesias: cortesias.filter(c => c.ateEm > agora).map(c => ({ email: c.email, ateEm: c.ateEm })), bloqueados: [...barrados], avisos: avisos.map(a => ({ tipo: a.tipo, email: a.email, motivo: a.motivo, em: a.em })).sort((a, b) => b.em - a.em), geradoEm: agora };
 }
 
 /** A cada poucas horas o servidor pergunta ao Google Play como estão as assinaturas (renovou, cancelou, venceu) e avisa o administrador. */
@@ -234,6 +242,24 @@ export async function conferirAssinaturas(env, f = fetch, max = 20) {
     if (a && a.ok) { await aplicarPlay(env, c.id, c, a, f, c.purchaseToken); n++; }
   }
   return n;
+}
+
+const SEM_LIMITE = 4102444800000; // 01/01/2100
+const emailOk = e => typeof e === 'string' && e.length <= 120 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e.trim());
+/** Acesso grátis dado pelo administrador a um e-mail (amigos, clientes). Vale mesmo antes da pessoa entrar pela primeira vez. */
+async function cortesiaDe(env, email, f) {
+  if (!email) return 0;
+  const d = await lerDoc(env, 'concessoes', await sha256Hex(email.trim().toLowerCase()), f);
+  return (d && d.ateEm) || 0;
+}
+
+const bloqueadoDe = async (env, email, f) => { if (!email) return false; const d = await lerDoc(env, 'bloqueios', await sha256Hex(email.trim().toLowerCase()), f); return !!(d && d.ateEm > Date.now()); };
+/** Cancela a renovação da assinatura no Google Play (a pessoa mantém o acesso até o fim do período já pago). */
+async function cancelarNoPlay(env, purchaseToken, f) {
+  const t = await tokenDeServico(env, 'https://www.googleapis.com/auth/androidpublisher', f);
+  const pacote = env.PACOTE || PACOTE_PADRAO, produto = env.PRODUTO || PRODUTO_PADRAO;
+  const r = await f(`https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${pacote}/purchases/subscriptions/${produto}/tokens/${encodeURIComponent(purchaseToken)}:cancel`, { method: 'POST', headers: { Authorization: 'Bearer ' + t } });
+  return r.ok;
 }
 
 const EVENTOS_OK = new Set(['bipagem_ok', 'bipagem_erro', 'pdf_ok', 'pdf_erro', 'camera_erro']);
@@ -304,7 +330,7 @@ export async function tratar(req, env, f = fetch) {
       await gravarDoc(env, 'compras_play', hashCompra, { uid }, f);
       await aplicarPlay(env, uid, await lerDoc(env, 'contas_google', uid, f), a, f, purchaseToken);
       const atual = await lerDoc(env, 'contas_google', uid, f);
-      return json(resumo(atual, a.ativo, a.expiraEm, a.estado), 200, cors);
+      return json(resumo(atual, a.ativo, a.expiraEm, a.estado, await cortesiaDe(env, atual && atual.email, f), await bloqueadoDe(env, atual && atual.email, f)), 200, cors);
     }
 
     if (req.method === 'GET' && url.pathname === '/assinatura/estado') {
@@ -319,7 +345,7 @@ export async function tratar(req, env, f = fetch) {
           await aplicarPlay(env, uid, anterior, a, f, doc.purchaseToken);
         }
       }
-      return json({ ...resumo(doc, doc.ativo && doc.expiraEm > Date.now(), doc.expiraEm, doc.estado), admin }, 200, cors);
+      return json({ ...resumo(doc, doc.ativo && doc.expiraEm > Date.now(), doc.expiraEm, doc.estado, await cortesiaDe(env, doc.email, f), await bloqueadoDe(env, doc.email, f)), admin }, 200, cors);
     }
 
     /** O app manda só contagens (quantas bipagens deram certo ou erro) e um código curto de erro. Nunca códigos de pacote, endereços ou PDFs. */
@@ -336,8 +362,51 @@ export async function tratar(req, env, f = fetch) {
     /** Painel do administrador: só abre para o e-mail configurado em ADMIN_EMAIL. */
     if (req.method === 'GET' && url.pathname === '/admin/resumo') {
       if (!(await ehAdmin(env, uid, f))) return json({ erro: 'sem_permissao' }, 403, cors);
-      const [contas, usos, avisos] = await Promise.all([listarDocs(env, 'contas_google', 300, f), listarDocs(env, 'uso', 300, f), listarDocs(env, 'avisos', 40, f)]);
-      return json(montarPainel(contas, usos, avisos, Date.now()), 200, cors);
+      const [contas, usos, avisos, cortesias, bloqueios] = await Promise.all([listarDocs(env, 'contas_google', 300, f), listarDocs(env, 'uso', 300, f), listarDocs(env, 'avisos', 40, f), listarDocs(env, 'concessoes', 200, f), listarDocs(env, 'bloqueios', 200, f)]);
+      return json(montarPainel(contas, usos, avisos, Date.now(), cortesias, bloqueios), 200, cors);
+    }
+
+    /** Bloquear (ou desbloquear) uma pessoa: { email, desbloquear? }. Bloqueada perde o acesso mesmo se estiver pagando. */
+    if (req.method === 'POST' && url.pathname === '/admin/bloquear') {
+      if (!(await ehAdmin(env, uid, f))) return json({ erro: 'sem_permissao' }, 403, cors);
+      const { email, desbloquear } = await req.json().catch(() => ({}));
+      if (!emailOk(email)) return json({ erro: 'email_invalido' }, 400, cors);
+      const mail = email.trim().toLowerCase();
+      if (mail === String(env.ADMIN_EMAIL).toLowerCase()) return json({ erro: 'nao_pode_bloquear_voce' }, 400, cors);
+      await gravarDoc(env, 'bloqueios', await sha256Hex(mail), { email: mail, ateEm: desbloquear ? 1 : SEM_LIMITE, criadoEm: Date.now() }, f);
+      try { await avisar(env, desbloquear ? 'desbloqueado' : 'bloqueado', mail, '', f); } catch (_) {}
+      return json({ ok: true, email: mail, bloqueado: !desbloquear }, 200, cors);
+    }
+
+    /** Cancelar a assinatura de alguém no Google Play: { email }. Pára a cobrança; a pessoa mantém o acesso até o fim do mês já pago. */
+    if (req.method === 'POST' && url.pathname === '/admin/cancelar') {
+      if (!(await ehAdmin(env, uid, f))) return json({ erro: 'sem_permissao' }, 403, cors);
+      const { email } = await req.json().catch(() => ({}));
+      if (!emailOk(email)) return json({ erro: 'email_invalido' }, 400, cors);
+      const mail = email.trim().toLowerCase();
+      const conta = (await listarDocs(env, 'contas_google', 300, f)).find(c => String(c.email).toLowerCase() === mail && c.purchaseToken);
+      if (!conta) return json({ erro: 'sem_assinatura' }, 404, cors);
+      if (!(await cancelarNoPlay(env, conta.purchaseToken, f))) return json({ erro: 'play_recusou_cancelamento' }, 502, cors);
+      const play = await consultarPlay(env, conta.purchaseToken, f);
+      const a = play && avaliarCompra(play, { produto, uidHash: await sha256Hex(conta.id) });
+      if (a && a.ok) await aplicarPlay(env, conta.id, conta, a, f, conta.purchaseToken);
+      return json({ ok: true, email: mail, estado: a && a.estado }, 200, cors);
+    }
+
+    /** Dar acesso grátis: { email, dias } (dias = 0 significa sem limite). Para tirar: { email, remover: true }. */
+    if (req.method === 'POST' && url.pathname === '/admin/conceder') {
+      if (!(await ehAdmin(env, uid, f))) return json({ erro: 'sem_permissao' }, 403, cors);
+      const { email, dias, remover } = await req.json().catch(() => ({}));
+      if (!emailOk(email)) return json({ erro: 'email_invalido' }, 400, cors);
+      const mail = email.trim().toLowerCase();
+      let ateEm = 1;
+      if (!remover) {
+        if (!Number.isInteger(dias) || dias < 0 || dias > 3650) return json({ erro: 'dias_invalidos' }, 400, cors);
+        ateEm = dias === 0 ? SEM_LIMITE : Date.now() + dias * 86400000;
+      }
+      await gravarDoc(env, 'concessoes', await sha256Hex(mail), { email: mail, ateEm, criadoEm: Date.now() }, f);
+      try { await avisar(env, remover ? 'cortesia_removida' : 'cortesia', mail, remover ? '' : (dias === 0 ? 'Sem limite' : dias + ' dias'), f); } catch (_) {}
+      return json({ ok: true, email: mail, ateEm }, 200, cors);
     }
     return json({ erro: 'nao_encontrado' }, 404, cors);
   } catch (e) {

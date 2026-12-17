@@ -91,4 +91,43 @@ const playAtivo = (uid, dias, extra = {}) => ({ subscriptionState: 'SUBSCRIPTION
     { id: 'e', email: 'e@x', purchaseToken: 't', ativo: false, estado: 'SUBSCRIPTION_STATE_EXPIRED', expiraEm: agora - DIA, testeAteEm: 1 }], [{ id: 'a', bipagem_ok: 40, ultimaAtividade: agora }], [], agora);
   assert.deepEqual([p.total.pagando, p.total.noTeste, p.total.testeAcabou, p.total.semTeste, p.total.assinaturaVencida, p.total.bipagens, p.total.ativos7dias], [1, 1, 1, 1, 1, 40, 1]); }
 
+
+// 7) acesso grátis (cortesia) dado pelo administrador
+{ const n = nuvem(); const admin = await entrar(n, '900000000001', 'dono@exemplo.com', 'a1'.repeat(32));
+  const amigo = await entrar(n, '900000000002', 'Amigo@Gmail.com', 'b2'.repeat(32));
+  const outro = await entrar(n, '900000000003', 'outro@x.com', 'c3'.repeat(32));
+  const dar = (s, corpo) => chamar(n, '/admin/conceder', s, { metodo: 'POST', corpo });
+  assert.equal((await dar(outro, { email: 'amigo@gmail.com', dias: 30 })).status, 403, 'só o dono dá acesso');
+  assert.equal((await dar(admin, { email: 'nao-e-email', dias: 30 })).status, 400);
+  assert.equal((await dar(admin, { email: 'amigo@gmail.com', dias: -5 })).status, 400);
+  assert.equal((await dar(admin, { email: 'amigo@gmail.com', dias: 30 })).status, 200);
+  let e = await (await chamar(n, '/assinatura/estado', amigo)).json();
+  assert.equal(e.acesso, true); assert.equal(e.cortesia, true); assert.equal(e.teste, false); assert.ok(Math.abs(e.validoAte - (Date.now() + 30 * DIA)) < 60000);
+  assert.equal((await (await chamar(n, '/assinatura/estado', outro)).json()).cortesia, false, 'outros não ganham');
+  assert.equal((await dar(admin, { email: 'amigo@gmail.com', dias: 0 })).status, 200);
+  e = await (await chamar(n, '/assinatura/estado', amigo)).json(); assert.ok(e.validoAte > Date.now() + 3000 * DIA, 'sem limite');
+  const p = await (await chamar(n, '/admin/resumo', admin)).json(); assert.equal(p.total.cortesias, 1); assert.ok(p.pessoas.some(x => x.email === 'Amigo@Gmail.com' && /liberado/.test(x.situacao)));
+  await dar(admin, { email: 'amigo@gmail.com', remover: true });
+  e = await (await chamar(n, '/assinatura/estado', amigo)).json(); assert.equal(e.cortesia, false, 'removido'); assert.equal(e.teste, true, 'volta ao teste que tinha'); }
+
+
+// 8) bloquear e cancelar
+{ const UID = '777000000001', n = nuvem({ play: playAtivo(UID, 20) });
+  const admin = await entrar(n, '900000000009', 'dono@exemplo.com', 'd4'.repeat(32));
+  const pag = await entrar(n, UID, 'pagante@x.com', 'e5'.repeat(32)); await chamar(n, '/assinatura/verificar', pag, { metodo: 'POST', corpo: { purchaseToken: 'Z'.repeat(40) } });
+  assert.equal((await (await chamar(n, '/assinatura/estado', pag)).json()).acesso, true);
+  assert.equal((await chamar(n, '/admin/bloquear', pag, { metodo: 'POST', corpo: { email: 'pagante@x.com' } })).status, 403, 'não-dono não bloqueia');
+  assert.equal((await chamar(n, '/admin/bloquear', admin, { metodo: 'POST', corpo: { email: 'dono@exemplo.com' } })).status, 400, 'dono não se bloqueia');
+  assert.equal((await chamar(n, '/admin/bloquear', admin, { metodo: 'POST', corpo: { email: 'Pagante@x.com' } })).status, 200);
+  let e = await (await chamar(n, '/assinatura/estado', pag)).json(); assert.equal(e.acesso, false); assert.equal(e.bloqueado, true, 'bloqueado perde acesso mesmo pagando');
+  const p = await (await chamar(n, '/admin/resumo', admin)).json(); assert.equal(p.total.bloqueados, 1); assert.ok(p.pessoas.some(x => x.email === 'pagante@x.com' && x.situacao === 'Bloqueado'));
+  await chamar(n, '/admin/bloquear', admin, { metodo: 'POST', corpo: { email: 'pagante@x.com', desbloquear: true } });
+  e = await (await chamar(n, '/assinatura/estado', pag)).json(); assert.equal(e.acesso, true, 'desbloqueado volta');
+  // cancelar no Play
+  const base = n.f; let chamouCancel = false;
+  const f2 = async (u, o) => { if (String(u).includes(':cancel')) { chamouCancel = true; return { ok: true, status: 200, json: async () => ({}) }; } return base(u, o); };
+  const r = await tratar(new Request('https://w/admin/cancelar', { method: 'POST', headers: { Authorization: 'Bearer ' + admin, Origin: ORIGEM }, body: JSON.stringify({ email: 'pagante@x.com' }) }), env, f2);
+  assert.equal(r.status, 200); assert.ok(chamouCancel, 'pediu o cancelamento ao Google Play');
+  const r2 = await tratar(new Request('https://w/admin/cancelar', { method: 'POST', headers: { Authorization: 'Bearer ' + admin, Origin: ORIGEM }, body: JSON.stringify({ email: 'sem@x.com' }) }), env, f2); assert.equal(r2.status, 404); }
+
 console.log('painel e contagem de dias OK');
