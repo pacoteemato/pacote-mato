@@ -11,7 +11,7 @@ const VENDOR = [ // [url, arquivo local, licença]
   ['https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js', 'firebase-app-compat.js', 'Apache-2.0'], ['https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js', 'firebase-auth-compat.js', 'Apache-2.0'],
   ['https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js', 'firebase-firestore-compat.js', 'Apache-2.0'],
   ['https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js', 'maplibre-gl.js', 'BSD-3-Clause'], ['https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css', 'maplibre-gl.css', 'BSD-3-Clause']];
-const EXCLUIR = new Set(['.git', 'node_modules', 'dados-osm', 'docs', 'tests', 'scripts', 'cloudflare', 'android-teste', '.github', 'admin']);
+const EXCLUIR = new Set(['.git', 'node_modules', 'dados-osm', 'docs', 'tests', 'scripts', 'cloudflare', 'android-teste', '.github', 'admin', 'saida', 'saida-loja', 'benchmarks']);
 const copiar = (a, b) => { fs.mkdirSync(b, { recursive: true }); for (const n of fs.readdirSync(a)) { if (EXCLUIR.has(n) && a === raiz) continue; const x = path.join(a, n), y = path.join(b, n), s = fs.statSync(x); if (s.isDirectory()) copiar(x, y); else fs.copyFileSync(x, y); } };
 (async () => {
   fs.mkdirSync(cache, { recursive: true }); fs.rmSync(destino, { recursive: true, force: true }); copiar(raiz, destino);
