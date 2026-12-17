@@ -122,6 +122,22 @@ jobs:
           path: saida/Radian-Bipagem-0.1-debug.apk
           retention-days: 14
           compression-level: 0
+      - name: Pacote da loja (.aab, SEM assinatura)
+        working-directory: android-teste
+        env:
+          RADIAN_SO_BIPAGEM: '1'
+          RADIAN_PRODUCAO: '1'
+          RADIAN_ASSINATURA_URL: ${{ vars.RADIAN_ASSINATURA_URL }}
+        run: |
+          ./gradlew bundleRelease --no-daemon --stacktrace
+          mkdir -p ../saida-loja && cp app/build/outputs/bundle/release/app-release.aab ../saida-loja/Radian-2.0.0-sem-assinatura.aab
+          unzip -p ../saida-loja/Radian-2.0.0-sem-assinatura.aab base/assets/www/radian-teste/so-bipagem.js | grep -c 'MODO_TESTE = false'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: radian-aab-loja
+          path: saida-loja/Radian-2.0.0-sem-assinatura.aab
+          retention-days: 14
+          compression-level: 0
       - name: Conferir as bibliotecas embutidas
         working-directory: android-teste/vendor-cache
         run: sha256sum -c ../../scripts/ci/vendor.sha256

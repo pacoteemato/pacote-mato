@@ -28,6 +28,10 @@ const copiar = (a, b) => { fs.mkdirSync(b, { recursive: true }); for (const n of
   html = html.replace('</body>', '<script src="radian-teste/radian-android-teste.js"></script>\n</body>'); fs.writeFileSync(path.join(destino, 'index.html'), html);
   if (process.env.RADIAN_SO_BIPAGEM === '1') { // variante só-bipagem (ver radian-teste/so-bipagem.js)
     fs.copyFileSync(path.join(raiz, 'android-teste', 'radian-teste', 'so-bipagem.js'), (fs.mkdirSync(path.join(destino, 'radian-teste'), { recursive: true }), path.join(destino, 'radian-teste', 'so-bipagem.js')));
+    if (process.env.RADIAN_PRODUCAO === '1') { // versão da loja: sem botão de teste e com o endereço do servidor de assinatura
+      const sb = path.join(destino, 'radian-teste', 'so-bipagem.js'); let t = fs.readFileSync(sb, 'utf8');
+      t = t.replace('const MODO_TESTE = true;', 'const MODO_TESTE = false;').replace("const ASSINATURA_URL = '';", 'const ASSINATURA_URL = ' + JSON.stringify(process.env.RADIAN_ASSINATURA_URL || '') + ';');
+      if (t.includes('MODO_TESTE = true')) throw new Error('MODO_TESTE nao foi desligado'); fs.writeFileSync(sb, t); }
     const ix = path.join(destino, 'index.html'); // sai tudo que a bipagem não usa (mapa, rota, navegação, GPS, motor local): abre mais rápido e não pede localização
     const fora = /\s*<(script|link)[^>]*(maplibre-gl|js\/geocoder\/|js\/mapa\/|js\/roteirizacao\/|js\/navegacao\/|js\/exportacao\/|js\/partilhas\/|js\/diagnosticos\/|diagnostico-sessao|js\/historico\/historico-rotas|js\/bipagem\/operacoes-pacotes|location-onboarding|radian-android-teste|css\/(mapa|navegacao|roteirizacao|operacoes-pacotes|partilhar-paradas)\.css)[^>]*>(<\/script>)?/g;
     fs.writeFileSync(ix, fs.readFileSync(ix, 'utf8').replace(fora, '').replace('</body>', '<script src="radian-teste/so-bipagem.js"></script>\n</body>')); }

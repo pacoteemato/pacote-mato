@@ -1,4 +1,4 @@
 <resources>
-    <!-- Variante de teste sem google-services: login Google nativo desativado (valor vazio de propósito). -->
-    <string name="default_web_client_id" translatable="false"></string>
+    <!-- ID de cliente "Web" do login Google (público, vai em todo app; não é segredo). Só funciona no app instalado pela Play com o pacote e a assinatura cadastrados. -->
+    <string name="default_web_client_id" translatable="false">535255652602-gbatv5pdt3058144th9vmlddenntos9k.apps.googleusercontent.com</string>
 </resources>

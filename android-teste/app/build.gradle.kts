@@ -20,12 +20,17 @@ android {
         manifestPlaceholders["appLabel"] = "@string/app_name"
         // Variante "Radian Bipagem" (RADIAN_SO_BIPAGEM=1): só a bipagem, instala ao lado do app completo de teste.
         if (System.getenv("RADIAN_SO_BIPAGEM") == "1") { applicationId = "com.pacoteemato.app.bipagem"; versionName = "0.1-bipagem"; manifestPlaceholders["appLabel"] = "Radian" }
+        // Versão da LOJA (RADIAN_PRODUCAO=1): substitui o app antigo no Google Play (mesmo applicationId, versionCode maior). Sai SEM assinatura: assina-se no PC do dono.
+        if (System.getenv("RADIAN_PRODUCAO") == "1") { applicationId = "com.pacoteemato.app"; versionCode = 13; versionName = "2.0.0" }
     }
     buildFeatures { buildConfig = true }
     buildTypes {
         debug { isDebuggable = true; isMinifyEnabled = false }
         release { // assinado com a chave de DEBUG de propósito: nunca usar a chave de produção aqui
-            signingConfig = signingConfigs.getByName("debug"); isMinifyEnabled = true; isShrinkResources = false
+            val producao = System.getenv("RADIAN_PRODUCAO") == "1"
+            // Loja: sem assinatura aqui (a chave de produção só existe no PC do dono) e sem minificação (as pontes JS/Kotlin quebrariam).
+            if (!producao) signingConfig = signingConfigs.getByName("debug")
+            isMinifyEnabled = !producao; isShrinkResources = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
