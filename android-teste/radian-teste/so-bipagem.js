@@ -23,21 +23,10 @@
     body.so-cam #reader{height:100%!important;border:0!important}
     body.so-cam #reader video{width:100%!important;height:100%!important;object-fit:cover!important}
     body.so-cam #reader__scan_region{height:100%!important}
-    #soParadas{position:fixed;inset:0;z-index:2147483000;display:none;flex-direction:column;background:#f4f8f5;color:#10241a;font:15px/1.4 system-ui,Roboto,sans-serif}
-    #soParadas header{display:flex;align-items:center;gap:10px;padding:14px 16px;background:#fff;border-bottom:1px solid #dcebe2}
-    #soParadas header strong{flex:1;font-size:1.05rem}#soParadas header small{display:block;color:#5c6f64;font-weight:600}
-    #soParadas header button{border:0;background:#05803a;color:#fff;border-radius:10px;padding:9px 14px;font-weight:800}
-    #soParadas .so-lista{flex:1;overflow-y:auto;padding:12px 14px 30px}
-    .so-it{display:flex;align-items:center;gap:12px;background:#fff;border:1.5px solid #dcebe2;border-radius:14px;padding:12px 14px}
-    .so-it.ok{border-color:#05803a;background:#eefaf2}
-    .so-chk{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid #b8cfc1;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900}
-    .so-it.ok .so-chk{background:#05803a;border-color:#05803a}
-    .so-tx{min-width:0;flex:1}.so-tx b{display:block;font-size:.95rem}.so-tx span{display:block;color:#3d5246;font-size:.85rem;overflow-wrap:anywhere}
-    .so-tx em{display:block;font-style:normal;color:#6b7f73;font-size:.75rem;margin-top:2px}
-    .so-junto{display:inline-block;margin-top:5px;background:#fff4d6;color:#8a5a00;border-radius:8px;padding:2px 8px;font-size:.72rem;font-weight:800}
-    .so-seta{display:flex;flex-direction:column;align-items:center;color:#05803a;line-height:1;font-weight:900;padding:2px 0}
-    .so-seta i{display:block;width:3px;height:10px;background:#05803a;border-radius:2px;font-style:normal}.so-seta span{font-size:1.1rem}
-    .so-gap{height:10px}
+    .so-chk{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid #b8cfc1;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:.85rem}
+    .parada-box-pro.so-ok{border-color:#05803a}.parada-box-pro.so-ok .so-chk{background:#05803a;border-color:#05803a}
+    .so-seta{display:flex;flex-direction:column;align-items:center;color:#05803a;line-height:1;font-weight:900;margin:-4px 0}
+    .so-seta i{display:block;width:3px;height:9px;background:#05803a;border-radius:2px}.so-seta b{font-size:1.1rem;color:#05803a}
     #soEntrar{position:fixed;inset:0;z-index:2147483001;display:none;flex-direction:column;padding:28px 24px;background:#fff;color:#10241a;font:16px/1.45 system-ui,Roboto,sans-serif}
     #soEntrar *{box-sizing:border-box}#soEntrar button{margin:0;text-transform:none;cursor:pointer;font-family:inherit}
     .so-marca{font-weight:900;letter-spacing:.24em;color:#05803a}.so-sub{margin:0 0 20px;color:#5c6f64}
@@ -89,6 +78,7 @@
     case 'entregaOriginalPorPacote': return typeof entregaOriginalPorPacote === 'undefined' ? undefined : entregaOriginalPorPacote;
     case 'stopCorrespondente': return typeof stopCorrespondente === 'undefined' ? undefined : stopCorrespondente;
     case 'pacotesBipados': return typeof pacotesBipados === 'undefined' ? undefined : pacotesBipados;
+    case 'filtroAtualModal': return typeof filtroAtualModal === 'undefined' ? undefined : filtroAtualModal;
     case 'processandoTroca': return typeof processandoTroca === 'undefined' ? undefined : processandoTroca;
   } } catch (_) {} };
   function videoVivo() {
@@ -133,32 +123,32 @@
     itens.sort((a, b) => a.n - b.n || a.g - b.g || a.i - b.i);
     return itens;
   }
+  /* Mesmo modal do app ("Paradas & Endereços", mesmos cartões): só troca a lista por uma entrega por cartão, com check e setas */
   function desenharParadas() {
-    const itens = itensParadas(), el = $('soParadas'); if (!el) return;
-    const ok = itens.filter(x => x.feito).length, porChave = {};
+    const box = $('listaParadasModal'); if (!box || !$('modalVisualizarRota') || getComputedStyle($('modalVisualizarRota')).display === 'none') return;
+    const itens = itensParadas(), ok = itens.filter(x => x.feito).length, porChave = {};
     itens.forEach(x => (porChave[x.chave] = porChave[x.chave] || []).push(x));
-    el.querySelector('small').textContent = ok + ' de ' + itens.length + ' bipados';
+    const so2 = _g('filtroAtualModal') === 'duplos';
+    const vis = so2 ? itens.filter(x => porChave[x.chave].length > 1) : itens;
+    const cont = $('rotaModalContagem'); if (cont) cont.textContent = ok + ' de ' + itens.length + ' pacotes bipados';
     let h = '';
-    itens.forEach((x, k) => {
-      const ant = itens[k - 1], junto = ant && ant.chave === x.chave;
-      h += junto ? '<div class="so-seta"><i></i><span>&#8595;</span></div>' : (k ? '<div class="so-gap"></div>' : '');
-      const grupo = porChave[x.chave], outros = grupo.filter(y => y !== x).map(y => y.n);
-      h += '<div class="so-it' + (x.feito ? ' ok' : '') + '"><div class="so-chk">' + (x.feito ? '&#10003;' : '') + '</div><div class="so-tx"><b>Entrega ' + x.n + '</b><span>' + esc(x.endereco) + '</span><em>' + esc(x.codigo) + '</em>' +
-        (grupo.length > 1 ? '<span class="so-junto">Junto com entrega ' + outros.join(', ') + ' &#8596;</span>' : '') + '</div></div>';
+    vis.forEach((x, k) => {
+      const ant = vis[k - 1], junto = ant && ant.chave === x.chave, grupo = porChave[x.chave], outros = grupo.filter(y => y !== x).map(y => y.n);
+      if (junto) h += '<div class="so-seta"><i></i><b>&#8595;</b></div>';
+      h += '<div class="parada-box-pro' + (grupo.length > 1 ? ' duplo-pro' : '') + (x.feito ? ' so-ok' : '') + '"><div class="parada-header-row" style="align-items:center;gap:10px;"><div style="flex:1;min-width:0;"><div style="font-size:.86rem;font-weight:950;color:var(--text-main);letter-spacing:.01em;">ENTREGA ' + x.n + '</div></div>' +
+        (grupo.length > 1 ? '<div class="tag-duplo-info" style="margin:0;padding:5px 9px;white-space:nowrap;">ATENÇÃO</div>' : '') + '<div class="so-chk">' + (x.feito ? '&#10003;' : '') + '</div></div>' +
+        '<div class="endereco-texto-pro">' + esc(x.endereco) + '</div><div style="margin-top:6px;font-size:.74rem;color:var(--text-muted);font-weight:800;">' + esc(x.codigo) + '</div>' +
+        (grupo.length > 1 ? '<div style="margin-top:5px;font-size:.76rem;font-weight:850;color:var(--text-main);">Junto com a entrega ' + outros.join(' · ') + '</div>' : '') + '</div>';
     });
-    el.querySelector('.so-lista').innerHTML = h || '<p style="text-align:center;color:#5c6f64;margin-top:40px">Nenhuma rota carregada no momento.</p>';
+    const novo = h || "<div style='font-size:0.8rem;color:var(--text-muted);text-align:center;'>Nenhuma rota carregada no momento.</div>";
+    if (box.dataset.so !== novo) { box.innerHTML = novo; box.dataset.so = novo; }
   }
   function modalParadas() {
-    const el = doc.createElement('div'); el.id = 'soParadas';
-    el.innerHTML = '<header><strong>Paradas da rota<small></small></strong><button type="button">Fechar</button></header><div class="so-lista"></div>';
-    doc.body.appendChild(el);
-    let t = 0; const fechar = () => { el.style.display = 'none'; clearInterval(t); };
-    el.querySelector('button').onclick = fechar;
+    /* o app desenha a lista dele ao abrir; logo depois trocamos pela nossa e mantemos atualizada enquanto aberto */
     doc.addEventListener('click', e => {
-      if (!(e.target.closest && e.target.closest('button[onclick*="abrirModalRota"]'))) return;
-      e.stopImmediatePropagation(); e.preventDefault();
-      desenharParadas(); el.style.display = 'flex'; clearInterval(t); t = setInterval(desenharParadas, 800);
+      if (e.target.closest && e.target.closest('button[onclick*="abrirModalRota"],#filtroTabTodos,#filtroTabDuplos')) { setTimeout(() => { const b = $('listaParadasModal'); if (b) delete b.dataset.so; desenharParadas(); }, 60); }
     }, true);
+    setInterval(desenharParadas, 800);
   }
 
   function montar() {
