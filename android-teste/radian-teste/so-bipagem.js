@@ -77,6 +77,12 @@
     .so-junto{align-self:flex-start;background:#fff3d6;color:#8a5a00;border-radius:8px;padding:3px 9px;font:700 .72rem system-ui,Roboto,sans-serif}
     .so-seta{display:flex;flex-direction:column;align-items:center;line-height:1;margin:-6px 0;color:#05803a!important}
     .so-seta i{display:block;width:3px;height:8px;background:#05803a!important;border-radius:2px}.so-seta b{font-size:1.15rem;font-weight:900;color:#05803a!important;-webkit-text-fill-color:#05803a!important}
+    .so-plano{margin:18px auto 0;max-width:300px;border:1.5px solid #bfe0cd;border-radius:18px;padding:16px 18px;text-align:left;background:#f6fbf8}
+    .so-plano .so-pt{font:800 .8rem system-ui,Roboto,sans-serif;letter-spacing:.08em;color:#05803a}
+    .so-preco{margin:4px 0 8px;color:#10241a}.so-preco b{font:900 2rem system-ui,Roboto,sans-serif}.so-preco span{font:600 .95rem system-ui,Roboto,sans-serif;color:#5c6f64}
+    .so-plano ul{list-style:none;margin:0;padding:0;font:500 .86rem/1.9 system-ui,Roboto,sans-serif;color:#2c4036}.so-plano li:before{content:'✓';color:#05803a;font-weight:900;margin-right:8px}
+    .so-legal{margin:14px auto 0;max-width:310px;font:500 .72rem/1.5 system-ui,Roboto,sans-serif;color:#6b7f73;text-align:center}
+    #soPlano{margin:0 0 10px;padding:8px 12px;border-radius:10px;background:#eef7f1;color:#05803a;font:700 .76rem system-ui,Roboto,sans-serif;text-align:center}#soPlano.so-fim{background:#fff3d6;color:#8a5a00}
     #soEntrar{position:fixed;inset:0;z-index:2147483001;display:none;flex-direction:column;padding:28px 24px;background:#fff;color:#10241a;font:16px/1.45 system-ui,Roboto,sans-serif}
     #soEntrar *{box-sizing:border-box}#soEntrar button{margin:0;text-transform:none;cursor:pointer;font-family:inherit}
     .so-marca{font-weight:900;letter-spacing:.24em;color:#05803a}.so-sub{margin:0 0 20px;color:#5c6f64}
@@ -293,18 +299,19 @@
     if (!r.ok) throw new Error(j.erro || 'falha');
     return j;
   }
-  const guardarAcesso = j => LS.setItem('so_acesso', JSON.stringify({ ativo: !!j.ativo, expiraEm: Number(j.expiraEm) || 0, em: Date.now() }));
+  const guardarAcesso = j => LS.setItem('so_acesso', JSON.stringify({ ativo: !!j.acesso, expiraEm: Number(j.validoAte) || 0, pago: !!j.pago, teste: !!j.teste, testeJaUsado: !!j.testeJaUsado, em: Date.now() }));
+  const lerAcesso = () => { try { return JSON.parse(LS.getItem('so_acesso') || 'null') || {}; } catch (_) { return {}; } };
   async function conferirAssinatura(tentarRestaurar) {
     if (!sessao()) return false;
     try {
       const j = await api('/assinatura/estado'); guardarAcesso(j);
-      if (j.ativo) return true;
+      if (j.acesso) return true;
       if (tentarRestaurar && nativo('restaurarAssinaturaRadian')) { global.Android.restaurarAssinaturaRadian(); }
       return false;
     } catch (e) { return acessoValido(); } // sem internet: vale o último estado confirmado, até o vencimento
   }
   async function verificarCompra(token) {
-    try { const j = await api('/assinatura/verificar', { purchaseToken: token }); guardarAcesso(j); if (j.ativo) aviso('Assinatura ativa. Bem-vindo ao Radian!'); else aviso('Essa assinatura não está ativa.'); }
+    try { const j = await api('/assinatura/verificar', { purchaseToken: token }); guardarAcesso(j); if (j.acesso) aviso('Assinatura ativa. Bem-vindo ao Radian!'); else aviso('Essa assinatura não está ativa.'); }
     catch (e) { aviso(e.message === 'compra_de_outra_conta' ? 'Essa assinatura pertence a outra conta Google.' : 'Não consegui confirmar a assinatura agora. Tente de novo em instantes.'); }
     ver();
   }
@@ -333,25 +340,39 @@
   async function sha256(t) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join(''); }
 
   let ver = () => {};
+  /* Aviso discreto no menu: dias restantes do teste ou assinatura ativa */
+  function plano() {
+    const rodape = doc.querySelector('#sidebar .sidebar-footer'); if (!rodape) return;
+    let el = $('soPlano'); if (!el) { el = doc.createElement('div'); el.id = 'soPlano'; rodape.prepend(el); }
+    const a = lerAcesso();
+    if (!sessao() || !a.ativo) { el.style.display = 'none'; return; }
+    el.style.display = 'block';
+    if (a.pago) { el.className = ''; el.textContent = 'Assinatura ativa'; return; }
+    const dias = Math.max(1, Math.ceil((a.expiraEm - Date.now()) / 86400000));
+    el.className = dias <= 3 ? 'so-fim' : ''; el.textContent = 'Teste grátis: ' + dias + (dias === 1 ? ' dia restante' : ' dias restantes');
+  }
   function telaDeEntrada() {
     const e = doc.createElement('div'); e.id = 'soEntrar';
-    e.innerHTML = '<div id="soEntrarTopo" style="flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center"><img src="assets/brand/radian-mark-green.png" alt="" style="width:130px;height:130px;margin:0 auto 4px;display:block"><div>' + nomeRadian(210, '#07a31a') + '</div><p class="so-sub" style="margin-top:14px" id="soSub">Bipagem rápida, seu corre mais rápido.</p></div>' +
+    e.innerHTML = '<div id="soEntrarTopo" style="flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center"><img src="assets/brand/radian-mark-green.png" alt="" style="width:130px;height:130px;margin:0 auto 4px;display:block"><div>' + nomeRadian(210, '#07a31a') + '</div><p class="so-sub" style="margin:14px 0 0" id="soSub"></p><div id="soInfo"></div></div>' +
       '<div id="soBotoesLogin"><button type="button" class="so-botao" id="soGoogle">Continuar com Google</button>' + (MODO_TESTE ? '<button type="button" class="so-botao so-fraco" id="soTeste">Entrar sem conta (modo teste)</button>' : '') + '</div>' +
-      '<div id="soBotoesAssinar" style="display:none"><button type="button" class="so-botao" id="soAssinar">Assinar pelo Google Play</button><button type="button" class="so-botao so-fraco" id="soRestaurar">Já assinei: restaurar</button><button type="button" class="so-botao so-fraco" id="soTrocar" style="border:0">Usar outra conta Google</button></div>';
+      '<div id="soBotoesAssinar" style="display:none"><button type="button" class="so-botao" id="soAssinar">Assinar por R$ 9,99/mês</button><button type="button" class="so-botao so-fraco" id="soTrocar" style="border:0">Usar outra conta Google</button></div>';
     doc.body.appendChild(e);
     $('soGoogle').onclick = () => { if (nativo('entrarContaGoogleV81')) global.Android.entrarContaGoogleV81(); else aviso('O login com Google funciona no aplicativo da loja.'); };
     if ($('soTeste')) $('soTeste').onclick = () => { LS.setItem('rt_local', '1'); ver(); };
     $('soAssinar').onclick = async () => { if (!nativo('assinarRadian')) return aviso('A assinatura funciona no aplicativo da loja.'); global.Android.assinarRadian(await sha256(contaId())); };
-    $('soRestaurar').onclick = async () => { if (await conferirAssinatura(true)) ver(); else if (!nativo('restaurarAssinaturaRadian')) aviso('Nenhuma assinatura encontrada.'); };
     $('soTrocar').onclick = () => { ['so_sessao', 'so_acesso'].forEach(k => LS.removeItem(k)); ver(); };
     ver = () => {
       const tela = $('telaBloqueio');
       const liberado = LS.getItem('rt_local') === '1' || acessoValido();
+      plano();
       if (liberado) { if (tela) tela.style.setProperty('display', 'none', 'important'); e.style.display = 'none'; return; }
       const precisaAssinar = !!sessao();
       $('soBotoesLogin').style.display = precisaAssinar ? 'none' : 'block';
       $('soBotoesAssinar').style.display = precisaAssinar ? 'block' : 'none';
-      $('soSub').textContent = precisaAssinar ? 'Assine para usar a bipagem. Cancele quando quiser, pelo Google Play.' : 'Bipagem rápida, seu corre mais rápido.';
+      $('soSub').innerHTML = precisaAssinar ? '<b style="color:#10241a;font-size:1.05rem">' + (lerAcesso().testeJaUsado ? 'Seu teste grátis terminou' : 'Assine para continuar') + '</b>' : 'Entre com sua conta Google e ganhe <b>10 dias grátis</b>.';
+      $('soInfo').innerHTML = precisaAssinar
+        ? '<div class="so-plano"><div class="so-pt">ASSINATURA RADIAN</div><div class="so-preco"><b>R$ 9,99</b><span> /mês</span></div><ul><li>Bipagem de pacotes sem limite</li><li>Aviso por voz de parada múltipla</li><li>Cancele quando quiser</li></ul></div><p class="so-legal"><b>Haverá cobrança.</b> A assinatura é cobrada todo mês na sua conta do Google Play e renova sozinha até você cancelar. Para cancelar: Google Play → Perfil → Pagamentos e assinaturas → Assinaturas → Radian. O teste grátis vale uma única vez por conta Google.</p>'
+        : '<p class="so-legal">Depois dos 10 dias, a assinatura custa R$ 9,99 por mês, cobrada pelo Google Play. Você cancela quando quiser, pela própria Play Store. O teste grátis vale uma única vez por conta Google.</p>';
       e.style.display = precisaAssinar || (tela && getComputedStyle(tela).display !== 'none') ? 'flex' : 'none';
     };
     ver(); setInterval(ver, 700);

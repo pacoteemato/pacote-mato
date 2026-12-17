@@ -14,6 +14,7 @@
  *   PRODUTO (opcional)    padrão pacote_emato_premium
  *   ORIGEM_PERMITIDA      padrão https://appassets.androidplatform.net (o WebView do app)
  *
+ * Teste grátis de 10 dias no primeiro login de cada conta Google (nunca reinicia: o registro da conta fica guardado).
  * A conta é a conta Google (campo "sub"), sem mexer no login por WhatsApp do site nem no Firebase Auth.
  * Rotas:
  *   POST /sessao                 {idToken do Google} -> confere com o Google e devolve a sessão do app (60 dias)
@@ -27,6 +28,7 @@ const ORIGEM_PADRAO = 'https://appassets.androidplatform.net';
 const ESTADOS_COM_ACESSO = new Set(['SUBSCRIPTION_STATE_ACTIVE', 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD', 'SUBSCRIPTION_STATE_CANCELED']);
 const RENOVAR_ANTES_MS = 36 * 3600 * 1000;
 const SESSAO_MS = 60 * 86400000;
+const TESTE_DIAS = 10; // teste grátis: uma única vez por conta Google
 
 let cacheToken = { chave: '', valor: '', expira: 0 };
 
@@ -108,7 +110,7 @@ async function lerDoc(env, col, id, f) {
   if (r.status === 404) return null;
   if (!r.ok) throw new Error('firestore_leitura_falhou');
   const j = await r.json(), c = j.fields || {};
-  return { ativo: c.ativo && c.ativo.booleanValue === true, expiraEm: Number(c.expiraEm && c.expiraEm.integerValue) || 0, estado: (c.estado && c.estado.stringValue) || '', purchaseToken: (c.purchaseToken && c.purchaseToken.stringValue) || '', uid: (c.uid && c.uid.stringValue) || '' };
+  return { ativo: c.ativo && c.ativo.booleanValue === true, expiraEm: Number(c.expiraEm && c.expiraEm.integerValue) || 0, estado: (c.estado && c.estado.stringValue) || '', testeAteEm: Number(c.testeAteEm && c.testeAteEm.integerValue) || 0, purchaseToken: (c.purchaseToken && c.purchaseToken.stringValue) || '', uid: (c.uid && c.uid.stringValue) || '' };
 }
 
 async function gravarDoc(env, col, id, campos, f) {
@@ -137,6 +139,14 @@ async function confirmarCompra(env, purchaseToken, f) {
 
 const json = (corpo, status, cors) => new Response(JSON.stringify(corpo), { status, headers: { 'Content-Type': 'application/json', ...cors } });
 
+/** O que o app precisa saber: tem acesso (assinatura paga OU teste grátis dentro do prazo) e até quando. */
+function resumo(doc, pagoBruto, expiraEm, estado) {
+  const pago = !!pagoBruto;
+  const testeAteEm = (doc && doc.testeAteEm) || 0, agora = Date.now();
+  const teste = !pago && testeAteEm > agora;
+  return { acesso: pago || teste, ativo: pago, pago, teste, testeAteEm, expiraEm, validoAte: pago ? expiraEm : (teste ? testeAteEm : 0), estado, testeJaUsado: testeAteEm > 0 };
+}
+
 export async function tratar(req, env, f = fetch) {
   const permitida = env.ORIGEM_PERMITIDA || ORIGEM_PADRAO, origem = req.headers.get('Origin');
   const cors = origem === permitida ? { 'Access-Control-Allow-Origin': origem, 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', Vary: 'Origin' } : {};
@@ -149,7 +159,10 @@ export async function tratar(req, env, f = fetch) {
       const { idToken } = await req.json().catch(() => ({}));
       const g = await validarTokenGoogle(env, idToken, f);
       if (!g) return json({ erro: 'login_google_invalido' }, 401, cors);
-      await gravarDoc(env, 'contas_google', g.sub, { uid: g.sub, email: g.email, ultimaEntradaEm: Date.now() }, f);
+      const existente = await lerDoc(env, 'contas_google', g.sub, f);
+      const campos = { uid: g.sub, email: g.email, ultimaEntradaEm: Date.now() };
+      if (!existente) campos.testeAteEm = Date.now() + TESTE_DIAS * 86400000; // conta nova: ganha o teste, uma vez só
+      await gravarDoc(env, 'contas_google', g.sub, campos, f);
       return json({ sessao: await criarSessao(env, g.sub), email: g.email }, 200, cors);
     }
     const uid = await contaDaSessao(req, env);
@@ -169,12 +182,13 @@ export async function tratar(req, env, f = fetch) {
       if (a.precisaConfirmar && a.ativo) await confirmarCompra(env, purchaseToken, f);
       await gravarDoc(env, 'compras_play', hashCompra, { uid }, f);
       await gravarDoc(env, 'contas_google', uid, { uid, ativo: a.ativo, expiraEm: a.expiraEm, estado: a.estado, purchaseToken, atualizadoEm: Date.now() }, f);
-      return json({ ativo: a.ativo, expiraEm: a.expiraEm, estado: a.estado }, 200, cors);
+      const atual = await lerDoc(env, 'contas_google', uid, f);
+      return json(resumo(atual, a.ativo, a.expiraEm, a.estado), 200, cors);
     }
 
     if (req.method === 'GET' && url.pathname === '/assinatura/estado') {
       let doc = await lerDoc(env, 'contas_google', uid, f);
-      if (!doc) return json({ ativo: false, expiraEm: 0, estado: 'SEM_ASSINATURA' }, 200, cors);
+      if (!doc) return json(resumo(null, false, 0, 'SEM_ASSINATURA'), 200, cors);
       if (doc.purchaseToken && doc.expiraEm - Date.now() < RENOVAR_ANTES_MS) { // renovação, cancelamento ou vencimento
         const play = await consultarPlay(env, doc.purchaseToken, f);
         const a = play && avaliarCompra(play, { produto, uidHash });
@@ -183,7 +197,7 @@ export async function tratar(req, env, f = fetch) {
           await gravarDoc(env, 'contas_google', uid, { uid, ativo: a.ativo, expiraEm: a.expiraEm, estado: a.estado, purchaseToken: doc.purchaseToken, atualizadoEm: Date.now() }, f);
         }
       }
-      return json({ ativo: doc.ativo && doc.expiraEm > Date.now(), expiraEm: doc.expiraEm, estado: doc.estado }, 200, cors);
+      return json(resumo(doc, doc.ativo && doc.expiraEm > Date.now(), doc.expiraEm, doc.estado), 200, cors);
     }
     return json({ erro: 'nao_encontrado' }, 404, cors);
   } catch (e) {

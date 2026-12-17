@@ -85,10 +85,8 @@ internal class AssinaturaPlay(private val activity: AppCompatActivity) {
 
     private fun escolherOferta(detalhe: ProductDetails): ProductDetails.SubscriptionOfferDetails? {
         val ofertas = detalhe.subscriptionOfferDetails.orEmpty().filter { it.basePlanId == PLANO }
-        // Prefere a oferta com período grátis (o Google só a mostra a quem nunca assinou); senão o plano base.
-        return ofertas.firstOrNull { it.offerId != null && it.pricingPhases.pricingPhaseList.any { f -> f.priceAmountMicros == 0L } }
-            ?: ofertas.firstOrNull { it.offerId == null }
-            ?: ofertas.firstOrNull()
+        // O teste de 10 dias é do próprio Radian (uma vez por conta Google); na Play compra-se só o plano base, sem teste em dobro.
+        return ofertas.firstOrNull { it.offerId == null } ?: ofertas.firstOrNull()
     }
 
     private fun buscarProduto(conta: String, responder: (JSONObject) -> Unit) {

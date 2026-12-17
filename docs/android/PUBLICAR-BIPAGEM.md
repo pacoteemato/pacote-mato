@@ -31,3 +31,8 @@ Arquivos: `cloudflare/radian-assinatura-worker.js` (servidor), `tests/assinatura
 5. No Play Console confirmar a oferta de teste grátis desejada (hoje 20 dias; o pedido era 7) e o status de comerciante (prazo fev/2027).
 6. Só depois escolher países e publicar.
 Limites: o painel do dono ainda não lista `contas_google`; o app compilou na nuvem mas compra e login real só podem ser testados num app instalado pela Play.
+
+### Regra comercial definida em 17/12/2026
+- Login com Google ganha **10 dias grátis, uma única vez por conta Google** (o servidor grava o fim do teste na conta; novo login nunca reinicia). Quem cria outra conta Google ganha outro teste: limite conhecido.
+- Depois: **R$ 9,99/mês** pelo Google Play, renovação automática, cancelamento pela Play Store. O app mostra aviso claro de cobrança.
+- **No Play Console**: o preço do plano base `mensal` hoje é R$ 20,00; precisa ser R$ 9,99 (criar/ajustar o plano; o app compra o plano base, sem oferta de teste da Play para não dar teste em dobro; a oferta antiga `teste-gratis-20d` deve ficar desativada).
