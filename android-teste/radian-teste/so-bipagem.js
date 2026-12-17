@@ -136,6 +136,7 @@
     case 'stopCorrespondente': return typeof stopCorrespondente === 'undefined' ? undefined : stopCorrespondente;
     case 'pacotesBipados': return typeof pacotesBipados === 'undefined' ? undefined : pacotesBipados;
     case 'todosPacotes': return typeof todosPacotes === 'undefined' ? undefined : todosPacotes;
+    case 'resumoFinalJaExibido': return typeof resumoFinalJaExibido === 'undefined' ? undefined : resumoFinalJaExibido;
     case 'filtroAtualModal': return typeof filtroAtualModal === 'undefined' ? undefined : filtroAtualModal;
     case 'processandoTroca': return typeof processandoTroca === 'undefined' ? undefined : processandoTroca;
   } } catch (_) {} };
@@ -226,6 +227,21 @@
     }, true);
   }
 
+  /* Fim da rota: ao bipar o último pacote só aparece o aviso; o resumo e o histórico só entram depois que a pessoa confirma */
+  function fimDeRota() {
+    const original = global.verificarConclusaoRota; if (typeof original !== 'function') return;
+    const barra = doc.createElement('div'); barra.id = 'soFim';
+    barra.innerHTML = '<div><b>Você terminou a bipagem!</b><span>Todos os pacotes foram bipados.</span></div><button type="button">Finalizar rota</button>';
+    doc.body.appendChild(barra);
+    const css2 = doc.createElement('style');
+    css2.textContent = '#soFim{position:fixed;left:12px;right:12px;bottom:12px;z-index:2147482000;display:none;align-items:center;gap:12px;background:#05803a;color:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 10px 26px rgba(5,128,58,.35);font-family:system-ui,Roboto,sans-serif}#soFim div{flex:1}#soFim b{display:block;font-size:.95rem}#soFim span{font-size:.76rem;opacity:.9}#soFim button{border:0;background:#fff;color:#05803a;border-radius:12px;padding:11px 14px;font:800 .85rem system-ui,Roboto,sans-serif}';
+    doc.head.appendChild(css2);
+    const faltaConfirmar = () => { const t = _g('todosPacotes'), b = _g('pacotesBipados'); return !_g('resumoFinalJaExibido') && t && t.size > 0 && b && b.size >= t.size; };
+    global.verificarConclusaoRota = function () { if (faltaConfirmar()) barra.style.display = 'flex'; };
+    barra.querySelector('button').onclick = () => { barra.style.display = 'none'; original(); };
+    setInterval(() => { if (barra.style.display !== 'none' && (!faltaConfirmar() || $('areaExecucao').style.display === 'none')) barra.style.display = 'none'; }, 800);
+  }
+
   function montar() {
     if ($('soLogo')) return;
     const logo = doc.createElement('img'); logo.id = 'soLogo'; logo.src = 'assets/brand/radian-mark-green.png'; logo.alt = 'Radian';
@@ -250,7 +266,7 @@
       (tel.querySelector('.pdf-loading-back') || tel.firstElementChild).after(aj);
     }
     const pdf = $('btnUploadTxt'); if (pdf) pdf.textContent = 'Escolher PDF da rota';
-    menuLateral(); cameraFixa(); modalParadas(); buscaManual();
+    menuLateral(); cameraFixa(); modalParadas(); buscaManual(); fimDeRota();
     doc.addEventListener('click', e => { if (e.target.closest && e.target.closest('.sidebar-signout')) LS.removeItem('rt_local'); }, true);
     new MutationObserver(soBipagem).observe(doc.body, { attributes: true, attributeFilter: ['data-pemato-module'] });
     soBipagem(); setTimeout(soBipagem, 1500);
