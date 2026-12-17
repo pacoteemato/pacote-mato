@@ -21,7 +21,7 @@ android {
         // Variante "Radian Bipagem" (RADIAN_SO_BIPAGEM=1): só a bipagem, instala ao lado do app completo de teste.
         if (System.getenv("RADIAN_SO_BIPAGEM") == "1") { applicationId = "com.pacoteemato.app.bipagem"; versionName = "0.1-bipagem"; manifestPlaceholders["appLabel"] = "Radian" }
         // Versão da LOJA (RADIAN_PRODUCAO=1): ATUALIZA o app RADIAN já publicado na Play (mesmo applicationId, versionCode maior que 12). Sai SEM assinatura: assina-se no PC do dono.
-        if (System.getenv("RADIAN_PRODUCAO") == "1") { applicationId = "com.pacoteemato.app"; versionCode = 23; versionName = "2.0.10" }
+        if (System.getenv("RADIAN_PRODUCAO") == "1") { applicationId = "com.pacoteemato.app"; versionCode = 24; versionName = "2.0.11" }
     }
     buildFeatures { buildConfig = true }
     buildTypes {

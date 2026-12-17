@@ -89,6 +89,26 @@
     .so-av{position:relative;flex:0 0 auto;width:34px;height:34px;border-radius:50%;overflow:hidden;background:#05803a;color:#fff;display:flex;align-items:center;justify-content:center;font:800 .95rem system-ui,Roboto,sans-serif}
     .so-av span{color:#fff!important;position:relative}
     .so-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    #soPainel{position:fixed;inset:0;z-index:2147483200;background:#f4f8f5;overflow-y:auto;font-family:system-ui,Roboto,sans-serif;color:#10241a}
+    #soPainel .so-pn{max-width:560px;margin:0 auto;padding:0 14px 40px}
+    #soPainel .so-pt{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:16px 2px 12px;background:#f4f8f5;font-size:1.1rem}
+    #soPainel .so-pt button{width:38px;height:38px;border-radius:50%;border:0;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.12);font-size:1.4rem;line-height:1}
+    #soPainel .so-pg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+    #soPainel .so-pc{background:#fff;border:1px solid #dcebe2;border-radius:14px;padding:12px 8px;text-align:center}
+    #soPainel .so-pc b{display:block;font:900 1.5rem/1.1 system-ui,Roboto,sans-serif}
+    #soPainel .so-pc span{display:block;margin-top:4px;font:600 .66rem/1.2 system-ui,Roboto,sans-serif;color:#5c6f64}
+    #soPainel .so-pc.so-ok b{color:#05803a}#soPainel .so-pc.so-ruim b{color:#b3261e}
+    #soPainel h4{margin:20px 0 8px;font:800 .95rem system-ui,Roboto,sans-serif}
+    #soPainel .so-pl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+    #soPainel .so-pl li{background:#fff;border:1px solid #dcebe2;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;font:500 .8rem/1.35 system-ui,Roboto,sans-serif}
+    #soPainel .so-l1{display:flex;justify-content:space-between;gap:8px;align-items:center}#soPainel .so-l1 b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    #soPainel .so-st{flex:none;font:800 .66rem system-ui,Roboto,sans-serif;background:#eef7f1;color:#05803a;border-radius:999px;padding:3px 8px}
+    #soPainel small{color:#5c6f64;font-size:.72rem}#soPainel small.so-vm{color:#b3261e;font-weight:700}
+    #soPainel em{font-style:normal;color:#5c6f64;font-size:.7rem}
+    #soPainel .so-av-cancelou b,#soPainel .so-av-venceu b{color:#b3261e}#soPainel .so-av-assinou b{color:#05803a}
+    #soPainel input{width:100%;box-sizing:border-box;margin:0 0 8px;padding:11px 12px;border:1px solid #cfe0d5;border-radius:12px;font:500 .9rem system-ui,Roboto,sans-serif}
+    #soPainel .so-pvazio{color:#5c6f64;font:500 .8rem system-ui,Roboto,sans-serif;text-align:center;margin:14px 0}
+    #soSheet .so-adm{border:1.5px solid #bfe0cd;background:#eef7f1;color:#05803a;margin-bottom:10px}
     #soChip{display:none;align-items:center;gap:9px;margin-left:auto;max-width:60%;padding:4px 13px 4px 4px;border:1px solid #cfe7d8;border-radius:999px;background:#fff;color:#10241a;text-align:left;box-shadow:0 2px 8px rgba(16,36,26,.08);font-family:system-ui,Roboto,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
     #soChip .so-cn{display:flex;flex-direction:column;min-width:0;line-height:1.15}
     #soChip .so-cn b{font:800 .82rem/1.15 system-ui,Roboto,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -309,10 +329,10 @@
       (tel.querySelector('.pdf-loading-back') || tel.firstElementChild).after(aj);
     }
     const pdf = $('btnUploadTxt'); if (pdf) pdf.textContent = 'Escolher PDF da rota';
-    menuLateral(); cameraFixa(); modalParadas(); buscaManual(); fimDeRota();
+    contarUso(); menuLateral(); cameraFixa(); modalParadas(); buscaManual(); fimDeRota();
     /* Sair da conta: volta direto para a tela de entrada do Radian (o login antigo foi removido) */
     global.sairDoApp = function () {
-      ['rt_local', 'so_sessao', 'so_acesso', 'so_perfil'].forEach(k => LS.removeItem(k));
+      ['rt_local', 'so_sessao', 'so_acesso', 'so_perfil', 'so_admin'].forEach(k => LS.removeItem(k));
       entrando = false; aviso('');
       try { const sb = $('sidebar'); if (sb) sb.classList.remove('active'); const ov = $('overlay'); if (ov) ov.style.display = 'none'; } catch (_) {}
       try { if (typeof global.finalizarCameraHardware === 'function') global.finalizarCameraHardware(); } catch (_) {}
@@ -357,7 +377,7 @@
     if (!r.ok) throw new Error(j.erro || 'falha');
     return j;
   }
-  const guardarAcesso = j => LS.setItem('so_acesso', JSON.stringify({ ativo: !!j.acesso, expiraEm: Number(j.validoAte) || 0, pago: !!j.pago, teste: !!j.teste, testeJaUsado: !!j.testeJaUsado, em: Date.now() }));
+  const guardarAcesso = j => { LS.setItem('so_admin', j.admin ? '1' : '0'); LS.setItem('so_acesso', JSON.stringify({ ativo: !!j.acesso, expiraEm: Number(j.validoAte) || 0, pago: !!j.pago, teste: !!j.teste, testeJaUsado: !!j.testeJaUsado, em: Date.now() })); };
   const lerAcesso = () => { try { return JSON.parse(LS.getItem('so_acesso') || 'null') || {}; } catch (_) { return {}; } };
   async function conferirAssinatura(tentarRestaurar) {
     if (!sessao()) return false;
@@ -404,6 +424,43 @@
   let ver = () => {};
   let entrando = false;
   const perfil = () => { try { return JSON.parse(LS.getItem('so_perfil') || 'null') || {}; } catch (_) { return {}; } };
+  /* ===== Contadores de uso (só números, nunca códigos de pacote, endereços ou PDFs) ===== */
+  const fila = {}; let ultimoErro = '';
+  global.radianEvento = (tipo, erro) => { fila[tipo] = (fila[tipo] || 0) + 1; if (erro) ultimoErro = String(erro).slice(0, 60); };
+  async function enviarFila() {
+    const c = { ...fila }, e = ultimoErro; if (!sessao() || !Object.keys(c).length || !ASSINATURA_URL) return;
+    Object.keys(fila).forEach(k => delete fila[k]); ultimoErro = '';
+    try { await api('/eventos', { contagens: c, erro: e }); } catch (_) { for (const k in c) fila[k] = (fila[k] || 0) + c[k]; }
+  }
+  setInterval(enviarFila, 30000);
+  doc.addEventListener('visibilitychange', () => { if (doc.hidden) enviarFila(); });
+  function contarUso() {
+    const envolver = (nome, fn) => { const o = global[nome]; if (typeof o !== 'function' || o.__radian) return; const w = function () { try { fn.apply(null, arguments); } catch (_) {} return o.apply(this, arguments); }; w.__radian = 1; global[nome] = w; };
+    envolver('playBeepSucesso', () => global.radianEvento('bipagem_ok'));
+    envolver('playBeepErro', () => global.radianEvento('bipagem_erro'));
+    envolver('concluirTelaCarregamentoPdf', () => global.radianEvento('pdf_ok'));
+    envolver('mostrarErroTelaCarregamentoPdf', m => global.radianEvento('pdf_erro', m));
+  }
+  /* ===== Painel do administrador (só abre para o e-mail do dono, conferido pelo servidor) ===== */
+  const dataCurta = t => t ? new Date(t).toLocaleDateString('pt-BR') + ' ' + new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '—';
+  async function abrirPainel() {
+    if ($('soPainel')) return;
+    const p = doc.createElement('div'); p.id = 'soPainel';
+    p.innerHTML = '<div class="so-pn"><div class="so-pt"><b>Painel do administrador</b><button type="button" id="soPnX" aria-label="Fechar">×</button></div><div id="soPnC" class="so-pcorpo"><p class="so-pvazio">Carregando…</p></div></div>';
+    doc.body.appendChild(p); $('soPnX').onclick = () => p.remove();
+    try {
+      const j = await api('/admin/resumo'), t = j.total;
+      const card = (n, r, cl) => '<div class="so-pc ' + (cl || '') + '"><b>' + n + '</b><span>' + r + '</span></div>';
+      const avisos = j.avisos.length ? j.avisos.map(a => '<li class="so-av-' + esc(a.tipo) + '"><b>' + ({ assinou: 'Assinou', cancelou: 'Cancelou', venceu: 'Venceu' }[a.tipo] || esc(a.tipo)) + '</b> ' + esc(a.email) + (a.motivo ? '<small>' + esc(a.motivo) + '</small>' : '') + '<em>' + dataCurta(a.em) + '</em></li>').join('') : '<li class="so-pvazio">Nenhum aviso ainda.</li>';
+      const lista = j.pessoas.map(x => '<li data-b="' + esc((x.email + ' ' + x.situacao).toLowerCase()) + '"><div class="so-l1"><b>' + esc(x.email) + '</b><span class="so-st">' + esc(x.situacao) + '</span></div>' +
+        '<small>Válido até ' + (x.validoAte ? dataCurta(x.validoAte) : '—') + ' · Entrou em ' + dataCurta(x.criadoEm) + ' · Última atividade ' + dataCurta(x.ultimaAtividade) + '</small>' +
+        '<small>Bipagens: <b>' + x.bipagens + '</b> certas, <b>' + x.bipagensErro + '</b> com erro · PDFs: <b>' + x.pdf + '</b> abertos, <b>' + x.pdfErro + '</b> com erro' + (x.cameraErro ? ' · Câmera com erro: <b>' + x.cameraErro + '</b>' : '') + '</small>' +
+        (x.cancelamento ? '<small class="so-vm">' + esc(x.cancelamento) + '</small>' : '') + (x.ultimoErro ? '<small class="so-vm">Último erro: ' + esc(x.ultimoErro) + '</small>' : '') + '</li>').join('');
+      $('soPnC').innerHTML = '<div class="so-pg">' + card(t.pagando, 'Pagando', 'so-ok') + card(t.noTeste, 'No teste grátis') + card(t.cancelaramComAcesso, 'Cancelaram (ainda com acesso)', 'so-ruim') + card(t.assinaturaVencida, 'Assinatura vencida', 'so-ruim') + card(t.testeAcabou, 'Teste acabou, não assinou') + card(t.ativos7dias, 'Usaram nos últimos 7 dias') + card(t.bipagens, 'Bipagens certas') + card(t.bipagensErro, 'Bipagens com erro') + card(t.pdfErro, 'PDFs com erro') + '</div>' +
+        '<h4>Avisos</h4><ul class="so-pl">' + avisos + '</ul><h4>Pessoas (' + t.contas + ')</h4><input id="soPnB" type="search" placeholder="Buscar por e-mail ou situação" autocomplete="off"><ul class="so-pl" id="soPnL">' + lista + '</ul><p class="so-pvazio">Atualizado em ' + dataCurta(j.geradoEm) + '. O Google Play informa cancelamentos a cada poucas horas.</p>';
+      $('soPnB').oninput = e => { const q = e.target.value.toLowerCase().trim(); doc.querySelectorAll('#soPnL li').forEach(li => { li.style.display = !q || li.dataset.b.includes(q) ? '' : 'none'; }); };
+    } catch (e) { $('soPnC').innerHTML = '<p class="so-pvazio">Não consegui abrir o painel agora (' + esc(e.message) + ').</p>'; }
+  }
   /* Dados da conta Google para o topo da tela e para a folha "Minha conta" */
   function dadosConta() {
     const a = lerAcesso(), p = perfil(), nome = p.nome || (p.email || 'Minha conta').split('@')[0];
@@ -437,11 +494,12 @@
   function abrirConta() {
     if ($('soSheet') || !sessao()) return;
     const d = dadosConta(), m = doc.createElement('div'); m.id = 'soSheet';
-    m.innerHTML = '<div class="so-sh">' + avatar(d) + '<h3>' + esc(d.nome) + '</h3><div class="so-em">' + esc(d.email) + '</div><span class="so-pill' + (d.fim ? ' so-fim' : '') + '">' + esc(d.longo) + '</span><p class="so-det">' + esc(d.detalhe) + '</p><button type="button" class="so-sair">Sair da conta</button><button type="button" class="so-fechar">Fechar</button></div>';
+    m.innerHTML = '<div class="so-sh">' + avatar(d) + '<h3>' + esc(d.nome) + '</h3><div class="so-em">' + esc(d.email) + '</div><span class="so-pill' + (d.fim ? ' so-fim' : '') + '">' + esc(d.longo) + '</span><p class="so-det">' + esc(d.detalhe) + '</p>' + (LS.getItem('so_admin') === '1' ? '<button type="button" class="so-adm">Painel do administrador</button>' : '') + '<button type="button" class="so-sair">Sair da conta</button><button type="button" class="so-fechar">Fechar</button></div>';
     doc.body.appendChild(m); semFoto(m);
     const fechar = () => m.remove();
     m.onclick = ev => { if (ev.target === m) fechar(); };
     m.querySelector('.so-fechar').onclick = fechar;
+    const ba = m.querySelector('.so-adm'); if (ba) ba.onclick = () => { fechar(); abrirPainel(); };
     m.querySelector('.so-sair').onclick = () => { fechar(); global.sairDoApp(); };
   }
   /* Boas-vindas logo depois de entrar: o que acontece depois do teste grátis */

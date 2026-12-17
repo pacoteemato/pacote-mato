@@ -1,0 +1,94 @@
+// Painel do administrador, avisos, contadores de uso e contagem de dias. Google e Firestore SIMULADOS.
+import assert from 'node:assert/strict';
+import { generateKeyPairSync, createHash } from 'node:crypto';
+import { tratar, avaliarCompra, motivoEmPortugues, montarPainel, conferirAssinaturas } from '../cloudflare/radian-assinatura-worker.js';
+
+const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const env = { GOOGLE_CLIENT_ID: 'cli', SESSAO_SEGREDO: 'segredo-de-teste-bem-longo', FIREBASE_PROJECT_ID: 'proj', SA_EMAIL: 'sa@x.iam', SA_PRIVATE_KEY: privateKey.export({ type: 'pkcs8', format: 'pem' }), ADMIN_EMAIL: 'dono@exemplo.com' };
+const ORIGEM = 'https://appassets.androidplatform.net', DIA = 86400000;
+const sha = t => createHash('sha256').update(t).digest('hex');
+const campo = v => typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? { integerValue: String(v) } : { stringValue: String(v) };
+
+function nuvem({ play = null } = {}) {
+  const docs = {}, commits = [];
+  const R = (c, o) => ({ ok: c < 400, status: c, json: async () => o });
+  const f = async (url, op = {}) => {
+    url = String(url);
+    if (url.startsWith('https://oauth2.googleapis.com/token') && !url.includes('tokeninfo')) return R(200, { access_token: 'AT', expires_in: 3600 });
+    if (url.includes('tokeninfo')) { const t = new URL(url).searchParams.get('id_token'); const [, uid, email] = t.split('|'); return R(200, { aud: env.GOOGLE_CLIENT_ID, exp: String(Date.now() / 1000 + 3000), sub: uid, iss: 'https://accounts.google.com', email, email_verified: 'true' }); }
+    if (url.endsWith('/documents:commit')) { commits.push(JSON.parse(op.body)); return R(200, {}); }
+    if (url.includes('/documents/')) {
+      const [col, resto] = url.split('/documents/')[1].split('?')[0].split('/');
+      if (resto === undefined || resto === '') { // listagem da coleção
+        const ds = Object.entries(docs).filter(([k]) => k.startsWith(col + '/')).map(([k, v]) => ({ name: 'projects/p/databases/(default)/documents/' + k, fields: v }));
+        return R(200, { documents: ds });
+      }
+      const id = col + '/' + decodeURIComponent(resto);
+      if (op.method === 'PATCH') { docs[id] = { ...(docs[id] || {}), ...JSON.parse(op.body).fields }; return R(200, {}); }
+      return docs[id] ? R(200, { fields: docs[id] }) : R(404, {});
+    }
+    if (url.includes('subscriptionsv2')) return play ? R(200, play) : R(404, {});
+    if (url.includes(':acknowledge')) return R(200, {});
+    throw new Error('chamada inesperada ' + url);
+  };
+  return { f, docs, commits };
+}
+const entrar = async (n, uid, email, disp) => (await (await tratar(new Request('https://w/sessao', { method: 'POST', headers: { Origin: ORIGEM }, body: JSON.stringify({ idToken: ('GOOGLE|' + uid + '|' + email + '|').padEnd(80, 'x'), dispositivo: disp }) }), env, n.f)).json()).sessao;
+const chamar = (n, caminho, sessao, { metodo = 'GET', corpo } = {}) => tratar(new Request('https://w' + caminho, { method: metodo, headers: { Authorization: 'Bearer ' + sessao, Origin: ORIGEM }, body: corpo ? JSON.stringify(corpo) : undefined }), env, n.f);
+const playAtivo = (uid, dias, extra = {}) => ({ subscriptionState: 'SUBSCRIPTION_STATE_ACTIVE', acknowledgementState: 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED', externalAccountIdentifiers: { obfuscatedExternalAccountId: sha(uid) }, lineItems: [{ productId: 'pacote_emato_premium', expiryTime: new Date(Date.now() + dias * DIA).toISOString() }], ...extra });
+
+// 1) NÃO soma dias: pagar no meio do teste vale só o que o Google informa (um mês), nunca teste + mês
+{ const UID = '555555555555', n = nuvem({ play: playAtivo(UID, 30) });
+  const s = await entrar(n, UID, 'p@x.com', 'a'.repeat(64));
+  const t = await (await chamar(n, '/assinatura/estado', s)).json(); assert.equal(t.teste, true);
+  const v = await (await chamar(n, '/assinatura/verificar', s, { metodo: 'POST', corpo: { purchaseToken: 'T'.repeat(40) } })).json();
+  assert.equal(v.pago, true); assert.ok(Math.abs(v.validoAte - (Date.now() + 30 * DIA)) < 60000, 'vale 30 dias, não 40');
+  const v2 = await (await chamar(n, '/assinatura/verificar', s, { metodo: 'POST', corpo: { purchaseToken: 'T'.repeat(40) } })).json(); // pedir 2 vezes não duplica
+  assert.ok(Math.abs(v2.validoAte - (Date.now() + 30 * DIA)) < 60000, 'repetir a confirmação não soma dias'); }
+
+// 2) motivo do cancelamento
+{ const a = avaliarCompra({ ...playAtivo('1', 5), subscriptionState: 'SUBSCRIPTION_STATE_CANCELED', canceledStateContext: { userInitiatedCancellation: { cancelSurveyResult: { reason: 'CANCEL_SURVEY_REASON_COST_RELATED' } } } }, { uidHash: sha('1') });
+  assert.equal(a.canceladoPor, 'usuario'); assert.equal(motivoEmPortugues(a.canceladoPor, a.motivoCancel), 'Cancelou: Achou caro');
+  assert.equal(motivoEmPortugues('sistema', 'REASON_PAYMENT_DECLINED'), 'Cancelado pelo sistema: Pagamento recusado (cartão)'); }
+
+// 3) contadores: só tipos conhecidos, texto limpo, sem dados de pacote
+{ const UID = '666666666666', n = nuvem(); const s = await entrar(n, UID, 'u@x.com', 'b'.repeat(64));
+  await chamar(n, '/eventos', s, { metodo: 'POST', corpo: { contagens: { bipagem_ok: 5, bipagem_erro: 2, inventado: 9, pdf_erro: -1 }, erro: 'PDF sem texto <script>BR123456' } });
+  assert.equal(n.commits.length, 1); const w = n.commits[0].writes[0];
+  assert.deepEqual(w.updateTransforms.map(t => t.fieldPath).sort(), ['bipagem_erro', 'bipagem_ok']);
+  assert.ok(!/[<>]/.test(w.update.fields.ultimoErro.stringValue), 'texto de erro sem símbolos');
+  const r = await chamar(n, '/eventos', 'v1.invalida', { metodo: 'POST', corpo: { contagens: { bipagem_ok: 1 } } }); assert.equal(r.status, 401); }
+
+// 4) painel: só o administrador abre; contagens certas
+{ const n = nuvem({ play: playAtivo('777777777777', 20) });
+  const admin = await entrar(n, '999999999999', 'dono@exemplo.com', 'c'.repeat(64));
+  const pagante = await entrar(n, '777777777777', 'pagou@x.com', 'd'.repeat(64));
+  await chamar(n, '/assinatura/verificar', pagante, { metodo: 'POST', corpo: { purchaseToken: 'P'.repeat(40) } });
+  const teste = await entrar(n, '888888888888', 'teste@x.com', 'e'.repeat(64));
+  const negado = await chamar(n, '/admin/resumo', teste); assert.equal(negado.status, 403, 'quem não é o dono não vê o painel');
+  assert.equal((await (await chamar(n, '/assinatura/estado', teste)).json()).admin, false);
+  assert.equal((await (await chamar(n, '/assinatura/estado', admin)).json()).admin, true);
+  const ok = await chamar(n, '/admin/resumo', admin); assert.equal(ok.status, 200); const p = await ok.json();
+  assert.equal(p.total.contas, 3); assert.equal(p.total.pagando, 1); assert.equal(p.total.noTeste, 2);
+  assert.ok(p.avisos.some(a => a.tipo === 'assinou' && a.email === 'pagou@x.com'), 'aviso de nova assinatura'); }
+
+// 5) conferência periódica: pessoa cancelou -> vira aviso com o motivo
+{ const UID = '121212121212', n = nuvem({ play: playAtivo(UID, 20) });
+  const s = await entrar(n, UID, 'sai@x.com', 'f'.repeat(64)); await chamar(n, '/assinatura/verificar', s, { metodo: 'POST', corpo: { purchaseToken: 'Q'.repeat(40) } });
+  const cancelado = { ...playAtivo(UID, 20), subscriptionState: 'SUBSCRIPTION_STATE_CANCELED', canceledStateContext: { userInitiatedCancellation: { cancelSurveyResult: { reason: 'CANCEL_SURVEY_REASON_NOT_ENOUGH_USAGE' } } } };
+  const antigo = n.f; const f2 = async (u, o) => String(u).includes('subscriptionsv2') ? { ok: true, status: 200, json: async () => cancelado } : antigo(u, o);
+  assert.equal(await conferirAssinaturas(env, f2), 1);
+  const aviso = Object.values(n.docs).filter(d => d.tipo && d.tipo.stringValue === 'cancelou');
+  assert.equal(aviso.length, 1); assert.equal(aviso[0].motivo.stringValue, 'Cancelou: Usa pouco o app');
+  await conferirAssinaturas(env, f2); assert.equal(Object.values(n.docs).filter(d => d.tipo && d.tipo.stringValue === 'cancelou').length, 1, 'não repete o mesmo aviso'); }
+
+// 6) painel puro
+{ const agora = Date.now(); const p = montarPainel([
+    { id: 'a', email: 'a@x', purchaseToken: 't', ativo: true, estado: 'SUBSCRIPTION_STATE_ACTIVE', expiraEm: agora + DIA, testeAteEm: 1 },
+    { id: 'b', email: 'b@x', purchaseToken: '', testeAteEm: agora + DIA, expiraEm: 0 },
+    { id: 'c', email: 'c@x', purchaseToken: '', testeAteEm: agora - DIA, expiraEm: 0 },
+    { id: 'd', email: 'd@x', purchaseToken: '', testeAteEm: 1, expiraEm: 0 },
+    { id: 'e', email: 'e@x', purchaseToken: 't', ativo: false, estado: 'SUBSCRIPTION_STATE_EXPIRED', expiraEm: agora - DIA, testeAteEm: 1 }], [{ id: 'a', bipagem_ok: 40, ultimaAtividade: agora }], [], agora);
+  assert.deepEqual([p.total.pagando, p.total.noTeste, p.total.testeAcabou, p.total.semTeste, p.total.assinaturaVencida, p.total.bipagens, p.total.ativos7dias], [1, 1, 1, 1, 1, 40, 1]); }
+
+console.log('painel e contagem de dias OK');

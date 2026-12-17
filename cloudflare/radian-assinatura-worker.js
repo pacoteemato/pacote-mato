@@ -118,18 +118,55 @@ export function avaliarCompra(resp, { produto = PRODUTO_PADRAO, uidHash = null, 
   if (uidHash && conta !== uidHash) return { ok: false, motivo: 'conta_diferente' };
   const expiraEm = Date.parse(item.expiryTime || '') || 0;
   const estado = String(resp.subscriptionState || '');
-  return { ok: true, estado, expiraEm, ativo: ESTADOS_COM_ACESSO.has(estado) && expiraEm > agora, precisaConfirmar: resp.acknowledgementState === 'ACKNOWLEDGEMENT_STATE_PENDING' };
+  const cc = resp.canceledStateContext || {}, quem = cc.userInitiatedCancellation ? 'usuario' : cc.systemInitiatedCancellation ? 'sistema' : cc.developerInitiatedCancellation ? 'desenvolvedor' : '';
+  const pesquisa = (cc.userInitiatedCancellation && cc.userInitiatedCancellation.cancelSurveyResult && cc.userInitiatedCancellation.cancelSurveyResult.reason) || (cc.systemInitiatedCancellation && cc.systemInitiatedCancellation.reason) || '';
+  return { ok: true, estado, expiraEm, ativo: ESTADOS_COM_ACESSO.has(estado) && expiraEm > agora, precisaConfirmar: resp.acknowledgementState === 'ACKNOWLEDGEMENT_STATE_PENDING', canceladoPor: quem, motivoCancel: String(pesquisa) };
+}
+
+/** Texto em português para o motivo de cancelamento que o Google informa (a pessoa responde uma pesquisa ao cancelar). */
+export function motivoEmPortugues(quem, motivo) {
+  if (!quem) return '';
+  const m = {
+    CANCEL_SURVEY_REASON_NOT_ENOUGH_USAGE: 'Usa pouco o app', CANCEL_SURVEY_REASON_TECHNICAL_ISSUES: 'Problemas técnicos',
+    CANCEL_SURVEY_REASON_COST_RELATED: 'Achou caro', CANCEL_SURVEY_REASON_FOUND_BETTER_APP: 'Encontrou app melhor', CANCEL_SURVEY_REASON_OTHERS: 'Outro motivo',
+    REASON_PAYMENT_DECLINED: 'Pagamento recusado (cartão)', REASON_OTHER: 'Cancelado pelo Google'
+  };
+  const base = quem === 'usuario' ? 'Cancelou' : quem === 'sistema' ? 'Cancelado pelo sistema' : 'Cancelado por você';
+  return base + (m[motivo] ? ': ' + m[motivo] : (motivo ? '' : ' (não informou o motivo)'));
 }
 
 const caminhoDoc = (env, col, id) => `https://firestore.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents/${col}/${encodeURIComponent(id)}`;
 
+const txt = (c, k) => (c[k] && c[k].stringValue) || '';
+const num = (c, k) => Number(c[k] && c[k].integerValue) || 0;
+function camposExtras(c) {
+  return { email: txt(c, 'email'), criadoEm: num(c, 'criadoEm'), ultimaEntradaEm: num(c, 'ultimaEntradaEm'), atualizadoEm: num(c, 'atualizadoEm'), canceladoPor: txt(c, 'canceladoPor'), motivoCancel: txt(c, 'motivoCancel'),
+    bipagem_ok: num(c, 'bipagem_ok'), bipagem_erro: num(c, 'bipagem_erro'), pdf_ok: num(c, 'pdf_ok'), pdf_erro: num(c, 'pdf_erro'), camera_erro: num(c, 'camera_erro'), ultimoErro: txt(c, 'ultimoErro'), ultimaAtividade: num(c, 'ultimaAtividade') };
+}
+async function listarDocs(env, col, tamanho, f) {
+  const t = await tokenDeServico(env, 'https://www.googleapis.com/auth/datastore', f);
+  const r = await f(caminhoDoc(env, col, '').replace(/\/$/, '') + '?pageSize=' + tamanho, { headers: { Authorization: 'Bearer ' + t } });
+  if (!r.ok) throw new Error('firestore_lista_falhou');
+  const j = await r.json();
+  return (j.documents || []).map(d => { const c = d.fields || {}; return { id: decodeURIComponent(String(d.name).split('/').pop()), ativo: !!(c.ativo && c.ativo.booleanValue), expiraEm: num(c, 'expiraEm'), estado: txt(c, 'estado'), testeAteEm: num(c, 'testeAteEm'), purchaseToken: txt(c, 'purchaseToken'), uid: txt(c, 'uid'), ...camposExtras(c), tipo: txt(c, 'tipo'), motivo: txt(c, 'motivo'), em: num(c, 'em') }; });
+}
+/** Soma contadores sem risco de perder contagem quando duas pessoas bipam ao mesmo tempo. */
+async function somarContadores(env, col, id, soma, texto, f) {
+  const t = await tokenDeServico(env, 'https://www.googleapis.com/auth/datastore', f);
+  const nome = `projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents/${col}/${encodeURIComponent(id)}`;
+  const campos = { ultimaAtividade: { integerValue: String(Date.now()) } }, mascara = ['ultimaAtividade'];
+  if (texto) { campos.ultimoErro = { stringValue: texto }; mascara.push('ultimoErro'); }
+  const r = await f(`https://firestore.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents:commit`, { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ writes: [{ update: { name: nome, fields: campos }, updateMask: { fieldPaths: mascara }, updateTransforms: Object.entries(soma).map(([k, n]) => ({ fieldPath: k, increment: { integerValue: String(n) } })) }] }) });
+  if (!r.ok) throw new Error('firestore_soma_falhou');
+}
 async function lerDoc(env, col, id, f) {
   const t = await tokenDeServico(env, 'https://www.googleapis.com/auth/datastore', f);
   const r = await f(caminhoDoc(env, col, id), { headers: { Authorization: 'Bearer ' + t } });
   if (r.status === 404) return null;
   if (!r.ok) throw new Error('firestore_leitura_falhou');
   const j = await r.json(), c = j.fields || {};
-  return { ativo: c.ativo && c.ativo.booleanValue === true, expiraEm: Number(c.expiraEm && c.expiraEm.integerValue) || 0, estado: (c.estado && c.estado.stringValue) || '', testeAteEm: Number(c.testeAteEm && c.testeAteEm.integerValue) || 0, purchaseToken: (c.purchaseToken && c.purchaseToken.stringValue) || '', uid: (c.uid && c.uid.stringValue) || '' };
+  return { ativo: c.ativo && c.ativo.booleanValue === true, expiraEm: Number(c.expiraEm && c.expiraEm.integerValue) || 0, estado: (c.estado && c.estado.stringValue) || '', testeAteEm: Number(c.testeAteEm && c.testeAteEm.integerValue) || 0, purchaseToken: (c.purchaseToken && c.purchaseToken.stringValue) || '', uid: (c.uid && c.uid.stringValue) || '', ...camposExtras(c) };
 }
 
 async function gravarDoc(env, col, id, campos, f) {
@@ -166,6 +203,63 @@ function resumo(doc, pagoBruto, expiraEm, estado) {
   return { acesso: pago || teste, ativo: pago, pago, teste, testeAteEm, expiraEm, validoAte: pago ? expiraEm : (teste ? testeAteEm : 0), estado, testeJaUsado: testeAteEm > 0 };
 }
 
+/** Monta o painel: contagens e lista de pessoas. Função pura, fácil de testar. */
+export function montarPainel(contas, usos, avisos, agora) {
+  const uso = Object.fromEntries(usos.map(u => [u.id, u]));
+  const total = { contas: contas.length, pagando: 0, cancelaramComAcesso: 0, assinaturaVencida: 0, noTeste: 0, testeAcabou: 0, semTeste: 0, ativos7dias: 0, bipagens: 0, bipagensErro: 0, pdfErro: 0 };
+  const pessoas = contas.map(c => {
+    const u = uso[c.id] || {}, vivo = c.expiraEm > agora && (c.ativo || c.estado === 'SUBSCRIPTION_STATE_CANCELED');
+    let situacao;
+    if (c.purchaseToken && vivo && c.estado === 'SUBSCRIPTION_STATE_CANCELED') { situacao = 'Cancelou (tem acesso até vencer)'; total.cancelaramComAcesso++; }
+    else if (c.purchaseToken && vivo) { situacao = c.estado === 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD' ? 'Pagando (pagamento com problema)' : 'Pagando'; total.pagando++; }
+    else if (c.purchaseToken) { situacao = 'Assinatura vencida'; total.assinaturaVencida++; }
+    else if (c.testeAteEm > agora) { situacao = 'No teste grátis'; total.noTeste++; }
+    else if (c.testeAteEm > 1) { situacao = 'Teste acabou'; total.testeAcabou++; }
+    else { situacao = 'Sem teste (aparelho já usado)'; total.semTeste++; }
+    if (u.ultimaAtividade > agora - 7 * 86400000) total.ativos7dias++;
+    total.bipagens += u.bipagem_ok || 0; total.bipagensErro += u.bipagem_erro || 0; total.pdfErro += u.pdf_erro || 0;
+    return { email: c.email, situacao, validoAte: c.purchaseToken ? c.expiraEm : c.testeAteEm > 1 ? c.testeAteEm : 0, criadoEm: c.criadoEm, ultimaAtividade: u.ultimaAtividade || 0, bipagens: u.bipagem_ok || 0, bipagensErro: u.bipagem_erro || 0, pdf: u.pdf_ok || 0, pdfErro: u.pdf_erro || 0, cameraErro: u.camera_erro || 0, ultimoErro: u.ultimoErro || '', cancelamento: motivoEmPortugues(c.canceladoPor, c.motivoCancel) };
+  }).sort((a, b) => (b.ultimaAtividade || b.criadoEm) - (a.ultimaAtividade || a.criadoEm));
+  return { total, pessoas, avisos: avisos.map(a => ({ tipo: a.tipo, email: a.email, motivo: a.motivo, em: a.em })).sort((a, b) => b.em - a.em), geradoEm: agora };
+}
+
+/** A cada poucas horas o servidor pergunta ao Google Play como estão as assinaturas (renovou, cancelou, venceu) e avisa o administrador. */
+export async function conferirAssinaturas(env, f = fetch, max = 20) {
+  const produto = env.PRODUTO || PRODUTO_PADRAO;
+  const contas = (await listarDocs(env, 'contas_google', 300, f)).filter(c => c.purchaseToken).sort((a, b) => a.atualizadoEm - b.atualizadoEm).slice(0, max);
+  let n = 0;
+  for (const c of contas) {
+    const play = await consultarPlay(env, c.purchaseToken, f);
+    const a = play && avaliarCompra(play, { produto, uidHash: await sha256Hex(c.id) });
+    if (a && a.ok) { await aplicarPlay(env, c.id, c, a, f, c.purchaseToken); n++; }
+  }
+  return n;
+}
+
+const EVENTOS_OK = new Set(['bipagem_ok', 'bipagem_erro', 'pdf_ok', 'pdf_erro', 'camera_erro']);
+const ehAdmin = async (env, uid, f) => { const d = await lerDoc(env, 'contas_google', uid, f); return !!(d && env.ADMIN_EMAIL && d.email.toLowerCase() === String(env.ADMIN_EMAIL).toLowerCase()); };
+
+/** Avisos para o administrador (assinou, cancelou, venceu). Mais novos primeiro, pelo nome do documento. */
+async function avisar(env, tipo, email, motivo, f) {
+  const id = String(9999999999999 - Date.now()).padStart(13, '0') + '-' + (await sha256Hex(tipo + email)).slice(0, 6);
+  await gravarDoc(env, 'avisos', id, { tipo, email, motivo: motivo || '', em: Date.now() }, f);
+}
+
+/** Atualiza a conta com o que o Google Play disse e avisa o administrador quando algo mudou (assinou, cancelou, venceu). */
+async function aplicarPlay(env, uid, doc, a, f, purchaseToken) {
+  const campos = { uid, ativo: a.ativo, expiraEm: a.expiraEm, estado: a.estado, purchaseToken, atualizadoEm: Date.now(), canceladoPor: a.canceladoPor || '', motivoCancel: a.motivoCancel || '' };
+  await gravarDoc(env, 'contas_google', uid, campos, f);
+  const antes = (doc && doc.estado) || '', agora = a.estado;
+  if (antes !== agora) {
+    const email = (doc && doc.email) || uid;
+    try {
+      if (agora === 'SUBSCRIPTION_STATE_ACTIVE' && !/ACTIVE|GRACE/.test(antes)) await avisar(env, 'assinou', email, '', f);
+      else if (agora === 'SUBSCRIPTION_STATE_CANCELED') await avisar(env, 'cancelou', email, motivoEmPortugues(a.canceladoPor, a.motivoCancel), f);
+      else if (/EXPIRED|ON_HOLD|PAUSED/.test(agora)) await avisar(env, 'venceu', email, motivoEmPortugues(a.canceladoPor, a.motivoCancel), f);
+    } catch (_) { /* o aviso nunca atrapalha o acesso da pessoa */ }
+  }
+}
+
 export async function tratar(req, env, f = fetch) {
   const permitida = env.ORIGEM_PERMITIDA || ORIGEM_PADRAO, origem = req.headers.get('Origin');
   const cors = origem === permitida ? { 'Access-Control-Allow-Origin': origem, 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', Vary: 'Origin' } : {};
@@ -181,6 +275,7 @@ export async function tratar(req, env, f = fetch) {
       const existente = await lerDoc(env, 'contas_google', g.sub, f);
       const campos = { uid: g.sub, email: g.email, ultimaEntradaEm: Date.now() };
       if (!existente) {
+        campos.criadoEm = Date.now();
         // Conta nova só ganha o teste se o aparelho for identificado, genuíno e nunca tiver usado o teste. testeAteEm=1 -> teste já usado/negado.
         let pode = typeof dispositivo === 'string' && /^[0-9a-f]{64}$/.test(dispositivo);
         if (pode && env.INTEGRIDADE_OBRIGATORIA === '1') pode = await integridadeConfere(env, integridade, f);
@@ -207,7 +302,7 @@ export async function tratar(req, env, f = fetch) {
       if (!a.ok) return json({ erro: a.motivo }, 403, cors);
       if (a.precisaConfirmar && a.ativo) await confirmarCompra(env, purchaseToken, f);
       await gravarDoc(env, 'compras_play', hashCompra, { uid }, f);
-      await gravarDoc(env, 'contas_google', uid, { uid, ativo: a.ativo, expiraEm: a.expiraEm, estado: a.estado, purchaseToken, atualizadoEm: Date.now() }, f);
+      await aplicarPlay(env, uid, await lerDoc(env, 'contas_google', uid, f), a, f, purchaseToken);
       const atual = await lerDoc(env, 'contas_google', uid, f);
       return json(resumo(atual, a.ativo, a.expiraEm, a.estado), 200, cors);
     }
@@ -215,15 +310,34 @@ export async function tratar(req, env, f = fetch) {
     if (req.method === 'GET' && url.pathname === '/assinatura/estado') {
       let doc = await lerDoc(env, 'contas_google', uid, f);
       if (!doc) return json(resumo(null, false, 0, 'SEM_ASSINATURA'), 200, cors);
+      const admin = !!(env.ADMIN_EMAIL && doc.email.toLowerCase() === String(env.ADMIN_EMAIL).toLowerCase());
       if (doc.purchaseToken && doc.expiraEm - Date.now() < RENOVAR_ANTES_MS) { // renovação, cancelamento ou vencimento
         const play = await consultarPlay(env, doc.purchaseToken, f);
         const a = play && avaliarCompra(play, { produto, uidHash });
         if (a && a.ok) {
-          doc = { ...doc, ativo: a.ativo, expiraEm: a.expiraEm, estado: a.estado };
-          await gravarDoc(env, 'contas_google', uid, { uid, ativo: a.ativo, expiraEm: a.expiraEm, estado: a.estado, purchaseToken: doc.purchaseToken, atualizadoEm: Date.now() }, f);
+          const anterior = doc; doc = { ...doc, ativo: a.ativo, expiraEm: a.expiraEm, estado: a.estado };
+          await aplicarPlay(env, uid, anterior, a, f, doc.purchaseToken);
         }
       }
-      return json(resumo(doc, doc.ativo && doc.expiraEm > Date.now(), doc.expiraEm, doc.estado), 200, cors);
+      return json({ ...resumo(doc, doc.ativo && doc.expiraEm > Date.now(), doc.expiraEm, doc.estado), admin }, 200, cors);
+    }
+
+    /** O app manda só contagens (quantas bipagens deram certo ou erro) e um código curto de erro. Nunca códigos de pacote, endereços ou PDFs. */
+    if (req.method === 'POST' && url.pathname === '/eventos') {
+      const { contagens, erro } = await req.json().catch(() => ({}));
+      const soma = {};
+      for (const [k, n] of Object.entries(contagens && typeof contagens === 'object' ? contagens : {})) if (EVENTOS_OK.has(k) && Number.isInteger(n) && n > 0 && n <= 500) soma[k] = n;
+      if (!Object.keys(soma).length) return json({ ok: true }, 200, cors);
+      const texto = typeof erro === 'string' ? erro.replace(/[^\w .:-]/g, '').slice(0, 60) : '';
+      await somarContadores(env, 'uso', uid, soma, texto, f);
+      return json({ ok: true }, 200, cors);
+    }
+
+    /** Painel do administrador: só abre para o e-mail configurado em ADMIN_EMAIL. */
+    if (req.method === 'GET' && url.pathname === '/admin/resumo') {
+      if (!(await ehAdmin(env, uid, f))) return json({ erro: 'sem_permissao' }, 403, cors);
+      const [contas, usos, avisos] = await Promise.all([listarDocs(env, 'contas_google', 300, f), listarDocs(env, 'uso', 300, f), listarDocs(env, 'avisos', 40, f)]);
+      return json(montarPainel(contas, usos, avisos, Date.now()), 200, cors);
     }
     return json({ erro: 'nao_encontrado' }, 404, cors);
   } catch (e) {
@@ -231,4 +345,4 @@ export async function tratar(req, env, f = fetch) {
   }
 }
 
-export default { fetch: (req, env) => tratar(req, env) };
+export default { fetch: (req, env) => tratar(req, env), scheduled: (_ev, env, ctx) => ctx.waitUntil(conferirAssinaturas(env)) };
