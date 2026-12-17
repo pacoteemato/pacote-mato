@@ -163,7 +163,7 @@
     const versoes=new Set(usuarios.map(versionOf).filter(v=>v&&v!=='Não informada'));
     if($('metricErrors24h'))$('metricErrors24h').textContent=erros24;
     if($('metricVersions'))$('metricVersions').textContent=versoes.size;
-    renderCategoryCounts(); renderClients(); renderRecent(); renderPayments(); renderProblems(); renderVersions();
+    window.PemAdminAtividade?.renderizar({usuarios,pagamentos}); renderCategoryCounts(); renderClients(); renderRecent(); renderPayments(); renderProblems(); renderVersions();
   }
   function renderCategoryCounts(){
     const counts={todos:usuarios.length,mensal:0,trimestral:0,semanal:0,teste:0,vitalicio:0,expirados:0,bloqueados:0,outros:0};
@@ -226,13 +226,13 @@
     $('mDelete').onclick=async()=>{const b=$('mDelete');if(b.dataset.confirmDelete!=='1'){b.dataset.confirmDelete='1';b.textContent='Clique novamente para excluir';setTimeout(()=>{if(b&&b.dataset.confirmDelete==='1'){delete b.dataset.confirmDelete;b.textContent='Excluir conta';}},5000);return;}delete b.dataset.confirmDelete;await clientAction('/api/admin/excluir-usuario',{whatsapp:id});};
   }
   async function clientAction(path,body){try{await req(path,{method:'POST',body:JSON.stringify(body)});$('modal').hidden=true;await refresh();}catch(e){toast(e.message);}}
-  function switchView(name){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===`view-${name}`));document.querySelectorAll('.sidebar nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===name));$('pageTitle').textContent={dashboard:'Dashboard',clientes:'Clientes',problemas:'Central de problemas',versoes:'Versões do app',pagamentos:'Pagamentos',comunicados:'Comunicados',seguranca:'Segurança'}[name]||name;document.querySelector('.sidebar').classList.remove('open');}
+  function switchView(name){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===`view-${name}`));document.querySelectorAll('.sidebar nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===name));$('pageTitle').textContent={dashboard:'Dashboard',clientes:'Clientes',atividade:'Atividade por pessoa',problemas:'Central de problemas',versoes:'Versões do app',pagamentos:'Pagamentos',comunicados:'Comunicados',seguranca:'Segurança'}[name]||name;document.querySelector('.sidebar').classList.remove('open');}
   function setClientFilter(value){clientFilter=value||'todos';document.querySelectorAll('[data-client-filter]').forEach(b=>b.classList.toggle('active',b.dataset.clientFilter===clientFilter));renderClients();}
 
   $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginError').hidden=true;const btn=$('loginBtn');btn.disabled=true;try{await login($('ownerEmail').value.trim(),$('ownerPin').value.trim());$('ownerPin').value='';}catch(err){$('loginError').hidden=false;$('loginError').textContent=err.message;}finally{btn.disabled=false;}});
   $('logoutBtn').onclick=()=>logout(); $('refreshBtn').onclick=refresh; $('menuBtn').onclick=()=>document.querySelector('.sidebar').classList.toggle('open'); $('modalClose').onclick=()=>$('modal').hidden=true; $('modal').onclick=e=>{if(e.target===$('modal'))$('modal').hidden=true;};
   document.querySelectorAll('.sidebar nav button').forEach(b=>b.onclick=()=>switchView(b.dataset.view)); document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>switchView(b.dataset.go));
-  $('clientSearch').oninput=renderClients; document.querySelectorAll('[data-client-filter]').forEach(b=>b.onclick=()=>setClientFilter(b.dataset.clientFilter));
+  $('atividadeBusca')?.addEventListener('input',()=>window.PemAdminAtividade?.renderizar({usuarios,pagamentos})); $('clientSearch').oninput=renderClients; document.querySelectorAll('[data-client-filter]').forEach(b=>b.onclick=()=>setClientFilter(b.dataset.clientFilter));
   $('broadcastSend').onclick=async()=>{try{const mensagem=$('broadcastText').value.trim();if(!mensagem)throw new Error('Digite a mensagem do comunicado.');await req('/api/admin/broadcast',{method:'POST',body:JSON.stringify({ativo:true,mensagem,horas:Number($('broadcastHours').value)})});toast('Aviso publicado no mapa');await refreshSystemConfig();}catch(e){toast(e.message);}};
   $('broadcastClear').onclick=async()=>{try{await req('/api/admin/broadcast',{method:'POST',body:JSON.stringify({ativo:false,mensagem:'',horas:0})});$('broadcastText').value='';toast('Aviso removido');await refreshSystemConfig();}catch(e){toast(e.message);}};
   $('maintenanceEnable').onclick=async()=>{try{const mensagem=$('maintenanceText').value.trim()||'Estamos realizando uma manutenção. O acesso será liberado automaticamente assim que o serviço for normalizado.';await req('/api/admin/maintenance',{method:'POST',body:JSON.stringify({ativo:true,mensagem})});toast('Modo manutenção ativado');await refreshSystemConfig();}catch(e){toast(e.message);}};

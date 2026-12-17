@@ -32,6 +32,7 @@
       <nav>
         <button data-view="dashboard" class="active">Dashboard</button>
         <button data-view="clientes">Clientes</button>
+        <button data-view="atividade">Atividade por pessoa</button>
         <button data-view="problemas">Central de problemas</button>
         <button data-view="versoes">Versões do app</button>
         <button data-view="pagamentos">Pagamentos</button>
@@ -75,6 +76,11 @@
       </section>
 
 
+      <section id="view-atividade" class="view"><section class="panel"><div class="panel-head"><div><span class="eyebrow">MOVIMENTO</span><h3>Atividade por pessoa</h3></div></div>
+        <div class="metrics atv-metrics"><article><span>Entraram hoje</span><strong id="atvHoje">—</strong></article><article><span>Ativos agora</span><strong id="atvOnline">—</strong></article><article><span>Recebido no mês</span><strong id="atvMes">—</strong></article></div>
+        <div class="filters filters-single"><input id="atividadeBusca" type="search" placeholder="Buscar por WhatsApp ou e-mail"></div>
+        <div id="atividadeLista" class="atv-lista"></div></section></section>
+
       <section id="view-problemas" class="view"><section class="panel"><div class="panel-head"><div><span class="eyebrow">DIAGNÓSTICO</span><h3>Central de problemas</h3></div></div><p class="muted">Mostra somente diagnóstico operacional do app: tipo do erro, versão, plataforma e horário. Endereços e conteúdo das rotas não são enviados para esta tela.</p><div id="problemsList" class="admin-data-list"></div></section></section>
 
       <section id="view-versoes" class="view"><section class="panel"><div class="panel-head"><div><span class="eyebrow">APLICATIVO</span><h3>Versões em uso</h3></div></div><p class="muted">Ajuda a identificar clientes que ainda estão usando uma versão antiga do Radian.</p><div id="versionsList" class="version-grid"></div></section></section>
@@ -110,6 +116,7 @@
   <div id="modal" class="modal-backdrop" hidden><section class="modal"><button id="modalClose" class="modal-close">×</button><span class="eyebrow">CLIENTE</span><h3 id="modalTitle">Gerenciar conta</h3><div id="modalBody"></div></section></div>
   <div id="toast" class="toast" hidden></div>
   <script src="config.js?v=79"></script>
+  <script src="atividade.js?v=80"></script>
   <script src="admin.js?v=79"></script>
 </body>
 </html>

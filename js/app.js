@@ -1404,6 +1404,7 @@ function tocarIntroPs2Audio() {
         // Assim, uma queda de rede após signIn não faz a próxima abertura pedir senha.
         salvarVinculoSessaoLocal(cred.user.uid, zap);
         await ref.update({ deviceId: MEU_DEVICE_ID, ultimoLoginEm: Date.now() });
+        try { window.PacoteEMatoTelemetria?.registrarEntrada?.(true); } catch (_) {}
 
         if (!contaTemAcessoAtivo(data, agora) && data.ativo === false && data.jaUsouTeste === false && data.tipo === 'cadastro') {
           definirEstadoAcesso(AUTH_ACCESS_STATES.REGISTERED);
@@ -1786,6 +1787,9 @@ function tocarIntroPs2Audio() {
     }
 
     function sairDoApp() {
+      // registra a hora da saída ANTES de apagar a sessão; a conta só é desconectada quando isso terminar (no máximo 2,5 s)
+      let saidaRegistrada = Promise.resolve();
+      try { saidaRegistrada = Promise.resolve(window.PacoteEMatoTelemetria?.registrarSaida?.()).catch(() => {}); } catch (_) {}
       clearTimeout(timerExpiracaoSessao);
       definirEstadoAcesso(AUTH_ACCESS_STATES.SIGNED_OUT);
       acessoConfirmadoEm = 0;
@@ -1805,7 +1809,7 @@ function tocarIntroPs2Audio() {
 
       localStorage.removeItem('usuario_zap_salvo');
       usuarioAtualZap = '';
-      try { auth.signOut(); } catch(e) {}
+      Promise.race([saidaRegistrada, new Promise(r => setTimeout(r, 2500))]).then(() => { try { auth.signOut(); } catch(e) {} });
       document.getElementById('inputTel').value = '';
       document.getElementById('inputSenha').value = '';
       document.getElementById('areaExecucao').style.display = 'none';

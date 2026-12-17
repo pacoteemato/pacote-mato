@@ -67,9 +67,56 @@
     return atualizar(dados);
   }
 
-  global.PacoteEMatoTelemetria = Object.freeze({ heartbeat, registrarProblema });
+  // Entradas e saídas (últimas 30 de cada), para o painel do dono mostrar quando cada pessoa entrou e saiu.
+  // Nunca atrapalha o login: qualquer falha só devolve false.
+  const MAX_SESSOES = 30;
+  const JANELA_MESMA_SESSAO = 30 * 60 * 1000;
+  function listaDeHoras(v) { return (Array.isArray(v) ? v : []).map(Number).filter(n => Number.isFinite(n) && n > 0).sort((a, b) => a - b); }
+  async function lerHoras(id) {
+    const db = banco();
+    if (!db) return null;
+    const snap = await db.collection('usuarios').doc(id).get();
+    const d = snap.exists ? snap.data() : {};
+    return { entradas: listaDeHoras(d.entradasRecentes), saidas: listaDeHoras(d.saidasRecentes) };
+  }
+  async function registrarEntrada(forcar = false) {
+    const id = usuarioId();
+    if (!id) return false;
+    try {
+      const h = await lerHoras(id);
+      if (!h) return false;
+      const agora = Date.now();
+      const ultimaEntrada = h.entradas[h.entradas.length - 1] || 0;
+      const saiuDepois = (h.saidas[h.saidas.length - 1] || 0) > ultimaEntrada;
+      if (!forcar && !saiuDepois && agora - ultimaEntrada < JANELA_MESMA_SESSAO) return true; // mesma sessão: não repete
+      h.entradas.push(agora);
+      return await atualizar({
+        entradasRecentes: h.entradas.slice(-MAX_SESSOES),
+        ultimaEntradaEm: agora,
+        versaoApp: VERSAO,
+        plataformaApp: plataforma(),
+        ultimoAcessoAppEm: agora
+      });
+    } catch (_) { return false; }
+  }
+  async function registrarSaida() {
+    const id = usuarioId(); // lido já, antes de o app apagar a sessão
+    const db = banco();
+    if (!id || !db) return false;
+    try {
+      const h = await lerHoras(id);
+      if (!h) return false;
+      const agora = Date.now();
+      h.saidas.push(agora);
+      await db.collection('usuarios').doc(id).set({ saidasRecentes: h.saidas.slice(-MAX_SESSOES), ultimaSaidaEm: agora }, { merge: true });
+      return true;
+    } catch (_) { return false; }
+  }
+
+  global.PacoteEMatoTelemetria = Object.freeze({ heartbeat, registrarProblema, registrarEntrada, registrarSaida });
   const tentar = () => heartbeat(false).catch(() => {});
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tentar, { once: true }); else tentar();
   setTimeout(tentar, 1800); setTimeout(tentar, 5000);
+  setTimeout(() => { registrarEntrada(false).catch(() => {}); }, 3500); // abriu o app já conectado
   global.addEventListener('pemato:resume', tentar);
 })(window);
