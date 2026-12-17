@@ -1363,6 +1363,17 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tts.setSpeechRate(1.0f)
         tts.setPitch(1.0f)
 
+        // Voz feminina (a mesma do Google Maps/Waze): no motor do Google ela é a "afs"; as masculinas são "ptd" e "pte".
+        try {
+            val todas = tts.voices?.filter { it.locale.language == "pt" && it.locale.country == "BR" } ?: emptyList()
+            val locais = todas.filter { !it.isNetworkConnectionRequired }
+            val escolhida = (locais + todas).firstOrNull { it.name.contains("-afs-") }
+                ?: (locais + todas).firstOrNull { it.name.contains("-pta-") }
+                ?: (locais + todas).firstOrNull { !it.name.contains("-ptd-") && !it.name.contains("-pte-") }
+            if (escolhida != null) tts.voice = escolhida
+        } catch (_: Exception) {
+        }
+
         /*
          * Fala que chegou antes de o motor terminar de iniciar.
          */
