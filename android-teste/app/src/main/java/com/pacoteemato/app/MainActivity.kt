@@ -931,7 +931,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
         @JavascriptInterface
         fun entrarContaGoogleV81() {
-            if (BuildConfig.RADIAN_TESTE) return
             runOnUiThread { selecionarGoogleParaVinculo(modoLogin = true) }
         }
 
