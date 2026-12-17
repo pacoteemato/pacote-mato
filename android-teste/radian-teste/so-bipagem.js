@@ -92,14 +92,12 @@
     #soChip .so-cn{display:flex;flex-direction:column;min-width:0;line-height:1.15}
     #soChip .so-cn b{font:800 .82rem/1.15 system-ui,Roboto,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     #soChip .so-cn small{font:700 .66rem/1.2 system-ui,Roboto,sans-serif;color:#05803a;white-space:nowrap}
-    #soChip.so-fim{border-color:#f0d89a;background:#fffaf0}#soChip.so-fim small{color:#8a5a00}
     #soSheet{position:fixed;inset:0;z-index:2147483050;display:flex;align-items:flex-end;justify-content:center;background:rgba(16,36,26,.5);font-family:system-ui,Roboto,sans-serif}
     #soSheet .so-sh{width:100%;max-width:440px;background:#fff;color:#10241a;border-radius:26px 26px 0 0;padding:26px 22px calc(18px + env(safe-area-inset-bottom));text-align:center;box-shadow:0 -12px 40px rgba(0,0,0,.25)}
     #soSheet .so-av{width:72px;height:72px;margin:0 auto 10px;font-size:1.8rem;box-shadow:0 0 0 3px #fff,0 4px 14px rgba(5,128,58,.3)}
     #soSheet h3{margin:0;font:900 1.2rem/1.25 system-ui,Roboto,sans-serif}
     #soSheet .so-em{margin:2px 0 12px;color:#5c6f64;font:500 .85rem system-ui,Roboto,sans-serif;word-break:break-all}
     #soSheet .so-pill{display:inline-block;padding:6px 14px;border-radius:999px;background:#eef7f1;border:1px solid #bfe0cd;color:#05803a;font:800 .8rem system-ui,Roboto,sans-serif}
-    #soSheet .so-pill.so-fim{background:#fff3d6;border-color:#f0d89a;color:#8a5a00}
     #soSheet .so-det{margin:12px 6px 18px;color:#5c6f64;font:500 .8rem/1.5 system-ui,Roboto,sans-serif}
     #soSheet button{display:block;width:100%;padding:14px;border-radius:14px;font:800 .95rem system-ui,Roboto,sans-serif;cursor:pointer}
     #soSheet .so-sair{border:1.5px solid #e7c4c0;background:#fff;color:#b3261e;margin-bottom:10px}
