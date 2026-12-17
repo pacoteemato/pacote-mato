@@ -19,6 +19,17 @@
     body.so-trava:not(.so-digitando){height:100dvh!important}
     body.so-trava #bipagemScannerView,body.so-trava #elCameraViewport,body.so-trava #reader{touch-action:none}
     body:not(.so-cam) #soLogo{display:none}
+    /* tela de boas-vindas antes de carregar a rota */
+    #soBoasVindas{text-align:center;padding:4px 2px 0}
+    body.so-cam #soBoasVindas{display:none}
+    #soBoasVindas img{width:92px;height:92px;display:block;margin:0 auto 2px;filter:drop-shadow(0 12px 22px rgba(5,128,58,.28))}
+    #soBoasVindas h1{margin:0;font:900 1.4rem system-ui,Roboto,sans-serif;letter-spacing:.26em;color:#05803a!important;text-indent:.26em}
+    #soBoasVindas p{margin:4px auto 14px;max-width:270px;color:#5c6f64;font:500 .92rem/1.4 system-ui,Roboto,sans-serif}
+    .so-passos{display:grid;gap:8px;text-align:left;margin-bottom:14px}
+    .so-passo{display:flex;align-items:center;gap:14px;background:#f4faf6;border:1px solid #dcebe2;border-radius:14px;padding:9px 12px}
+    .so-passo i{flex:none;width:32px;height:32px;border-radius:10px;background:#05803a;color:#fff;display:flex;align-items:center;justify-content:center;font:900 1rem system-ui,Roboto,sans-serif;font-style:normal}
+    .so-passo b{display:block;font:800 .92rem system-ui,Roboto,sans-serif;color:#10241a}
+    .so-passo span{display:block;font:500 .78rem system-ui,Roboto,sans-serif;color:#5c6f64;margin-top:1px}
     body.so-cam .bipagem-area-head,body.so-cam .hero-banner{display:none!important}
     body.so-cam #soLogo{width:64px;height:64px;margin:0 auto 2px}
     body.so-cam #cardResult{display:none!important;height:128px;padding:8px 12px!important;overflow:hidden;margin-bottom:8px!important;box-sizing:border-box}
@@ -214,6 +225,12 @@
     const bs = doc.querySelectorAll('#toolbarRotaAtiva .toolbar-rota-btn');
     if (bs[0]) bs[0].innerHTML = ico('<path d="M15 18l-6-6 6-6"/>', 'Voltar ao início');
     if (bs[1]) bs[1].innerHTML = ico('<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', 'Visualizar paradas');
+    const bv = doc.createElement('div'); bv.id = 'soBoasVindas';
+    bv.innerHTML = '<img src="assets/brand/radian-mark-green.png" alt="Radian"><h1>RADIAN</h1><p>Bipagem rápida, seu corre mais rápido.</p><div class="so-passos">' +
+      '<div class="so-passo"><i>1</i><div><b>Carregue a rota</b><span>Escolha o PDF da sua rota</span></div></div>' +
+      '<div class="so-passo"><i>2</i><div><b>Bipe os pacotes</b><span>Câmera ou código, com aviso de parada múltipla</span></div></div>' +
+      '<div class="so-passo"><i>3</i><div><b>Confira as paradas</b><span>Cada entrega com o check de bipado</span></div></div></div>';
+    $('elSecaoUpload').before(bv);
     const pdf = $('btnUploadTxt'); if (pdf) pdf.textContent = 'Escolher PDF da rota';
     menuLateral(); cameraFixa(); modalParadas(); buscaManual();
     doc.addEventListener('click', e => { if (e.target.closest && e.target.closest('.sidebar-signout')) LS.removeItem('rt_local'); }, true);
