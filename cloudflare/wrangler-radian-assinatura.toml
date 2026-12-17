@@ -1,0 +1,12 @@
+# Servidor de assinatura do Radian (login Google + teste grátis + Google Play). Plano gratuito do Cloudflare Workers.
+name = "radian-assinatura"
+main = "radian-assinatura-worker.js"
+compatibility_date = "2026-01-01"
+workers_dev = true
+
+[vars]
+GOOGLE_CLIENT_ID = "535255652602-gbatv5pdt3058144th9vmlddenntos9k.apps.googleusercontent.com"
+FIREBASE_PROJECT_ID = "pacote-e-mato"
+PACOTE = "com.pacoteemato.app"
+PRODUTO = "pacote_emato_premium"
+INTEGRIDADE_OBRIGATORIA = "0"
