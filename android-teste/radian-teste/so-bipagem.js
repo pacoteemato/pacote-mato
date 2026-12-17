@@ -456,7 +456,7 @@
     const e = doc.createElement('div'); e.id = 'soEntrar';
     e.innerHTML = '<div id="soEntrarTopo" style="flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center"><img src="assets/brand/radian-mark-green.png" alt="" style="width:130px;height:130px;margin:0 auto 4px;display:block"><div>' + nomeRadian(210, '#07a31a') + '</div><p class="so-sub" style="margin:14px 0 0" id="soSub"></p><div id="soInfo"></div><p id="soMsg" style="margin:12px 14px 0;color:#b3261e;font-weight:700;font-size:.95rem"></p></div>' +
       '<div id="soBotoesLogin"><button type="button" class="so-botao" id="soGoogle">Continuar com Google</button>' + (MODO_TESTE ? '<button type="button" class="so-botao so-fraco" id="soTeste">Entrar sem conta (modo teste)</button>' : '') + '</div>' +
-      '<div id="soBotoesAssinar" style="display:none"><button type="button" class="so-botao" id="soAssinar">Assinar por R$ 9,99/mês</button><button type="button" class="so-botao so-fraco" id="soTrocar" style="border:0">Usar outra conta Google</button></div>';
+      '<div id="soBotoesAssinar" style="display:none"><button type="button" class="so-botao" id="soAssinar">Assinar por R$ 9,99/mês</button></div>';
     doc.body.appendChild(e);
     /* evita recriar o conteúdo (e reiniciar a animação) a cada checagem se nada mudou */
     const dh = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
@@ -464,7 +464,6 @@
     $('soGoogle').onclick = () => { if (nativo('entrarContaGoogleV81')) { aviso('Abrindo o Google…'); global.Android.entrarContaGoogleV81(); } else aviso('O login com Google funciona no aplicativo da loja.'); };
     if ($('soTeste')) $('soTeste').onclick = () => { LS.setItem('rt_local', '1'); ver(); };
     $('soAssinar').onclick = async () => { if (!nativo('assinarRadian')) return aviso('A assinatura funciona no aplicativo da loja.'); global.Android.assinarRadian(await sha256(contaId())); };
-    $('soTrocar').onclick = () => { ['so_sessao', 'so_acesso'].forEach(k => LS.removeItem(k)); ver(); };
     ver = () => {
       marcarRelogio();
       const tela = $('telaBloqueio');
