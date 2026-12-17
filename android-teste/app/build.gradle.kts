@@ -19,7 +19,7 @@ android {
         buildConfigField("boolean", "BILLING_DIAGNOSTICO_INTERNO", "false")
         manifestPlaceholders["appLabel"] = "@string/app_name"
         // Variante "Radian Bipagem" (RADIAN_SO_BIPAGEM=1): só a bipagem, instala ao lado do app completo de teste.
-        if (System.getenv("RADIAN_SO_BIPAGEM") == "1") { applicationId = "com.pacoteemato.app.bipagem"; versionName = "0.1-bipagem"; manifestPlaceholders["appLabel"] = "Radian Bipagem" }
+        if (System.getenv("RADIAN_SO_BIPAGEM") == "1") { applicationId = "com.pacoteemato.app.bipagem"; versionName = "0.1-bipagem"; manifestPlaceholders["appLabel"] = "Radian" }
     }
     buildFeatures { buildConfig = true }
     buildTypes {

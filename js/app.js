@@ -5609,12 +5609,25 @@ document.getElementById('cardRetomarRota').style.display = 'none';
             const width = viewport.width;
             const content = await page.getTextContent();
 
-            const itens = content.items
-              .map(item => ({
-                str: String(item.str || '').replace(/\s+/g, ' ').trim(),
-                x: Number(item.transform?.[4] || 0),
-                y: Number(item.transform?.[5] || 0)
-              }))
+            // Alguns PDFs entregam letras acentuadas como pedaços soltos ("J" "ú" "lio"). Pedaços colados na mesma
+            // linha, sem espaço entre eles, voltam a ser uma palavra só (senão o endereço aparece "J U Lio").
+            const pedacosPdf = [];
+            content.items.forEach(item => {
+              const bruto = String(item.str || '');
+              if (!bruto) return;
+              const x = Number(item.transform?.[4] || 0), y = Number(item.transform?.[5] || 0);
+              const larg = Number(item.width) || 0;
+              const alt = Number(item.height) || Math.abs(Number(item.transform?.[3] || 0)) || 10;
+              const ant = pedacosPdf[pedacosPdf.length - 1];
+              if (ant && !/\s$/.test(ant.bruto) && !/^\s/.test(bruto) && ant.larg > 0 && Math.abs(y - ant.y) <= alt * 0.3 &&
+                  (x - ant.fimX) >= -alt * 0.5 && (x - ant.fimX) <= alt * 0.12) {
+                ant.bruto += bruto; ant.fimX = x + larg;
+              } else {
+                pedacosPdf.push({ bruto, x, y, fimX: x + larg, larg });
+              }
+            });
+            const itens = pedacosPdf
+              .map(p => ({ str: p.bruto.replace(/\s+/g, ' ').trim(), x: p.x, y: p.y }))
               .filter(item => item.str);
 
 

@@ -7,14 +7,18 @@
   const css = doc.createElement('style');
   css.textContent = `
     #moduloRoteirizacao,#moduloInicio,#areaPlanosRenovacao,#rt-fab,.bipagem-close-route,
-    #sidebar [data-pemato-nav],.bipagem-tabs{display:none!important}
+    #sidebar [data-pemato-nav],.bipagem-tabs,.bipagem-area-head,.sidebar-version{display:none!important}
     #moduloBipagem #boxAviso,#activeRouteBipagemCard{display:none!important}
     #soLogo{display:block;width:100px;height:100px;margin:0 auto 6px;animation:so-gira3d 3.6s cubic-bezier(.2,.8,.2,1) infinite;filter:drop-shadow(0 12px 22px rgba(52,211,153,.55))}
     /* o mesmo movimento 3D da abertura do app (rotate3dBox), repetindo com uma pausa */
     @keyframes so-gira3d{0%{transform:perspective(600px) rotateY(-180deg) scale(.2);opacity:0}33%{transform:perspective(600px) rotateY(30deg) scale(1.15);opacity:1}50%{transform:perspective(600px) rotateY(-10deg) scale(.95)}66%,92%{transform:perspective(600px) rotateY(0) scale(1);opacity:1}100%{transform:perspective(600px) rotateY(180deg) scale(.2);opacity:0}}
 
     /* Câmera fixa: a tela não rola e o cartão do pacote tem altura reservada, então nada desce quando se bipa */
-    body.so-cam{overflow:hidden!important;height:100dvh!important}
+    /* nada de rolar a tela: só libera enquanto o teclado está aberto no campo do código */
+    html:has(body.so-trava:not(.so-digitando)),body.so-trava:not(.so-digitando){overflow:hidden!important;overscroll-behavior:none}
+    body.so-trava:not(.so-digitando){height:100dvh!important}
+    body.so-trava #bipagemScannerView,body.so-trava #elCameraViewport,body.so-trava #reader{touch-action:none}
+    body:not(.so-cam) #soLogo{display:none}
     body.so-cam .bipagem-area-head,body.so-cam .hero-banner{display:none!important}
     body.so-cam #soLogo{width:64px;height:64px;margin:0 auto 2px}
     body.so-cam #cardResult{display:none!important;height:128px;padding:8px 12px!important;overflow:hidden;margin-bottom:8px!important;box-sizing:border-box}
@@ -92,6 +96,8 @@
   /* Câmera fixa */
   const cam = () => doc.body.dataset.pematoModule === 'bipagem' && $('bipagemScannerView')?.offsetParent !== null && $('areaExecucao')?.style.display !== 'none';
   function ajustar() {
+    const vistaScanner = doc.body.dataset.pematoModule === 'bipagem' && $('bipagemScannerView')?.offsetParent !== null;
+    doc.body.classList.toggle('so-trava', vistaScanner);
     const on = cam(); doc.body.classList.toggle('so-cam', on);
     if (!on) return;
     if (doc.activeElement === $('inputManual')) return; // teclado aberto não mexe na câmera
@@ -186,6 +192,8 @@
     const campo = $('inputManual'); if (!campo) return;
     campo.placeholder = 'Digite o código ou os 4 últimos números';
     campo.setAttribute('inputmode', 'text');
+    campo.addEventListener('focus', () => doc.body.classList.add('so-digitando'));
+    campo.addEventListener('blur', () => { doc.body.classList.remove('so-digitando'); setTimeout(() => { global.scrollTo(0, 0); ajustar(); }, 250); });
     campo.addEventListener('change', e => {
       const v = campo.value.trim().toUpperCase().replace(/\s+/g, '');
       if (!v || /^BR\d{12}[A-Z0-9]$/.test(v) || v.length < 4) return; // código inteiro: segue o fluxo normal do app
