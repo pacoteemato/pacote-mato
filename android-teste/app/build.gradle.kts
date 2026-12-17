@@ -20,8 +20,8 @@ android {
         manifestPlaceholders["appLabel"] = "@string/app_name"
         // Variante "Radian Bipagem" (RADIAN_SO_BIPAGEM=1): só a bipagem, instala ao lado do app completo de teste.
         if (System.getenv("RADIAN_SO_BIPAGEM") == "1") { applicationId = "com.pacoteemato.app.bipagem"; versionName = "0.1-bipagem"; manifestPlaceholders["appLabel"] = "Radian" }
-        // Versão da LOJA (RADIAN_PRODUCAO=1): substitui o app antigo no Google Play (mesmo applicationId, versionCode maior). Sai SEM assinatura: assina-se no PC do dono.
-        if (System.getenv("RADIAN_PRODUCAO") == "1") { applicationId = "com.pacoteemato.app"; versionCode = 13; versionName = "2.0.0" }
+        // Versão da LOJA (RADIAN_PRODUCAO=1): app NOVO no Google Play (pacote próprio do Radian). Sai SEM assinatura: assina-se no PC do dono.
+        if (System.getenv("RADIAN_PRODUCAO") == "1") { applicationId = "com.radianapp.bipagem"; versionCode = 1; versionName = "2.0.0" }
     }
     buildFeatures { buildConfig = true }
     buildTypes {

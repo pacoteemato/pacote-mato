@@ -25,7 +25,7 @@
  *   POST /assinatura/verificar  {purchaseToken}  -> confere compra nova, confirma e libera
  *   GET  /assinatura/estado                       -> estado atual; renova consultando o Play quando perto de vencer
  */
-const PACOTE_PADRAO = 'com.pacoteemato.app';
+const PACOTE_PADRAO = 'com.radianapp.bipagem';
 const PRODUTO_PADRAO = 'pacote_emato_premium';
 const ORIGEM_PADRAO = 'https://appassets.androidplatform.net';
 const ESTADOS_COM_ACESSO = new Set(['SUBSCRIPTION_STATE_ACTIVE', 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD', 'SUBSCRIPTION_STATE_CANCELED']);

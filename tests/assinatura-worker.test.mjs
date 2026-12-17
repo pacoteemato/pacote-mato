@@ -59,7 +59,7 @@ const playOk = (uid, extra = {}) => ({ subscriptionState: 'SUBSCRIPTION_STATE_AC
   { const n4 = nuvem({ uid: '444444444444' }); await tratar(pedidoSessao({ dispositivo: 'abc' }), env, n4.f); assert.equal(Number(n4.docs['contas_google/444444444444'].testeAteEm.integerValue), 1); }
   // Play Integrity obrigatório: emulador/app adulterado não ganha teste; aparelho genuíno ganha
   { const envI = { ...env, INTEGRIDADE_OBRIGATORIA: '1' }; const nonce = 'N'.repeat(24);
-    const bom = { tokenPayloadExternal: { requestDetails: { requestPackageName: 'com.pacoteemato.app', nonce, timestampMillis: String(Date.now()) }, appIntegrity: { appRecognitionVerdict: 'PLAY_RECOGNIZED' }, deviceIntegrity: { deviceRecognitionVerdict: ['MEETS_DEVICE_INTEGRITY'] } } };
+    const bom = { tokenPayloadExternal: { requestDetails: { requestPackageName: 'com.radianapp.bipagem', nonce, timestampMillis: String(Date.now()) }, appIntegrity: { appRecognitionVerdict: 'PLAY_RECOGNIZED' }, deviceIntegrity: { deviceRecognitionVerdict: ['MEETS_DEVICE_INTEGRITY'] } } };
     const ruim = JSON.parse(JSON.stringify(bom)); ruim.tokenPayloadExternal.deviceIntegrity.deviceRecognitionVerdict = [];
     const mk = (uid, payload) => { const n = nuvem({ uid }); const f0 = n.f; n.f = async (u, o) => String(u).includes('playintegrity') ? { ok: true, status: 200, json: async () => payload } : f0(u, o); return n; };
     const a = mk('555555555555', bom); await tratar(pedidoSessao({ dispositivo: 'b'.repeat(64), integridade: { token: 'tk', nonce } }), envI, a.f); assert.ok(Number(a.docs['contas_google/555555555555'].testeAteEm.integerValue) > Date.now(), 'aparelho genuíno ganha teste');
