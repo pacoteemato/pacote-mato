@@ -19,24 +19,43 @@
     const owner = new Map();
     const duplicados = [];
     (rota?.paradas || []).forEach(p => {
+      const chave = chaveFisicaBipagem(p); // o mesmo código repetido no mesmo endereço não é erro
       (p.pacotes || []).forEach(codigo => {
         const c = String(codigo || '').trim();
         if (!c) return;
-        if (owner.has(c) && owner.get(c) !== p.id) duplicados.push(c);
-        else owner.set(c, p.id);
+        if (owner.has(c) && owner.get(c) !== chave) duplicados.push(c);
+        else owner.set(c, chave);
       });
     });
     return [...new Set(duplicados)];
   }
 
+  // Formas de escrever a mesma coisa: "R. Dr. Sto Amaro" e "Rua Doutor Santo Amaro" são a mesma rua.
+  const PALAVRAS = {
+    r:'rua', av:'avenida', avn:'avenida', avda:'avenida', tv:'travessa', trav:'travessa', al:'alameda', pc:'praca', pca:'praca',
+    rod:'rodovia', est:'estrada', estr:'estrada', lg:'largo', vl:'vila', dr:'doutor', dra:'doutora', prof:'professor', profa:'professora',
+    eng:'engenheiro', cel:'coronel', cap:'capitao', ten:'tenente', sgt:'sargento', gen:'general', mal:'marechal', pres:'presidente',
+    gov:'governador', sen:'senador', dep:'deputado', ver:'vereador', des:'desembargador', pe:'padre', sto:'santo', sta:'santa',
+    cons:'conselheiro', com:'comendador', jd:'jardim'
+  };
+  const semAcento = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
   function chaveFisicaBipagem(p) {
-    const endereco = String(p?.logradouro || p?.enderecoFonte || p?.enderecoOriginal || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-    const numero = String(p?.numero || (endereco.match(/\b\d+[a-z]?\b/i) || [''])[0] || '').toLowerCase();
-    let rua = endereco;
-    if (numero) rua = rua.replace(new RegExp(`\\b${numero.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}\\b.*$`,'i'),'');
-    rua = rua.replace(/\b(ap|apto|apartamento|casa|bloco|sala|loja|suite|fundos|frente)\b.*$/i,'').replace(/(?:[^\p{L}\p{M}\p{N}]|[ªºµ²³¹¼½¾])+/gu,' ').trim();
-    return rua && numero ? `${rua}_${numero}` : `parada_${String(p?.id || '')}`;
+    const endereco = semAcento(p?.logradouro || p?.enderecoFonte || p?.enderecoOriginal).replace(/\bn\s*[º°]\.?|\b(no|num|numero)\b\.?(?=\s*\d)|\bn\.(?=\s*\d)|[º°]/g, ' ');
+    const aposVirgula = endereco.match(/,\s*(\d+[a-z]?)\b/);
+    const bruto = semAcento(p?.numero).replace(/[^a-z0-9]/g, '') || (aposVirgula || [])[1] || (endereco.match(/\s(\d+[a-z]?)\s*(?:$|[,\-])/) || [])[1] || '';
+    const numero = bruto.replace(/^0+(?=\d)/, '');
+    if (!/\d/.test(numero)) return `parada_${String(p?.id || '')}`; // sem número (S/N) nunca junta
+    // o nome da rua é o que vem antes do número do imóvel (e não de um número que faz parte do nome, como "Rua 10, 10")
+    let corte = endereco.search(new RegExp(`,\\s*0*${numero}\\b`));
+    if (corte < 0) { const todos = [...endereco.matchAll(new RegExp(`\\b0*${numero}\\b`, 'g'))]; corte = todos.length ? todos[todos.length - 1].index : endereco.length; }
+    const rua = endereco.slice(0, corte)
+      .replace(/\b(ap|apto|apartamento|casa|bloco|sala|loja|suite|fundos|frente)\b.*$/, '')
+      .replace(/[^a-z0-9]+/g, ' ').trim().split(' ')
+      .filter(t => t && !['da','de','do','das','dos','e'].includes(t))
+      .map(t => PALAVRAS[t] || t).join(' ');
+    const cidade = semAcento(p?.cidade).replace(/[^a-z0-9]+/g, '');
+    return rua ? `${rua}_${numero}${cidade ? '_' + cidade : ''}` : `parada_${String(p?.id || '')}`;
   }
 
   function nomeFisicoBipagem(p) {
@@ -208,6 +227,7 @@
   global.addEventListener('pemato:rota:salva', atualizar);
 
   global.PacoteEMatoBipagemBridge = Object.freeze({
+    chaveFisicaBipagem,
     prepararRotaAtivaParaBipagem,
     atualizar,
     sincronizarBipagemNoStore

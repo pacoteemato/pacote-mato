@@ -365,6 +365,9 @@
     let campo = '';
     let aspas = false;
     const s = String(texto || '').replace(/^\uFEFF/, '');
+    // Um separador só por arquivo, escolhido pelo cabeçalho: no CSV com ";" (Excel em português) a vírgula faz parte do endereço.
+    const cabecalho = s.split('\n', 1)[0].replace(/"[^"]*"/g, '');
+    const sep = ['\t', ';', ','].reduce((a, b) => cabecalho.split(b).length > cabecalho.split(a).length ? b : a);
     for (let i = 0; i < s.length; i++) {
       const ch = s[i];
       if (aspas) {
@@ -372,7 +375,7 @@
         else if (ch === '"') aspas = false;
         else campo += ch;
       } else if (ch === '"') aspas = true;
-      else if (ch === ',' || ch === ';' || ch === '\t') { row.push(campo); campo = ''; }
+      else if (ch === sep) { row.push(campo); campo = ''; }
       else if (ch === '\n') { row.push(campo.replace(/\r$/, '')); linhas.push(row); row = []; campo = ''; }
       else campo += ch;
     }
@@ -415,9 +418,9 @@
 
   function parseWorksheet(xml, sharedStrings) {
     const rows = [];
-    String(xml || '').replace(/<row\b[^>]*>([\s\S]*?)<\/row>/gi, (_, blocoRow) => {
+    String(xml || '').replace(/<row\b(?:[^>]*\/>|[^>]*>([\s\S]*?)<\/row>)/gi, (_, blocoRow = '') => {
       const row = [];
-      String(blocoRow).replace(/<c\b([^>]*)>([\s\S]*?)<\/c>/gi, (_c, attrs, corpo) => {
+      String(blocoRow).replace(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/gi, (_c, attrs, corpo = '') => {
         const ref = attr(attrs, 'r');
         const index = colunaParaIndice(ref);
         const tipo = attr(attrs, 't').toLowerCase();
@@ -536,7 +539,9 @@
     const buffer = await file.arrayBuffer();
 
     if (nome.endsWith('.csv')) {
-      const texto = new TextDecoder('utf-8').decode(buffer);
+      let texto;
+      try { texto = new TextDecoder('utf-8', { fatal: true }).decode(buffer); }
+      catch (_) { texto = new TextDecoder('windows-1252').decode(buffer); } // CSV salvo pelo Excel no Windows
       return { matriz: parseCsv(texto), sheetName: 'CSV', engine: 'csv-nativo' };
     }
 

@@ -4127,6 +4127,9 @@ document.getElementById('cardRetomarRota').style.display = 'none';
       t = t
         // Circuit pode usar "Rua:" e "Av:"; o dois-pontos nao faz parte da via.
         .replace(/\b(Rua|R|Av|Avenida|Travessa|Tv)\s*:\s*/gi, '$1 ')
+        // "r.das Flores" e "nº 10" são o mesmo que "R. das Flores" e "10"
+        .replace(/\b(R|Av|Tv|Al)\.(?=[A-Za-zÀ-ÿ])/gi, '$1. ')
+        .replace(/\s*,?\s*\b(?:n\s*[º°]\.?|n\.|num\.|n[uú]mero)\s*(?=\d)/gi, ', ')
         .replace(/\bAT[A-Z0-9]{8,30}\s*;?/gi, ' ')
         .replace(/B[\s._-]*R[\s._-]*(?:\d[\s._-]*){12}[A-Z0-9]\s*;?/gi, ' ')
         .replace(/B[\s._-]*R[\s._-]*(?:\d[\s._-]*){12}(?![A-Z0-9])\s*;?/gi, ' ')
