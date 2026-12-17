@@ -3,6 +3,10 @@
  * Só entra no APK com RADIAN_SO_BIPAGEM=1. */
 (function (global) {
   'use strict';
+  /* Endereço do servidor de assinatura (cloudflare/radian-assinatura-worker.js). Vazio enquanto ele não for publicado. */
+  const ASSINATURA_URL = '';
+  /* true: mostra "Entrar sem conta" (APK de teste). Na versão da loja deve ser false. */
+  const MODO_TESTE = true;
   const doc = document, $ = id => doc.getElementById(id), LS = global.localStorage;
   const css = doc.createElement('style');
   css.textContent = `
@@ -267,26 +271,92 @@
     }
     const pdf = $('btnUploadTxt'); if (pdf) pdf.textContent = 'Escolher PDF da rota';
     menuLateral(); cameraFixa(); modalParadas(); buscaManual(); fimDeRota();
-    doc.addEventListener('click', e => { if (e.target.closest && e.target.closest('.sidebar-signout')) LS.removeItem('rt_local'); }, true);
+    doc.addEventListener('click', e => { if (e.target.closest && e.target.closest('.sidebar-signout')) { ['rt_local', 'so_sessao', 'so_acesso'].forEach(k => LS.removeItem(k)); } }, true);
     new MutationObserver(soBipagem).observe(doc.body, { attributes: true, attributeFilter: ['data-pemato-module'] });
     soBipagem(); setTimeout(soBipagem, 1500);
     telaDeEntrada();
   }
 
-  /* Tela de entrada: nome e Google, sem login por número. */
+  /* ===== Conta Google + assinatura pelo Google Play =====
+   Login: o Android abre a seleção de conta Google e devolve o token; o servidor confere com o Google e devolve uma sessão.
+   Assinatura: o app abre a compra do Google Play; o servidor confere a compra no Google e só ele libera o acesso. */
+  const aviso = m => global.notificar ? global.notificar(m) : console.log(m);
+  const sessao = () => LS.getItem('so_sessao') || '';
+  const contaId = () => (sessao().split('.')[1] || '');
+  const acessoValido = () => { try { const a = JSON.parse(LS.getItem('so_acesso') || 'null'); return !!(a && a.ativo && a.expiraEm > Date.now()); } catch (_) { return false; } };
+  const nativo = n => global.Android && typeof global.Android[n] === 'function';
+  async function api(caminho, corpo) {
+    if (!ASSINATURA_URL) throw new Error('semservidor');
+    const r = await fetch(ASSINATURA_URL + caminho, { method: corpo ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', ...(sessao() ? { Authorization: 'Bearer ' + sessao() } : {}) }, body: corpo ? JSON.stringify(corpo) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401) { LS.removeItem('so_sessao'); LS.removeItem('so_acesso'); throw new Error('sessaoexpirada'); }
+    if (!r.ok) throw new Error(j.erro || 'falha');
+    return j;
+  }
+  const guardarAcesso = j => LS.setItem('so_acesso', JSON.stringify({ ativo: !!j.ativo, expiraEm: Number(j.expiraEm) || 0, em: Date.now() }));
+  async function conferirAssinatura(tentarRestaurar) {
+    if (!sessao()) return false;
+    try {
+      const j = await api('/assinatura/estado'); guardarAcesso(j);
+      if (j.ativo) return true;
+      if (tentarRestaurar && nativo('restaurarAssinaturaRadian')) { global.Android.restaurarAssinaturaRadian(); }
+      return false;
+    } catch (e) { return acessoValido(); } // sem internet: vale o último estado confirmado, até o vencimento
+  }
+  async function verificarCompra(token) {
+    try { const j = await api('/assinatura/verificar', { purchaseToken: token }); guardarAcesso(j); if (j.ativo) aviso('Assinatura ativa. Bem-vindo ao Radian!'); else aviso('Essa assinatura não está ativa.'); }
+    catch (e) { aviso(e.message === 'compra_de_outra_conta' ? 'Essa assinatura pertence a outra conta Google.' : 'Não consegui confirmar a assinatura agora. Tente de novo em instantes.'); }
+    ver();
+  }
+  global.PEMATO_ASSINATURA = {
+    async resultado(r) {
+      const st = r && r.status;
+      if (st === 'COMPRADA' && r.purchaseToken) return verificarCompra(r.purchaseToken);
+      if (st === 'CANCELADA') return aviso('Assinatura cancelada. Você pode assinar quando quiser.');
+      if (st === 'PENDENTE') return aviso('Pagamento pendente. Assim que o Google confirmar, o acesso é liberado.');
+      if (st === 'SEM_ASSINATURA') return;
+      aviso('Não foi possível abrir a assinatura agora (' + (st || 'erro') + ').');
+    }
+  };
+  /* O Android devolve aqui o token da conta Google escolhida */
+  global.PEMATO_LOGIN_GOOGLE_V81 = {
+    async receberToken(token) {
+      try {
+        const j = await api('/sessao', { idToken: token });
+        LS.setItem('so_sessao', j.sessao);
+        await conferirAssinatura(true);
+      } catch (e) { aviso(e.message === 'semservidor' ? 'A assinatura ainda não está configurada neste aplicativo.' : 'Não consegui entrar com o Google. Tente de novo.'); }
+      ver();
+    },
+    erro(m) { aviso(m || 'Login com Google cancelado.'); }
+  };
+  async function sha256(t) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join(''); }
+
+  let ver = () => {};
   function telaDeEntrada() {
     const e = doc.createElement('div'); e.id = 'soEntrar';
-    e.innerHTML = `<div style="flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center"><img src="assets/brand/radian-mark-green.png" alt="" style="width:130px;height:130px;margin:0 auto 4px;display:block"><div>${nomeRadian(210, '#07a31a')}</div><p class="so-sub" style="margin-top:14px">Bipagem rápida, seu corre mais rápido.</p></div>
-      <button type="button" class="so-botao" id="soGoogle">Continuar com Google</button><button type="button" class="so-botao so-fraco" id="soTeste">Entrar sem conta (modo teste)</button>`;
+    e.innerHTML = '<div id="soEntrarTopo" style="flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center"><img src="assets/brand/radian-mark-green.png" alt="" style="width:130px;height:130px;margin:0 auto 4px;display:block"><div>' + nomeRadian(210, '#07a31a') + '</div><p class="so-sub" style="margin-top:14px" id="soSub">Bipagem rápida, seu corre mais rápido.</p></div>' +
+      '<div id="soBotoesLogin"><button type="button" class="so-botao" id="soGoogle">Continuar com Google</button>' + (MODO_TESTE ? '<button type="button" class="so-botao so-fraco" id="soTeste">Entrar sem conta (modo teste)</button>' : '') + '</div>' +
+      '<div id="soBotoesAssinar" style="display:none"><button type="button" class="so-botao" id="soAssinar">Assinar pelo Google Play</button><button type="button" class="so-botao so-fraco" id="soRestaurar">Já assinei: restaurar</button><button type="button" class="so-botao so-fraco" id="soTrocar" style="border:0">Usar outra conta Google</button></div>';
     doc.body.appendChild(e);
-    $('soGoogle').onclick = () => global.notificar && global.notificar('O login com Google funciona na versão oficial do app.');
-    $('soTeste').onclick = () => { LS.setItem('rt_local', '1'); ver(); };
-    const ver = () => {
+    $('soGoogle').onclick = () => { if (nativo('entrarContaGoogleV81')) global.Android.entrarContaGoogleV81(); else aviso('O login com Google funciona no aplicativo da loja.'); };
+    if ($('soTeste')) $('soTeste').onclick = () => { LS.setItem('rt_local', '1'); ver(); };
+    $('soAssinar').onclick = async () => { if (!nativo('assinarRadian')) return aviso('A assinatura funciona no aplicativo da loja.'); global.Android.assinarRadian(await sha256(contaId())); };
+    $('soRestaurar').onclick = async () => { if (await conferirAssinatura(true)) ver(); else if (!nativo('restaurarAssinaturaRadian')) aviso('Nenhuma assinatura encontrada.'); };
+    $('soTrocar').onclick = () => { ['so_sessao', 'so_acesso'].forEach(k => LS.removeItem(k)); ver(); };
+    ver = () => {
       const tela = $('telaBloqueio');
-      if (LS.getItem('rt_local') === '1') { if (tela) tela.style.setProperty('display', 'none', 'important'); e.style.display = 'none'; return; }
-      e.style.display = tela && getComputedStyle(tela).display !== 'none' ? 'flex' : 'none';
+      const liberado = LS.getItem('rt_local') === '1' || acessoValido();
+      if (liberado) { if (tela) tela.style.setProperty('display', 'none', 'important'); e.style.display = 'none'; return; }
+      const precisaAssinar = !!sessao();
+      $('soBotoesLogin').style.display = precisaAssinar ? 'none' : 'block';
+      $('soBotoesAssinar').style.display = precisaAssinar ? 'block' : 'none';
+      $('soSub').textContent = precisaAssinar ? 'Assine para usar a bipagem. Cancele quando quiser, pelo Google Play.' : 'Bipagem rápida, seu corre mais rápido.';
+      e.style.display = precisaAssinar || (tela && getComputedStyle(tela).display !== 'none') ? 'flex' : 'none';
     };
     ver(); setInterval(ver, 700);
+    if (sessao() && !acessoValido()) conferirAssinatura(false).then(ver);
+    setInterval(() => { if (sessao()) conferirAssinatura(false).then(ver); }, 6 * 3600 * 1000);
   }
   if (doc.readyState === 'complete') montar(); else global.addEventListener('load', montar, { once: true });
 })(window);

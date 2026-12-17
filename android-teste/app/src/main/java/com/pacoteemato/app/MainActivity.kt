@@ -78,6 +78,10 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var catalogoGooglePlayInterno: GooglePlayCatalogo? = null
     private val catalogoGooglePlay: GooglePlayCatalogo
         get() = catalogoGooglePlayInterno ?: GooglePlayCatalogo(this).also { catalogoGooglePlayInterno = it }
+    // Assinatura real pelo Google Play (o acesso só é liberado pelo servidor de assinatura).
+    private var assinaturaPlayInterna: AssinaturaPlay? = null
+    private val assinaturaPlay: AssinaturaPlay
+        get() = assinaturaPlayInterna ?: AssinaturaPlay(this).also { assinaturaPlayInterna = it }
     private var consultaDebugBillingFeita = false
     // ETAPA 109B: somente teste do vinculo Firebase WebView -> Worker.
     // O identificador fica somente em memoria e NAO e usado para compras.
@@ -929,6 +933,28 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         fun entrarContaGoogleV81() {
             if (BuildConfig.RADIAN_TESTE) return
             runOnUiThread { selecionarGoogleParaVinculo(modoLogin = true) }
+        }
+
+        /** Abre a assinatura do Google Play. O resultado volta em window.PEMATO_ASSINATURA.resultado({...}). */
+        @JavascriptInterface
+        fun assinarRadian(contaOfuscada: String?) {
+            runOnUiThread {
+                if (!paginaPrincipalConfiavel()) return@runOnUiThread
+                assinaturaPlay.comprar(contaOfuscada.orEmpty()) { r ->
+                    if (paginaPrincipalConfiavel()) webView.evaluateJavascript("window.PEMATO_ASSINATURA?.resultado($r)", null)
+                }
+            }
+        }
+
+        /** Já tem assinatura neste Google Play? Devolve o token para o servidor conferir (nunca libera sozinho). */
+        @JavascriptInterface
+        fun restaurarAssinaturaRadian() {
+            runOnUiThread {
+                if (!paginaPrincipalConfiavel()) return@runOnUiThread
+                assinaturaPlay.restaurar { r ->
+                    if (paginaPrincipalConfiavel()) webView.evaluateJavascript("window.PEMATO_ASSINATURA?.resultado($r)", null)
+                }
+            }
         }
 
         @JavascriptInterface
@@ -2407,6 +2433,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         // Billing de teste separado; nÃ£o interfere na limpeza da WebView, cÃ¢mera ou voz.
         compraGooglePlayTeste109L?.fechar()
         compraGooglePlayTeste109L = null
+        assinaturaPlayInterna?.fechar()
+        assinaturaPlayInterna = null
         catalogoGooglePlayInterno?.fechar()
         catalogoGooglePlayInterno = null
         super.onDestroy()
