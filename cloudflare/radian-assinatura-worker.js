@@ -10,11 +10,14 @@
  *   FIREBASE_PROJECT_ID   id do projeto Firebase (só onde o Firestore guarda as assinaturas)
  *   SA_EMAIL              e-mail da conta de serviço (acesso à Play Developer API e ao Firestore)
  *   SA_PRIVATE_KEY        chave privada da conta de serviço (PEM) — SEGREDO
+ *   INTEGRIDADE_OBRIGATORIA  "1" na loja: o teste grátis só vale em aparelho/app genuínos (Play Integrity)
  *   PACOTE (opcional)     padrão com.pacoteemato.app
  *   PRODUTO (opcional)    padrão pacote_emato_premium
  *   ORIGEM_PERMITIDA      padrão https://appassets.androidplatform.net (o WebView do app)
  *
- * Teste grátis de 10 dias no primeiro login de cada conta Google (nunca reinicia: o registro da conta fica guardado).
+ * Teste grátis de 10 dias: uma vez por conta Google E uma vez por aparelho (limpar dados do app, reinstalar ou criar outra
+ * conta Google no mesmo aparelho NÃO dá outro teste: o servidor lembra). Só concede o teste se o aparelho for identificado
+ * e, com INTEGRIDADE_OBRIGATORIA=1, se o Play Integrity confirmar app original em aparelho genuíno.
  * A conta é a conta Google (campo "sub"), sem mexer no login por WhatsApp do site nem no Firebase Auth.
  * Rotas:
  *   POST /sessao                 {idToken do Google} -> confere com o Google e devolve a sessão do app (60 dias)
@@ -85,9 +88,25 @@ async function validarTokenGoogle(env, idToken, f) {
   const r = await f('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(idToken));
   if (!r.ok) return null;
   const j = await r.json();
-  const bom = j.aud === env.GOOGLE_CLIENT_ID && Number(j.exp) * 1000 > Date.now() && /^\d{5,40}$/.test(String(j.sub || '')) &&
+  const verificado = j.email_verified === true || j.email_verified === 'true';
+  const bom = verificado && j.aud === env.GOOGLE_CLIENT_ID && Number(j.exp) * 1000 > Date.now() && /^\d{5,40}$/.test(String(j.sub || '')) &&
     ['accounts.google.com', 'https://accounts.google.com'].includes(j.iss);
   return bom ? { sub: String(j.sub), email: String(j.email || '') } : null;
+}
+
+/** Play Integrity: o app veio da Play, não foi modificado e roda em aparelho genuíno (não emulador/adulterado). */
+export function integridadeBoa(p, { pacote, nonce, agora = Date.now() }) {
+  const t = p && p.tokenPayloadExternal; if (!t) return false;
+  const req = t.requestDetails || {}, app = t.appIntegrity || {}, dev = t.deviceIntegrity || {};
+  return req.requestPackageName === pacote && req.nonce === nonce && Math.abs(agora - Number(req.timestampMillis)) < 5 * 60000 &&
+    app.appRecognitionVerdict === 'PLAY_RECOGNIZED' && (dev.deviceRecognitionVerdict || []).includes('MEETS_DEVICE_INTEGRITY');
+}
+async function integridadeConfere(env, integ, f) {
+  if (!integ || typeof integ.token !== 'string' || typeof integ.nonce !== 'string' || integ.nonce.length < 16) return false;
+  const t = await tokenDeServico(env, 'https://www.googleapis.com/auth/playintegrity', f);
+  const pacote = env.PACOTE || PACOTE_PADRAO;
+  const r = await f(`https://playintegrity.googleapis.com/v1/${pacote}:decodeIntegrityToken`, { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ integrity_token: integ.token }) });
+  return r.ok ? integridadeBoa(await r.json(), { pacote, nonce: integ.nonce }) : false;
 }
 
 /** Interpreta a resposta do Play (subscriptionsv2). Função pura, fácil de testar. */
@@ -156,12 +175,19 @@ export async function tratar(req, env, f = fetch) {
   const produto = env.PRODUTO || PRODUTO_PADRAO;
   try {
     if (req.method === 'POST' && url.pathname === '/sessao') {
-      const { idToken } = await req.json().catch(() => ({}));
+      const { idToken, dispositivo, integridade } = await req.json().catch(() => ({}));
       const g = await validarTokenGoogle(env, idToken, f);
       if (!g) return json({ erro: 'login_google_invalido' }, 401, cors);
       const existente = await lerDoc(env, 'contas_google', g.sub, f);
       const campos = { uid: g.sub, email: g.email, ultimaEntradaEm: Date.now() };
-      if (!existente) campos.testeAteEm = Date.now() + TESTE_DIAS * 86400000; // conta nova: ganha o teste, uma vez só
+      if (!existente) {
+        // Conta nova só ganha o teste se o aparelho for identificado, genuíno e nunca tiver usado o teste. testeAteEm=1 -> teste já usado/negado.
+        let pode = typeof dispositivo === 'string' && /^[0-9a-f]{64}$/.test(dispositivo);
+        if (pode && env.INTEGRIDADE_OBRIGATORIA === '1') pode = await integridadeConfere(env, integridade, f);
+        if (pode) pode = !(await lerDoc(env, 'dispositivos', dispositivo, f));
+        campos.testeAteEm = pode ? Date.now() + TESTE_DIAS * 86400000 : 1;
+        if (pode) await gravarDoc(env, 'dispositivos', dispositivo, { uid: g.sub, criadoEm: Date.now() }, f);
+      }
       await gravarDoc(env, 'contas_google', g.sub, campos, f);
       return json({ sessao: await criarSessao(env, g.sub), email: g.email }, 200, cors);
     }

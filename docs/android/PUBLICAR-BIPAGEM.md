@@ -36,3 +36,17 @@ Limites: o painel do dono ainda não lista `contas_google`; o app compilou na nu
 - Login com Google ganha **10 dias grátis, uma única vez por conta Google** (o servidor grava o fim do teste na conta; novo login nunca reinicia). Quem cria outra conta Google ganha outro teste: limite conhecido.
 - Depois: **R$ 9,99/mês** pelo Google Play, renovação automática, cancelamento pela Play Store. O app mostra aviso claro de cobrança.
 - **No Play Console**: o preço do plano base `mensal` hoje é R$ 20,00; precisa ser R$ 9,99 (criar/ajustar o plano; o app compra o plano base, sem oferta de teste da Play para não dar teste em dobro; a oferta antiga `teste-gratis-20d` deve ficar desativada).
+
+### Proteção contra abuso do teste grátis (17/12/2026)
+O teste é decidido **só no servidor**; o app não decide nada. "Limpar armazenamento" (opção do próprio Android, não do app) não adianta: ao entrar de novo o servidor reconhece a conta e o aparelho.
+| Tentativa de burlar | Resultado |
+|---|---|
+| Limpar dados / reinstalar e entrar com a mesma conta | mesma conta: sem novo teste |
+| Criar outra conta Google no mesmo aparelho | aparelho já usou o teste (ANDROID_ID, sobrevive a limpar dados): sem teste |
+| Chamar o servidor por fora do app, sem identificar o aparelho | sem teste |
+| Inventar identificador de aparelho / app modificado / emulador | com Play Integrity ligado (INTEGRIDADE_OBRIGATORIA=1): sem teste |
+| Voltar o relógio do celular | o app exige nova confirmação do servidor |
+| Ficar offline para estender | a confirmação vale 3 dias; depois exige internet |
+| Sessão ou compra forjada / token de outro app / e-mail não verificado | recusados (testado) |
+**Limites que não dá para fechar de graça:** reset de fábrica, ou usar outro celular físico, dá outro teste; e quem tem muitos celulares/contas pode repetir. É o limite de qualquer teste grátis sem cadastro com documento.
+**Passo seu:** ligar a Play Integrity API no projeto Google Cloud (cota gratuita) e definir INTEGRIDADE_OBRIGATORIA=1 no Worker da loja.

@@ -58,6 +58,7 @@ dependencies {
     implementation("com.google.zxing:core:3.5.3")
     // Mantidos só para o código herdado compilar; sem google-services ficam inertes nesta variante.
     implementation("com.android.billingclient:billing:9.1.0")
+    implementation("com.google.android.play:integrity:1.4.0") // prova de app original/aparelho genuíno (teste grátis uma vez só)
     implementation(platform("com.google.firebase:firebase-bom:34.19.0"))
     implementation("com.google.firebase:firebase-auth")
     implementation("androidx.credentials:credentials:1.3.0")

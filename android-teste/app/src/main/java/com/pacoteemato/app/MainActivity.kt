@@ -935,6 +935,32 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             runOnUiThread { selecionarGoogleParaVinculo(modoLogin = true) }
         }
 
+        /** Identificador do aparelho (SHA-256 do ANDROID_ID): sobrevive a "limpar dados" e a reinstalar; só muda com reset de fábrica. Ligado ao teste grátis no servidor. */
+        @JavascriptInterface
+        fun idDispositivoRadian(): String {
+            return try {
+                val bruto = android.provider.Settings.Secure.getString(contentResolver, android.provider.Settings.Secure.ANDROID_ID).orEmpty()
+                if (bruto.isBlank()) "" else java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(("radian:" + bruto).toByteArray()).joinToString("") { "%02x".format(it) }
+            } catch (_: Exception) { "" }
+        }
+
+        /** Play Integrity: prova ao servidor que o app é o original da Play e roda em aparelho genuíno. Resposta em window.PEMATO_INTEGRIDADE.resultado({token}|{erro}). */
+        @JavascriptInterface
+        fun obterIntegridadeRadian(nonce: String?) {
+            runOnUiThread {
+                if (!paginaPrincipalConfiavel()) return@runOnUiThread
+                fun devolver(corpo: JSONObject) { if (paginaPrincipalConfiavel()) webView.evaluateJavascript("window.PEMATO_INTEGRIDADE?.resultado($corpo)", null) }
+                try {
+                    val pedido = com.google.android.play.core.integrity.IntegrityTokenRequest.builder().setNonce(nonce.orEmpty()).build()
+                    com.google.android.play.core.integrity.IntegrityManagerFactory.create(applicationContext)
+                        .requestIntegrityToken(pedido)
+                        .addOnSuccessListener { devolver(JSONObject().put("token", it.token())) }
+                        .addOnFailureListener { devolver(JSONObject().put("erro", it.javaClass.simpleName)) }
+                } catch (e: Exception) { devolver(JSONObject().put("erro", e.javaClass.simpleName)) }
+            }
+        }
+
         /** Abre a assinatura do Google Play. O resultado volta em window.PEMATO_ASSINATURA.resultado({...}). */
         @JavascriptInterface
         fun assinarRadian(contaOfuscada: String?) {

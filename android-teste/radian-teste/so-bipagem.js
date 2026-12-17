@@ -289,7 +289,22 @@
   const aviso = m => global.notificar ? global.notificar(m) : console.log(m);
   const sessao = () => LS.getItem('so_sessao') || '';
   const contaId = () => (sessao().split('.')[1] || '');
-  const acessoValido = () => { try { const a = JSON.parse(LS.getItem('so_acesso') || 'null'); return !!(a && a.ativo && a.expiraEm > Date.now()); } catch (_) { return false; } };
+  /* O acesso guardado no aparelho só vale se foi confirmado pelo servidor há menos de 3 dias e o relógio não foi voltado para trás */
+  const acessoValido = () => {
+    try {
+      const a = JSON.parse(LS.getItem('so_acesso') || 'null'), visto = Number(LS.getItem('so_visto')) || 0;
+      if (Date.now() < visto - 3600000) return false; // relógio voltado: exige nova confirmação do servidor
+      return !!(a && a.ativo && a.expiraEm > Date.now() && Date.now() - a.em < 3 * 86400000);
+    } catch (_) { return false; }
+  };
+  const marcarRelogio = () => { const v = Number(LS.getItem('so_visto')) || 0; if (Date.now() > v) LS.setItem('so_visto', String(Date.now())); };
+  let esperaIntegridade = null;
+  global.PEMATO_INTEGRIDADE = { resultado(r) { if (esperaIntegridade) esperaIntegridade(r); } };
+  function pedirIntegridade() {
+    if (!global.Android || typeof global.Android.obterIntegridadeRadian !== 'function') return Promise.resolve(null);
+    const bytes = crypto.getRandomValues(new Uint8Array(24)), nonce = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return new Promise(res => { const t = setTimeout(() => { esperaIntegridade = null; res(null); }, 12000); esperaIntegridade = r => { clearTimeout(t); esperaIntegridade = null; res(r && r.token ? { token: r.token, nonce } : null); }; global.Android.obterIntegridadeRadian(nonce); });
+  }
   const nativo = n => global.Android && typeof global.Android[n] === 'function';
   async function api(caminho, corpo) {
     if (!ASSINATURA_URL) throw new Error('semservidor');
@@ -329,7 +344,8 @@
   global.PEMATO_LOGIN_GOOGLE_V81 = {
     async receberToken(token) {
       try {
-        const j = await api('/sessao', { idToken: token });
+        const dispositivo = nativo('idDispositivoRadian') ? String(global.Android.idDispositivoRadian() || '') : '';
+        const j = await api('/sessao', { idToken: token, dispositivo, integridade: await pedirIntegridade() });
         LS.setItem('so_sessao', j.sessao);
         await conferirAssinatura(true);
       } catch (e) { aviso(e.message === 'semservidor' ? 'A assinatura ainda não está configurada neste aplicativo.' : 'Não consegui entrar com o Google. Tente de novo.'); }
@@ -362,6 +378,7 @@
     $('soAssinar').onclick = async () => { if (!nativo('assinarRadian')) return aviso('A assinatura funciona no aplicativo da loja.'); global.Android.assinarRadian(await sha256(contaId())); };
     $('soTrocar').onclick = () => { ['so_sessao', 'so_acesso'].forEach(k => LS.removeItem(k)); ver(); };
     ver = () => {
+      marcarRelogio();
       const tela = $('telaBloqueio');
       const liberado = LS.getItem('rt_local') === '1' || acessoValido();
       plano();
