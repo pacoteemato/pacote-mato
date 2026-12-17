@@ -9,14 +9,14 @@
     #moduloRoteirizacao,#moduloInicio,#areaPlanosRenovacao,#rt-fab,.bipagem-close-route,
     #sidebar [data-pemato-nav],.bipagem-tabs{display:none!important}
     #moduloBipagem #boxAviso,#activeRouteBipagemCard{display:none!important}
-    #soLogo{display:block;width:84px;height:84px;margin:0 auto 6px;animation:so-gira3d 3.6s cubic-bezier(.2,.8,.2,1) infinite;filter:drop-shadow(0 12px 22px rgba(52,211,153,.55))}
+    #soLogo{display:block;width:100px;height:100px;margin:0 auto 6px;animation:so-gira3d 3.6s cubic-bezier(.2,.8,.2,1) infinite;filter:drop-shadow(0 12px 22px rgba(52,211,153,.55))}
     /* o mesmo movimento 3D da abertura do app (rotate3dBox), repetindo com uma pausa */
     @keyframes so-gira3d{0%{transform:perspective(600px) rotateY(-180deg) scale(.2);opacity:0}33%{transform:perspective(600px) rotateY(30deg) scale(1.15);opacity:1}50%{transform:perspective(600px) rotateY(-10deg) scale(.95)}66%,92%{transform:perspective(600px) rotateY(0) scale(1);opacity:1}100%{transform:perspective(600px) rotateY(180deg) scale(.2);opacity:0}}
 
     /* Câmera fixa: a tela não rola e o cartão do pacote tem altura reservada, então nada desce quando se bipa */
     body.so-cam{overflow:hidden!important;height:100dvh!important}
     body.so-cam .bipagem-area-head,body.so-cam .hero-banner{display:none!important}
-    body.so-cam #soLogo{width:46px;height:46px;margin:0 auto 2px}
+    body.so-cam #soLogo{width:64px;height:64px;margin:0 auto 2px}
     body.so-cam #cardResult{display:none!important;height:128px;padding:8px 12px!important;overflow:hidden;margin-bottom:8px!important;box-sizing:border-box}
     body.so-cam #cardResult.so-visto{display:block!important}
     body.so-cam #cardResult.so-visto ~ #soEspera,body:not(.so-cam) #soEspera{display:none}
@@ -144,25 +144,33 @@
   }
   /* Mesmo modal do app ("Paradas & Endereços", mesmos cartões): só troca a lista por uma entrega por cartão, com check e setas */
   function desenharParadas() {
-    const box = $('listaParadasModal'); if (!box || !$('modalVisualizarRota') || !$('modalVisualizarRota').offsetParent) return;
+    const box = $('listaParadasModal'); if (!box || !$('modalVisualizarRota') || getComputedStyle($('modalVisualizarRota')).display === 'none') return;
     const itens = itensParadas(), ok = itens.filter(x => x.feito).length, porChave = {};
     itens.forEach(x => (porChave[x.chave] = porChave[x.chave] || []).push(x));
     const so2 = _g('filtroAtualModal') === 'duplos';
-    const vis = so2 ? itens.filter(x => porChave[x.chave].length > 1) : itens;
+    let vis = so2 ? itens.filter(x => porChave[x.chave].length > 1) : itens;
+    const q = (($('soBusca') || {}).value || '').trim().toUpperCase();
+    if (q) vis = vis.filter(x => x.codigo.toUpperCase().includes(q) || x.endereco.toUpperCase().includes(q));
     const cont = $('rotaModalContagem'); if (cont) cont.textContent = ok + ' de ' + itens.length + ' pacotes bipados';
     let h = '';
     vis.forEach((x, k) => {
       const ant = vis[k - 1], junto = ant && ant.chave === x.chave, grupo = porChave[x.chave], outros = grupo.filter(y => y !== x).map(y => y.n);
       if (junto) h += '<div class="so-seta"><i></i><b>&#8595;</b></div>';
-      h += '<div class="parada-box-pro' + (grupo.length > 1 ? ' duplo-pro' : '') + (x.feito ? ' so-ok' : '') + '"><div class="parada-header-row" style="align-items:center;gap:10px;"><div style="flex:1;min-width:0;"><div style="font-size:.86rem;font-weight:950;color:var(--text-main);letter-spacing:.01em;">ENTREGA ' + x.n + '</div></div>' +
+      h += '<div class="parada-box-pro' + (grupo.length > 1 ? ' duplo-pro' : '') + (x.feito ? ' so-ok' : '') + '"><div class="parada-header-row" style="align-items:center;gap:10px;"><div style="flex:1;min-width:0;"><div style="font-size:.86rem;font-weight:950;color:var(--text-main);letter-spacing:.01em;">ENTREGA ' + x.n + ' <span style="font:700 .72rem ui-monospace,Consolas,monospace;color:var(--text-muted);margin-left:6px;letter-spacing:0">' + esc(x.codigo) + '</span></div></div>' +
         (grupo.length > 1 ? '<div class="tag-duplo-info" style="margin:0;padding:5px 9px;white-space:nowrap;">ATENÇÃO</div>' : '') + '<div class="so-chk">' + (x.feito ? '&#10003;' : '') + '</div></div>' +
-        '<div class="endereco-texto-pro">' + esc(x.endereco) + '</div><div style="margin-top:6px;font-size:.74rem;color:var(--text-muted);font-weight:800;">' + esc(x.codigo) + '</div>' +
+        '<div class="endereco-texto-pro">' + esc(x.endereco) + '</div>' +
         (grupo.length > 1 ? '<div style="margin-top:5px;font-size:.76rem;font-weight:850;color:var(--text-main);">Junto com a entrega ' + outros.join(' · ') + '</div>' : '') + '</div>';
     });
-    const novo = h || "<div style='font-size:0.8rem;color:var(--text-muted);text-align:center;'>Nenhuma rota carregada no momento.</div>";
+    const novo = h || "<div style='font-size:0.8rem;color:var(--text-muted);text-align:center;'>" + (q ? 'Nenhum pacote encontrado.' : 'Nenhuma rota carregada no momento.') + '</div>';
     if (box.dataset.so !== novo) { box.innerHTML = novo; box.dataset.so = novo; }
   }
   function modalParadas() {
+    const lista = $('listaParadasModal');
+    if (lista && !$('soBusca')) {
+      const b = doc.createElement('input'); b.id = 'soBusca'; b.type = 'search'; b.placeholder = 'Buscar código (ex.: 4 últimos números)'; b.autocomplete = 'off'; b.className = 'input-auth';
+      b.style.cssText = 'margin:0 0 10px;font-size:.82rem;padding:10px 12px;width:100%;box-sizing:border-box';
+      b.oninput = () => desenharParadas(); lista.before(b);
+    }
     /* o app desenha a lista dele ao abrir; logo depois trocamos pela nossa e mantemos atualizada enquanto aberto */
     doc.addEventListener('click', e => {
       if (e.target.closest && e.target.closest('button[onclick*="abrirModalRota"],#filtroTabTodos,#filtroTabDuplos')) { setTimeout(() => { const b = $('listaParadasModal'); if (b) delete b.dataset.so; desenharParadas(); }, 60); }
