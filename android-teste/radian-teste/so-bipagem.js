@@ -20,6 +20,7 @@
     body.so-trava #bipagemScannerView,body.so-trava #elCameraViewport,body.so-trava #reader{touch-action:none}
     body:not(.so-cam) #soLogo{display:none}
     /* tela de boas-vindas antes de carregar a rota */
+    #pdfLoadingScreen:not(.error) #soAjuda{display:none!important}
     #soBoasVindas{text-align:center;padding:4px 2px 0}
     body.so-cam #soBoasVindas{display:none}
     #soBoasVindas img{width:92px;height:92px;display:block;margin:0 auto 2px;filter:drop-shadow(0 12px 22px rgba(5,128,58,.28))}
@@ -78,6 +79,15 @@
     .so-botao{display:block;width:100%;padding:17px;border:0;border-radius:14px;background:#05803a;color:#fff;font-weight:800;font-size:1rem;box-shadow:0 6px 16px rgba(5,128,58,.22)}
     .so-botao.so-fraco{background:#fff;color:#05803a;border:1.5px solid #bfe0cd;box-shadow:none;margin-top:12px!important}`;
   doc.head.appendChild(css);
+
+  /* Nome RADIAN desenhado no mesmo estilo da marca: traço grosso, pontas redondas, letras abertas */
+  const LETRAS = { R: ['M8 56V6H28A14 14 0 0 1 28 34H8M26 34L42 56', 46], A: ['M4 56L24 6L44 56M12 38H36', 48], D: ['M8 56V6H24A25 25 0 0 1 24 56', 50], I: ['M8 56V6', 16], N: ['M8 56V6L40 56V6', 48] };
+  function nomeRadian(largura, cor) {
+    let x = 0, p = '';
+    'RADIAN'.split('').forEach(c => { const [d, w] = LETRAS[c]; p += '<path transform="translate(' + x + ' 0)" d="' + d + '"/>'; x += w + 12; });
+    x -= 12;
+    return '<svg viewBox="-6 -2 ' + (x + 12) + ' 64" width="' + largura + '" aria-label="RADIAN" role="img" fill="none" stroke="' + cor + '" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
+  }
 
   /* o app abre em "Minha rota" (mapa): nesta variante, qualquer ida para lá volta para a Bipagem */
   function soBipagem() {
@@ -226,11 +236,19 @@
     if (bs[0]) bs[0].innerHTML = ico('<path d="M15 18l-6-6 6-6"/>', 'Voltar ao início');
     if (bs[1]) bs[1].innerHTML = ico('<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', 'Visualizar paradas');
     const bv = doc.createElement('div'); bv.id = 'soBoasVindas';
-    bv.innerHTML = '<img src="assets/brand/radian-mark-green.png" alt="Radian"><h1>RADIAN</h1><p>Bipagem rápida, seu corre mais rápido.</p><div class="so-passos">' +
+    bv.innerHTML = '<img src="assets/brand/radian-mark-green.png" alt="Radian"><div style="margin:2px 0 0">' + nomeRadian(150, '#07a31a') + '</div><p>Bipagem rápida, seu corre mais rápido.</p><div class="so-passos">' +
       '<div class="so-passo"><i>1</i><div><b>Carregue a rota</b><span>Escolha o PDF da sua rota</span></div></div>' +
       '<div class="so-passo"><i>2</i><div><b>Bipe os pacotes</b><span>Câmera ou código, com aviso de parada múltipla</span></div></div>' +
       '<div class="so-passo"><i>3</i><div><b>Confira as paradas</b><span>Cada entrega com o check de bipado</span></div></div></div>';
     $('elSecaoUpload').before(bv);
+    const tel = $('pdfLoadingScreen');
+    if (tel) {
+      const aj = doc.createElement('a'); aj.id = 'soAjuda'; aj.className = 'pdf-loading-back';
+      aj.href = 'https://wa.me/5511990059547?text=' + encodeURIComponent('Olá, não consegui carregar minha rota no app Radian. Preciso de ajuda.');
+      aj.textContent = 'Preciso de ajuda (WhatsApp)'; aj.target = '_blank'; aj.rel = 'noopener';
+      aj.style.cssText = 'display:block;text-align:center;text-decoration:none;margin-top:10px';
+      (tel.querySelector('.pdf-loading-back') || tel.firstElementChild).after(aj);
+    }
     const pdf = $('btnUploadTxt'); if (pdf) pdf.textContent = 'Escolher PDF da rota';
     menuLateral(); cameraFixa(); modalParadas(); buscaManual();
     doc.addEventListener('click', e => { if (e.target.closest && e.target.closest('.sidebar-signout')) LS.removeItem('rt_local'); }, true);
@@ -242,7 +260,7 @@
   /* Tela de entrada: nome e Google, sem login por número. */
   function telaDeEntrada() {
     const e = doc.createElement('div'); e.id = 'soEntrar';
-    e.innerHTML = `<div style="flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center"><div class="so-marca" style="font-size:2.4rem">RADIAN</div><p class="so-sub" style="margin-top:14px">Bipagem rápida, seu corre mais rápido.</p></div>
+    e.innerHTML = `<div style="flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center"><img src="assets/brand/radian-mark-green.png" alt="" style="width:130px;height:130px;margin:0 auto 4px;display:block"><div>${nomeRadian(210, '#07a31a')}</div><p class="so-sub" style="margin-top:14px">Bipagem rápida, seu corre mais rápido.</p></div>
       <button type="button" class="so-botao" id="soGoogle">Continuar com Google</button><button type="button" class="so-botao so-fraco" id="soTeste">Entrar sem conta (modo teste)</button>`;
     doc.body.appendChild(e);
     $('soGoogle').onclick = () => global.notificar && global.notificar('O login com Google funciona na versão oficial do app.');
