@@ -398,3 +398,5 @@
   }
   if (doc.readyState === 'complete') montar(); else global.addEventListener('load', montar, { once: true });
 })(window);
+
+// build da loja com o endereco do servidor de assinatura (17/12/2026)
