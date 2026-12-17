@@ -84,16 +84,26 @@
     .so-legal{margin:14px auto 0;max-width:310px;font:500 .72rem/1.5 system-ui,Roboto,sans-serif;color:#6b7f73;text-align:center}
     /* o login antigo (WhatsApp + senha) não existe mais no Radian */
     #telaBloqueio{display:none!important}
-    /* cartão da conta no menu */
-    #soPlano{display:none;box-sizing:border-box;width:100%;max-width:100%;align-items:center;gap:12px;margin:0 0 12px;padding:12px;border-radius:16px;background:#eef7f1;border:1px solid #cfe7d8;color:#10241a;font-family:system-ui,Roboto,sans-serif;text-align:left}
-    #soPlano.so-fim{background:#fff3d6;border-color:#f0d89a}
-    #soPlano .so-av{position:relative;flex:0 0 46px;width:46px;height:46px;border-radius:50%;overflow:hidden;background:#05803a;color:#fff;display:flex;align-items:center;justify-content:center;font:800 1.2rem system-ui,Roboto,sans-serif;box-shadow:0 0 0 2px #fff,0 2px 8px rgba(5,128,58,.28)}
-    #soPlano .so-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-    #soPlano .so-conta{min-width:0;flex:1 1 auto;overflow:hidden;display:flex;flex-direction:column;gap:1px}
-    #soPlano .so-conta b{font:800 .95rem/1.2 system-ui,Roboto,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    #soPlano .so-conta small{font:500 .72rem/1.2 system-ui,Roboto,sans-serif;color:#5c6f64;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    #soPlano .so-conta em{margin-top:5px;align-self:flex-start;white-space:nowrap;font:800 .68rem/1 system-ui,Roboto,sans-serif;font-style:normal;color:#05803a;background:#fff;border:1px solid #bfe0cd;border-radius:999px;padding:4px 9px}
-    #soPlano.so-fim .so-conta em{color:#8a5a00;border-color:#f0d89a}
+    /* conta no topo da tela principal (no lugar do selo "Acesso Ativo") */
+    #diasRestantes{display:none!important}
+    .so-av{position:relative;flex:0 0 auto;width:34px;height:34px;border-radius:50%;overflow:hidden;background:#05803a;color:#fff;display:flex;align-items:center;justify-content:center;font:800 .95rem system-ui,Roboto,sans-serif}
+    .so-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    #soChip{display:none;align-items:center;gap:9px;margin-left:auto;max-width:60%;padding:4px 13px 4px 4px;border:1px solid #cfe7d8;border-radius:999px;background:#fff;color:#10241a;text-align:left;box-shadow:0 2px 8px rgba(16,36,26,.08);font-family:system-ui,Roboto,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+    #soChip .so-cn{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+    #soChip .so-cn b{font:800 .82rem/1.15 system-ui,Roboto,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #soChip .so-cn small{font:700 .66rem/1.2 system-ui,Roboto,sans-serif;color:#05803a;white-space:nowrap}
+    #soChip.so-fim{border-color:#f0d89a;background:#fffaf0}#soChip.so-fim small{color:#8a5a00}
+    #soSheet{position:fixed;inset:0;z-index:2147483050;display:flex;align-items:flex-end;justify-content:center;background:rgba(16,36,26,.5);font-family:system-ui,Roboto,sans-serif}
+    #soSheet .so-sh{width:100%;max-width:440px;background:#fff;color:#10241a;border-radius:26px 26px 0 0;padding:26px 22px calc(18px + env(safe-area-inset-bottom));text-align:center;box-shadow:0 -12px 40px rgba(0,0,0,.25)}
+    #soSheet .so-av{width:72px;height:72px;margin:0 auto 10px;font-size:1.8rem;box-shadow:0 0 0 3px #fff,0 4px 14px rgba(5,128,58,.3)}
+    #soSheet h3{margin:0;font:900 1.2rem/1.25 system-ui,Roboto,sans-serif}
+    #soSheet .so-em{margin:2px 0 12px;color:#5c6f64;font:500 .85rem system-ui,Roboto,sans-serif;word-break:break-all}
+    #soSheet .so-pill{display:inline-block;padding:6px 14px;border-radius:999px;background:#eef7f1;border:1px solid #bfe0cd;color:#05803a;font:800 .8rem system-ui,Roboto,sans-serif}
+    #soSheet .so-pill.so-fim{background:#fff3d6;border-color:#f0d89a;color:#8a5a00}
+    #soSheet .so-det{margin:12px 6px 18px;color:#5c6f64;font:500 .8rem/1.5 system-ui,Roboto,sans-serif}
+    #soSheet button{display:block;width:100%;padding:14px;border-radius:14px;font:800 .95rem system-ui,Roboto,sans-serif;cursor:pointer}
+    #soSheet .so-sair{border:1.5px solid #e7c4c0;background:#fff;color:#b3261e;margin-bottom:10px}
+    #soSheet .so-fechar{border:0;background:#05803a;color:#fff}
     .so-chamada{display:block;color:#10241a;font:900 1.6rem/1.2 system-ui,Roboto,sans-serif;margin:2px 0 4px}
     .so-spin{display:block;width:30px;height:30px;margin:0 auto 12px;border:3px solid #cfe7d8;border-top-color:#05803a;border-radius:50%;animation:so-roda .8s linear infinite}@keyframes so-roda{to{transform:rotate(360deg)}}
     #soEntrar #soMsg:empty{display:none}
@@ -395,22 +405,45 @@
   let ver = () => {};
   let entrando = false;
   const perfil = () => { try { return JSON.parse(LS.getItem('so_perfil') || 'null') || {}; } catch (_) { return {}; } };
-  /* Cartão da conta no menu: foto + nome da conta Google e a situação do plano */
+  /* Dados da conta Google para o topo da tela e para a folha "Minha conta" */
+  function dadosConta() {
+    const a = lerAcesso(), p = perfil(), nome = p.nome || (p.email || 'Minha conta').split('@')[0];
+    let curto, longo, detalhe, fim = false;
+    if (a.pago) { curto = 'Assinatura ativa'; longo = 'Assinatura ativa'; detalhe = 'R$ 9,99 por mês, cobrado automaticamente pela Google Play. Cancele quando quiser em Play Store → Pagamentos e assinaturas → Assinaturas.'; }
+    else {
+      const dias = Math.max(1, Math.ceil((a.expiraEm - Date.now()) / 86400000)); fim = dias <= 3;
+      curto = 'Teste · ' + dias + (dias === 1 ? ' dia' : ' dias'); longo = 'Teste grátis · ' + dias + (dias === 1 ? ' dia restante' : ' dias restantes');
+      detalhe = 'Seu teste grátis vai até ' + new Date(a.expiraEm).toLocaleDateString('pt-BR') + '. Depois, para continuar, assine por R$ 9,99 por mês, cobrado automaticamente pela Google Play.';
+    }
+    const pn = nome.trim().split(/\s+/)[0] || nome;
+    return { nome, primeiro: pn, ini: (nome.trim()[0] || 'R').toUpperCase(), foto: p.foto || '', email: p.email || '', curto, longo, detalhe, fim };
+  }
+  const avatar = d => '<div class="so-av">' + (d.foto ? '<img alt="" referrerpolicy="no-referrer" src="' + esc(d.foto) + '">' : '') + '<span>' + esc(d.ini) + '</span></div>';
+  function semFoto(raiz) { const im = raiz.querySelector('img'); if (im) im.onerror = () => im.remove(); }
+  /* Conta no topo da tela principal: foto + nome + situação do plano */
   function plano() {
-    const rodape = doc.querySelector('#sidebar .sidebar-footer'); if (!rodape) return;
-    let el = $('soPlano'); if (!el) { el = doc.createElement('div'); el.id = 'soPlano'; rodape.prepend(el); }
+    const barra = $('elTopNav'); if (!barra) return;
+    const velho = $('soPlano'); if (velho) velho.remove();
+    let el = $('soChip'); if (!el) { el = doc.createElement('button'); el.id = 'soChip'; el.type = 'button'; el.setAttribute('aria-label', 'Minha conta'); el.onclick = abrirConta; barra.appendChild(el); }
     const a = lerAcesso();
     if (!sessao() || !a.ativo) { el.style.display = 'none'; el.dataset.k = ''; return; }
-    const p = perfil(), nome = p.nome || (p.email || 'Minha conta').split('@')[0];
-    let sit, fim = false;
-    if (a.pago) sit = 'Assinatura ativa';
-    else { const dias = Math.max(1, Math.ceil((a.expiraEm - Date.now()) / 86400000)); fim = dias <= 3; sit = 'Teste grátis · ' + dias + (dias === 1 ? ' dia restante' : ' dias restantes'); }
-    const k = [nome, p.foto, p.email, sit, fim].join('|');
-    if (el.dataset.k === k) { el.style.display = 'flex'; return; }
-    el.dataset.k = k; el.style.display = 'flex'; el.className = fim ? 'so-fim' : '';
-    const ini = esc((nome.trim()[0] || 'R').toUpperCase());
-    el.innerHTML = '<div class="so-av">' + (p.foto ? '<img alt="" referrerpolicy="no-referrer" src="' + esc(p.foto) + '">' : '') + '<span>' + ini + '</span></div><div class="so-conta"><b>' + esc(nome) + '</b><small>' + esc(p.email || '') + '</small><em>' + esc(sit) + '</em></div>';
-    const im = el.querySelector('img'); if (im) { im.onerror = () => im.remove(); }
+    const d = dadosConta(), k = [d.nome, d.foto, d.curto, d.fim].join('|');
+    el.style.display = 'flex'; el.classList.toggle('so-fim', d.fim);
+    if (el.dataset.k === k) return;
+    el.dataset.k = k;
+    el.innerHTML = avatar(d) + '<span class="so-cn"><b>' + esc(d.primeiro) + '</b><small>' + esc(d.curto) + '</small></span>';
+    semFoto(el);
+  }
+  /* Folha "Minha conta": dados, plano e sair */
+  function abrirConta() {
+    if ($('soSheet') || !sessao()) return;
+    const d = dadosConta(), m = doc.createElement('div'); m.id = 'soSheet';
+    m.innerHTML = '<div class="so-sh">' + avatar(d) + '<h3>' + esc(d.nome) + '</h3><div class="so-em">' + esc(d.email) + '</div><span class="so-pill' + (d.fim ? ' so-fim' : '') + '">' + esc(d.longo) + '</span><p class="so-det">' + esc(d.detalhe) + '</p><button type="button" class="so-sair">Sair da conta</button><button type="button" class="so-fechar">Fechar</button></div>';
+    doc.body.appendChild(m); semFoto(m);
+    const fechar = () => m.remove();
+    m.onclick = ev => { if (ev.target === m) fechar(); };
+    m.querySelector('.so-fechar').onclick = fechar;
+    m.querySelector('.so-sair').onclick = () => { fechar(); global.sairDoApp(); };
   }
   /* Boas-vindas logo depois de entrar: o que acontece depois do teste grátis */
   function boasVindas() {
