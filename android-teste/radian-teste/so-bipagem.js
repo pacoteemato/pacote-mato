@@ -17,8 +17,27 @@
     body.so-cam{overflow:hidden!important;height:100dvh!important}
     body.so-cam .bipagem-area-head,body.so-cam .hero-banner{display:none!important}
     body.so-cam #soLogo{width:46px;height:46px;margin:0 auto 2px}
-    body.so-cam #cardResult{display:block!important;visibility:hidden;height:150px;overflow:hidden;margin-bottom:8px!important;box-sizing:border-box}
-    body.so-cam #cardResult.so-visto{visibility:visible}
+    body.so-cam #cardResult{display:none!important;height:128px;padding:8px 12px!important;overflow:hidden;margin-bottom:8px!important;box-sizing:border-box}
+    body.so-cam #cardResult.so-visto{display:block!important}
+    body.so-cam #cardResult.so-visto ~ #soEspera,body:not(.so-cam) #soEspera{display:none}
+    body.so-cam #cardResult .stop-number{font-size:2rem!important;line-height:1.1!important;margin:0!important}
+    body.so-cam #cardResult .stop-address{font-size:.9rem!important;margin:2px 0!important}
+    body.so-cam #cardResult .stop-package-id{font-size:.72rem!important;margin:0!important}
+    body.so-cam #cardResult .route-focus-card{margin-top:4px!important;padding:5px 8px!important}
+    #soEspera{height:128px;margin-bottom:8px;border:1.5px dashed #bfe0cd;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#05803a;font:800 .9rem system-ui,Roboto,sans-serif;background:#f6fbf8}
+    #soEspera small{color:#5c6f64;font-weight:600;font-size:.74rem}
+    /* contadores iguais */
+    #elMetricsBoard{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:0!important;padding:10px 0!important}
+    #elMetricsBoard .metric-cell{display:flex!important;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4px 6px!important;min-width:0}
+    #elMetricsBoard .metric-cell+.metric-cell{border-left:1px solid #e1eee6}
+    #elMetricsBoard .metric-val{font-size:1.45rem!important;line-height:1.15!important;white-space:nowrap}
+    #elMetricsBoard .metric-lbl{font-size:.62rem!important;letter-spacing:.04em;margin-top:2px!important;white-space:nowrap}
+    /* barra de ações: discreta, só texto pequeno com ícone */
+    #toolbarRotaAtiva{display:flex!important;justify-content:space-between;align-items:center;gap:8px!important;margin:0 0 6px!important;padding:0 2px}
+    #toolbarRotaAtiva[style*="display: none"],#toolbarRotaAtiva[style*="display:none"]{display:none!important}
+    #toolbarRotaAtiva .toolbar-rota-btn{display:inline-flex;align-items:center;gap:5px;min-height:34px!important;height:34px;width:auto!important;flex:none;padding:0 10px!important;border:0!important;border-radius:10px!important;background:transparent!important;box-shadow:none!important;color:#5c6f64!important;font:600 .76rem system-ui,Roboto,sans-serif!important;white-space:nowrap}
+    #toolbarRotaAtiva .toolbar-rota-btn:active{background:#eef5f0!important}
+    #toolbarRotaAtiva .toolbar-rota-btn svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
     body.so-cam #elCameraViewport{height:var(--so-h,320px)!important;margin-bottom:8px!important;overflow:hidden;position:relative}
     body.so-cam #reader{height:100%!important;border:0!important}
     body.so-cam #reader video{width:100%!important;height:100%!important;object-fit:cover!important}
@@ -102,7 +121,7 @@
   function cameraFixa() {
     const c = $('cardResult');
     if (c) new MutationObserver(() => c.classList.toggle('so-visto', c.style.display !== 'none')).observe(c, { attributes: true, attributeFilter: ['style'] });
-    if (c && c.style.display !== 'none' && c.dataset.so !== '1') c.classList.remove('so-visto');
+    if (c) c.classList.toggle('so-visto', c.style.display === 'block');
     const voltou = () => { falhas = 0; ultimo = 0; parados = 0; setTimeout(vigia, doc.hidden ? 0 : 300); };
     doc.addEventListener('visibilitychange', () => { if (doc.hidden) vigia(); else voltou(); });
     global.addEventListener('pageshow', voltou); global.addEventListener('focus', voltou); global.addEventListener('pemato:resume', voltou);
@@ -125,7 +144,7 @@
   }
   /* Mesmo modal do app ("Paradas & Endereços", mesmos cartões): só troca a lista por uma entrega por cartão, com check e setas */
   function desenharParadas() {
-    const box = $('listaParadasModal'); if (!box || !$('modalVisualizarRota') || getComputedStyle($('modalVisualizarRota')).display === 'none') return;
+    const box = $('listaParadasModal'); if (!box || !$('modalVisualizarRota') || !$('modalVisualizarRota').offsetParent) return;
     const itens = itensParadas(), ok = itens.filter(x => x.feito).length, porChave = {};
     itens.forEach(x => (porChave[x.chave] = porChave[x.chave] || []).push(x));
     const so2 = _g('filtroAtualModal') === 'duplos';
@@ -154,7 +173,12 @@
   function montar() {
     if ($('soLogo')) return;
     const logo = doc.createElement('img'); logo.id = 'soLogo'; logo.src = 'assets/brand/radian-mark-green.png'; logo.alt = 'Radian';
-    $('elMetricsBoard').before(logo);
+    ($('toolbarRotaAtiva') || $('elMetricsBoard')).before(logo);
+    const esp = doc.createElement('div'); esp.id = 'soEspera'; esp.innerHTML = '<span>Aguardando bipagem</span><small>Aponte a câmera para o código do pacote</small>'; $('cardResult').after(esp);
+    const ico = (d, t) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg><span>' + t + '</span>';
+    const bs = doc.querySelectorAll('#toolbarRotaAtiva .toolbar-rota-btn');
+    if (bs[0]) bs[0].innerHTML = ico('<path d="M15 18l-6-6 6-6"/>', 'Voltar ao início');
+    if (bs[1]) bs[1].innerHTML = ico('<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', 'Visualizar paradas');
     const pdf = $('btnUploadTxt'); if (pdf) pdf.textContent = 'Escolher PDF da rota';
     menuLateral(); cameraFixa(); modalParadas();
     doc.addEventListener('click', e => { if (e.target.closest && e.target.closest('.sidebar-signout')) LS.removeItem('rt_local'); }, true);
