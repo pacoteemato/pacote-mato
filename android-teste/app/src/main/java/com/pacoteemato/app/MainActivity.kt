@@ -5,6 +5,7 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialException
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import androidx.lifecycle.lifecycleScope
@@ -235,10 +236,20 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 GetSignInWithGoogleOption.Builder(clientId).build()
             ).build()
 
+        // Plano B: se o seletor "Entrar com Google" for cancelado/recusado, tenta o seletor de contas classico.
+        val requestAlt = GetCredentialRequest.Builder()
+            .addCredentialOption(
+                GetGoogleIdOption.Builder().setServerClientId(clientId).setFilterByAuthorizedAccounts(false).build()
+            ).build()
+
         lifecycleScope.launch {
             try {
-                val resposta = CredentialManager.create(this@MainActivity)
-                    .getCredential(this@MainActivity, request)
+                val gerenciador = CredentialManager.create(this@MainActivity)
+                val resposta = try {
+                    gerenciador.getCredential(this@MainActivity, request)
+                } catch (c: androidx.credentials.exceptions.GetCredentialCancellationException) {
+                    gerenciador.getCredential(this@MainActivity, requestAlt)
+                }
                 val credencial = resposta.credential
                 if (credencial !is CustomCredential ||
                     credencial.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
