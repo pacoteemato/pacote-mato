@@ -107,19 +107,27 @@
     const nomes = {};
     const stops = {};
     const todos = new Set();
+    const entregasPorGrupo = {};
+    const entregaPorPacote = {};
     const bipados = new Set();
     const byOrder = new Map();
     (rota.ordem || []).forEach((id, i) => byOrder.set(id, i + 1));
 
+    // número da entrega = posição da linha na ordem da rota (igual à "Entrega N" do PDF), só entre as linhas com pacote
+    const numeroEntrega = new Map();
+    rota.paradas.map((p, index) => ({ p, index })).filter(x => (x.p.pacotes || []).length)
+      .sort((a, b) => Number(byOrder.get(a.p.id) || a.index + 1) - Number(byOrder.get(b.p.id) || b.index + 1))
+      .forEach((x, i) => numeroEntrega.set(x.p.id, i + 1));
     const grupos = new Map();
     rota.paradas.forEach((p, index) => {
       const lista = Array.isArray(p.pacotes) ? p.pacotes.slice() : [];
       if (!lista.length) return;
       const keyBase = chaveFisicaBipagem(p);
-      if (!grupos.has(keyBase)) grupos.set(keyBase, { paradas: [], pacotes: [], nome: nomeFisicoBipagem(p), ordem: Infinity });
+      if (!grupos.has(keyBase)) grupos.set(keyBase, { paradas: [], pacotes: [], itens: [], nome: nomeFisicoBipagem(p), ordem: Infinity });
       const grupo = grupos.get(keyBase);
       grupo.paradas.push(p);
       grupo.pacotes.push(...lista);
+      lista.forEach(codigo => grupo.itens.push({ codigo: String(codigo), n: numeroEntrega.get(p.id) }));
       grupo.ordem = Math.min(grupo.ordem, Number(byOrder.get(p.id) || p.ordemOtimizada || p.ordemOriginal || index + 1));
       (p.pacotesBipados || []).forEach(codigo => { if (lista.includes(codigo)) bipados.add(codigo); });
     });
@@ -128,8 +136,15 @@
       const lista = [...new Set(grupo.pacotes.map(String).filter(Boolean))];
       mapa[key] = lista; nomes[key] = grupo.nome;
       lista.forEach(codigo => { todos.add(codigo); stops[codigo] = idx + 1; });
+      entregasPorGrupo[key] = [...new Set(grupo.itens.map(i => i.n))];
+      grupo.itens.forEach(i => { entregaPorPacote[i.codigo] = i.n; });
     });
 
+    // o app mostra e fala "Entrega N" a partir destes dois mapas (os mesmos que o PDF preenche)
+    try {
+      if (typeof entregaOriginalPorPacote === 'object') { Object.keys(entregaOriginalPorPacote).forEach(k => delete entregaOriginalPorPacote[k]); Object.assign(entregaOriginalPorPacote, entregaPorPacote); }
+      if (typeof entregasOriginaisPorEndereco === 'object') { Object.keys(entregasOriginaisPorEndereco).forEach(k => delete entregasOriginaisPorEndereco[k]); Object.assign(entregasOriginaisPorEndereco, entregasPorGrupo); }
+    } catch (_) {}
     global.mapaRotas = mapa;
     global.nomeExibicao = nomes;
     global.stopCorrespondente = stops;
