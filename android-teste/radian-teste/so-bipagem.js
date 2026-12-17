@@ -82,7 +82,31 @@
     .so-preco{margin:4px 0 8px;color:#10241a}.so-preco b{font:900 2rem system-ui,Roboto,sans-serif}.so-preco span{font:600 .95rem system-ui,Roboto,sans-serif;color:#5c6f64}
     .so-plano ul{list-style:none;margin:0;padding:0;font:500 .86rem/1.9 system-ui,Roboto,sans-serif;color:#2c4036}.so-plano li:before{content:'✓';color:#05803a;font-weight:900;margin-right:8px}
     .so-legal{margin:14px auto 0;max-width:310px;font:500 .72rem/1.5 system-ui,Roboto,sans-serif;color:#6b7f73;text-align:center}
-    #soPlano{margin:0 0 10px;padding:8px 12px;border-radius:10px;background:#eef7f1;color:#05803a;font:700 .76rem system-ui,Roboto,sans-serif;text-align:center}#soPlano.so-fim{background:#fff3d6;color:#8a5a00}
+    /* o login antigo (WhatsApp + senha) não existe mais no Radian */
+    #telaBloqueio{display:none!important}
+    /* cartão da conta no menu */
+    #soPlano{display:none;box-sizing:border-box;width:100%;max-width:100%;align-items:center;gap:12px;margin:0 0 12px;padding:12px;border-radius:16px;background:#eef7f1;border:1px solid #cfe7d8;color:#10241a;font-family:system-ui,Roboto,sans-serif;text-align:left}
+    #soPlano.so-fim{background:#fff3d6;border-color:#f0d89a}
+    #soPlano .so-av{position:relative;flex:0 0 46px;width:46px;height:46px;border-radius:50%;overflow:hidden;background:#05803a;color:#fff;display:flex;align-items:center;justify-content:center;font:800 1.2rem system-ui,Roboto,sans-serif;box-shadow:0 0 0 2px #fff,0 2px 8px rgba(5,128,58,.28)}
+    #soPlano .so-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    #soPlano .so-conta{min-width:0;flex:1 1 auto;overflow:hidden;display:flex;flex-direction:column;gap:1px}
+    #soPlano .so-conta b{font:800 .95rem/1.2 system-ui,Roboto,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #soPlano .so-conta small{font:500 .72rem/1.2 system-ui,Roboto,sans-serif;color:#5c6f64;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #soPlano .so-conta em{margin-top:5px;align-self:flex-start;white-space:nowrap;font:800 .68rem/1 system-ui,Roboto,sans-serif;font-style:normal;color:#05803a;background:#fff;border:1px solid #bfe0cd;border-radius:999px;padding:4px 9px}
+    #soPlano.so-fim .so-conta em{color:#8a5a00;border-color:#f0d89a}
+    .so-chamada{display:block;color:#10241a;font:900 1.6rem/1.2 system-ui,Roboto,sans-serif;margin:2px 0 4px}
+    .so-spin{display:block;width:30px;height:30px;margin:0 auto 12px;border:3px solid #cfe7d8;border-top-color:#05803a;border-radius:50%;animation:so-roda .8s linear infinite}@keyframes so-roda{to{transform:rotate(360deg)}}
+    #soEntrar #soMsg:empty{display:none}
+    /* boas-vindas depois do login */
+    #soBoas{position:fixed;inset:0;z-index:2147483100;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(16,36,26,.55);font-family:system-ui,Roboto,sans-serif}
+    #soBoas .so-bc{width:100%;max-width:360px;background:#fff;color:#10241a;border-radius:24px;padding:26px 22px 20px;box-shadow:0 24px 60px rgba(0,0,0,.35);text-align:center}
+    #soBoas .so-bi{width:56px;height:56px;margin:0 auto 10px;border-radius:50%;background:#05803a;display:flex;align-items:center;justify-content:center}
+    #soBoas .so-bi svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+    #soBoas h2{margin:0 0 6px;font:900 1.35rem/1.25 system-ui,Roboto,sans-serif}
+    #soBoas .so-b1{margin:0 0 12px;color:#2c4036;font:500 .95rem/1.45 system-ui,Roboto,sans-serif}
+    #soBoas ul{list-style:none;margin:0 0 16px;padding:12px 14px;text-align:left;background:#f6fbf8;border:1px solid #dcebe2;border-radius:14px;font:500 .82rem/1.5 system-ui,Roboto,sans-serif;color:#2c4036}
+    #soBoas li{padding:4px 0 4px 20px;position:relative}#soBoas li:before{content:'';position:absolute;left:2px;top:11px;width:8px;height:8px;border-radius:50%;background:#05803a}
+    #soBoas button{display:block;width:100%;padding:15px;border:0;border-radius:14px;background:#05803a;color:#fff;font:800 1rem system-ui,Roboto,sans-serif;box-shadow:0 6px 16px rgba(5,128,58,.25)}
     #soEntrar{position:fixed;inset:0;z-index:2147483001;display:none;flex-direction:column;padding:28px 24px;background:#fff;color:#10241a;font:16px/1.45 system-ui,Roboto,sans-serif}
     #soEntrar *{box-sizing:border-box}#soEntrar button{margin:0;text-transform:none;cursor:pointer;font-family:inherit}
     .so-marca{font-weight:900;letter-spacing:.24em;color:#05803a}.so-sub{margin:0 0 20px;color:#5c6f64}
@@ -277,7 +301,17 @@
     }
     const pdf = $('btnUploadTxt'); if (pdf) pdf.textContent = 'Escolher PDF da rota';
     menuLateral(); cameraFixa(); modalParadas(); buscaManual(); fimDeRota();
-    doc.addEventListener('click', e => { if (e.target.closest && e.target.closest('.sidebar-signout')) { ['rt_local', 'so_sessao', 'so_acesso'].forEach(k => LS.removeItem(k)); } }, true);
+    /* Sair da conta: volta direto para a tela de entrada do Radian (o login antigo foi removido) */
+    global.sairDoApp = function () {
+      ['rt_local', 'so_sessao', 'so_acesso', 'so_perfil'].forEach(k => LS.removeItem(k));
+      entrando = false; aviso('');
+      try { const sb = $('sidebar'); if (sb) sb.classList.remove('active'); const ov = $('overlay'); if (ov) ov.style.display = 'none'; } catch (_) {}
+      try { if (typeof global.finalizarCameraHardware === 'function') global.finalizarCameraHardware(); } catch (_) {}
+      const bo = $('soBoas'); if (bo) bo.remove();
+      ver();
+      if (typeof global.notificar === 'function') global.notificar('Você saiu da conta.');
+    };
+    const btSair = doc.querySelector('#sidebar .sidebar-signout'); if (btSair) btSair.textContent = 'Sair da conta';
     new MutationObserver(soBipagem).observe(doc.body, { attributes: true, attributeFilter: ['data-pemato-module'] });
     soBipagem(); setTimeout(soBipagem, 1500);
     telaDeEntrada();
@@ -343,31 +377,49 @@
   /* O Android devolve aqui o token da conta Google escolhida */
   global.PEMATO_LOGIN_GOOGLE_V81 = {
     async receberToken(token) {
-      aviso('Conta escolhida. Entrando…');
+      aviso(''); entrando = true; ver();
       try {
+        try { const p = JSON.parse(decodeURIComponent(escape(atob(String(token).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))))); LS.setItem('so_perfil', JSON.stringify({ nome: String(p.name || p.given_name || '').slice(0, 60), foto: String(p.picture || ''), email: String(p.email || '') })); } catch (_) {}
         const dispositivo = nativo('idDispositivoRadian') ? String(global.Android.idDispositivoRadian() || '') : '';
         const j = await api('/sessao', { idToken: token, dispositivo, integridade: await pedirIntegridade() });
         LS.setItem('so_sessao', j.sessao);
         await conferirAssinatura(true);
-      } catch (e) { aviso(e.message === 'semservidor' ? 'A assinatura ainda não está configurada neste aplicativo.' : 'Não consegui entrar com o Google (' + String((e && e.message) || e).slice(0, 60) + '). Tente de novo.'); return ver(); }
-      aviso('');
-      ver();
+      } catch (e) { entrando = false; aviso(e.message === 'semservidor' ? 'A assinatura ainda não está configurada neste aplicativo.' : 'Não consegui entrar com o Google (' + String((e && e.message) || e).slice(0, 60) + '). Tente de novo.'); return ver(); }
+      entrando = false; ver();
+      const a = lerAcesso(); if (a.ativo && a.teste && !a.pago) boasVindas();
     },
     erro(m) { aviso(m || 'Login com Google cancelado.'); }
   };
   async function sha256(t) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join(''); }
 
   let ver = () => {};
-  /* Aviso discreto no menu: dias restantes do teste ou assinatura ativa */
+  let entrando = false;
+  const perfil = () => { try { return JSON.parse(LS.getItem('so_perfil') || 'null') || {}; } catch (_) { return {}; } };
+  /* Cartão da conta no menu: foto + nome da conta Google e a situação do plano */
   function plano() {
     const rodape = doc.querySelector('#sidebar .sidebar-footer'); if (!rodape) return;
     let el = $('soPlano'); if (!el) { el = doc.createElement('div'); el.id = 'soPlano'; rodape.prepend(el); }
     const a = lerAcesso();
-    if (!sessao() || !a.ativo) { el.style.display = 'none'; return; }
-    el.style.display = 'block';
-    if (a.pago) { el.className = ''; el.textContent = 'Assinatura ativa'; return; }
-    const dias = Math.max(1, Math.ceil((a.expiraEm - Date.now()) / 86400000));
-    el.className = dias <= 3 ? 'so-fim' : ''; el.textContent = 'Teste grátis: ' + dias + (dias === 1 ? ' dia restante' : ' dias restantes');
+    if (!sessao() || !a.ativo) { el.style.display = 'none'; el.dataset.k = ''; return; }
+    const p = perfil(), nome = p.nome || (p.email || 'Minha conta').split('@')[0];
+    let sit, fim = false;
+    if (a.pago) sit = 'Assinatura ativa';
+    else { const dias = Math.max(1, Math.ceil((a.expiraEm - Date.now()) / 86400000)); fim = dias <= 3; sit = 'Teste grátis · ' + dias + (dias === 1 ? ' dia restante' : ' dias restantes'); }
+    const k = [nome, p.foto, p.email, sit, fim].join('|');
+    if (el.dataset.k === k) { el.style.display = 'flex'; return; }
+    el.dataset.k = k; el.style.display = 'flex'; el.className = fim ? 'so-fim' : '';
+    const ini = esc((nome.trim()[0] || 'R').toUpperCase());
+    el.innerHTML = '<div class="so-av">' + (p.foto ? '<img alt="" referrerpolicy="no-referrer" src="' + esc(p.foto) + '">' : '') + '<span>' + ini + '</span></div><div class="so-conta"><b>' + esc(nome) + '</b><small>' + esc(p.email || '') + '</small><em>' + esc(sit) + '</em></div>';
+    const im = el.querySelector('img'); if (im) { im.onerror = () => im.remove(); }
+  }
+  /* Boas-vindas logo depois de entrar: o que acontece depois do teste grátis */
+  function boasVindas() {
+    if ($('soBoas')) return;
+    const p = perfil(), nome = (p.nome || '').split(' ')[0];
+    const m = doc.createElement('div'); m.id = 'soBoas';
+    m.innerHTML = '<div class="so-bc"><div class="so-bi"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h2>' + (nome ? 'Bem-vindo, ' + esc(nome) + '!' : 'Bem-vindo!') + '</h2><p class="so-b1">Seu teste grátis de <b>10 dias</b> já começou, com tudo liberado.</p><ul><li>Depois dos 10 dias, para continuar usando, assine o Radian por <b>R$ 9,99 por mês</b>.</li><li>A cobrança é <b>automática</b>, todo mês, no cartão da sua conta Google Play.</li><li>Cancele quando quiser, pela Play Store: Perfil → Pagamentos e assinaturas → Assinaturas.</li></ul><button type="button" id="soBoasOk">Entendi, começar</button></div>';
+    doc.body.appendChild(m);
+    $('soBoasOk').onclick = () => m.remove();
   }
   function telaDeEntrada() {
     const e = doc.createElement('div'); e.id = 'soEntrar';
@@ -375,6 +427,9 @@
       '<div id="soBotoesLogin"><button type="button" class="so-botao" id="soGoogle">Continuar com Google</button>' + (MODO_TESTE ? '<button type="button" class="so-botao so-fraco" id="soTeste">Entrar sem conta (modo teste)</button>' : '') + '</div>' +
       '<div id="soBotoesAssinar" style="display:none"><button type="button" class="so-botao" id="soAssinar">Assinar por R$ 9,99/mês</button><button type="button" class="so-botao so-fraco" id="soTrocar" style="border:0">Usar outra conta Google</button></div>';
     doc.body.appendChild(e);
+    /* evita recriar o conteúdo (e reiniciar a animação) a cada checagem se nada mudou */
+    const dh = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+    ['soSub', 'soInfo'].forEach(id => { const el = $(id); Object.defineProperty(el, 'innerHTML', { get() { return dh.get.call(this); }, set(v) { if (this.__h !== v) { this.__h = v; dh.set.call(this, v); } } }); });
     $('soGoogle').onclick = () => { if (nativo('entrarContaGoogleV81')) { aviso('Abrindo o Google…'); global.Android.entrarContaGoogleV81(); } else aviso('O login com Google funciona no aplicativo da loja.'); };
     if ($('soTeste')) $('soTeste').onclick = () => { LS.setItem('rt_local', '1'); ver(); };
     $('soAssinar').onclick = async () => { if (!nativo('assinarRadian')) return aviso('A assinatura funciona no aplicativo da loja.'); global.Android.assinarRadian(await sha256(contaId())); };
@@ -385,14 +440,14 @@
       const liberado = LS.getItem('rt_local') === '1' || acessoValido();
       plano();
       if (liberado) { if (tela) tela.style.setProperty('display', 'none', 'important'); e.style.display = 'none'; return; }
-      const precisaAssinar = !!sessao();
-      $('soBotoesLogin').style.display = precisaAssinar ? 'none' : 'block';
+      const precisaAssinar = !!sessao() && !entrando;
+      $('soBotoesLogin').style.display = !precisaAssinar && !entrando ? 'block' : 'none';
       $('soBotoesAssinar').style.display = precisaAssinar ? 'block' : 'none';
-      $('soSub').innerHTML = precisaAssinar ? '<b style="color:#10241a;font-size:1.05rem">' + (lerAcesso().testeJaUsado ? 'Seu teste grátis terminou' : 'Assine para continuar') + '</b>' : 'Entre com sua conta Google e ganhe <b>10 dias grátis</b>.';
-      $('soInfo').innerHTML = precisaAssinar
+      $('soSub').innerHTML = entrando ? '<span class="so-spin"></span><b style="color:#10241a;font-size:1.05rem">Entrando na sua conta…</b>' : precisaAssinar ? '<b style="color:#10241a;font-size:1.05rem">' + (lerAcesso().testeJaUsado ? 'Seu teste grátis terminou' : 'Assine para continuar') + '</b>' : '<b class="so-chamada">Teste agora mesmo<br>10 dias grátis</b>';
+      $('soInfo').innerHTML = entrando ? '' : precisaAssinar
         ? '<div class="so-plano"><div class="so-pt">ASSINATURA RADIAN</div><div class="so-preco"><b>R$ 9,99</b><span> /mês</span></div><ul><li>Bipagem de pacotes sem limite</li><li>Aviso por voz de parada múltipla</li><li>Cancele quando quiser</li></ul></div><p class="so-legal"><b>Haverá cobrança.</b> A assinatura é cobrada todo mês na sua conta do Google Play e renova sozinha até você cancelar. Para cancelar: Google Play → Perfil → Pagamentos e assinaturas → Assinaturas → Radian. O teste grátis vale uma única vez por conta Google.</p>'
-        : '<p class="so-legal">Depois dos 10 dias, a assinatura custa R$ 9,99 por mês, cobrada pelo Google Play. Você cancela quando quiser, pela própria Play Store. O teste grátis vale uma única vez por conta Google.</p>';
-      e.style.display = precisaAssinar || (tela && getComputedStyle(tela).display !== 'none') ? 'flex' : 'none';
+        : '';
+      e.style.display = 'flex';
     };
     ver(); setInterval(ver, 700);
     if (sessao() && !acessoValido()) conferirAssinatura(false).then(ver);
