@@ -87,6 +87,7 @@
     /* conta no topo da tela principal (no lugar do selo "Acesso Ativo") */
     #diasRestantes{display:none!important}
     .so-av{position:relative;flex:0 0 auto;width:34px;height:34px;border-radius:50%;overflow:hidden;background:#05803a;color:#fff;display:flex;align-items:center;justify-content:center;font:800 .95rem system-ui,Roboto,sans-serif}
+    .so-av span{color:#fff!important;position:relative}
     .so-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     #soChip{display:none;align-items:center;gap:9px;margin-left:auto;max-width:60%;padding:4px 13px 4px 4px;border:1px solid #cfe7d8;border-radius:999px;background:#fff;color:#10241a;text-align:left;box-shadow:0 2px 8px rgba(16,36,26,.08);font-family:system-ui,Roboto,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
     #soChip .so-cn{display:flex;flex-direction:column;min-width:0;line-height:1.15}
