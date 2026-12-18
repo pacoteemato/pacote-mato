@@ -131,3 +131,17 @@ const playAtivo = (uid, dias, extra = {}) => ({ subscriptionState: 'SUBSCRIPTION
   const r2 = await tratar(new Request('https://w/admin/cancelar', { method: 'POST', headers: { Authorization: 'Bearer ' + admin, Origin: ORIGEM }, body: JSON.stringify({ email: 'sem@x.com' }) }), env, f2); assert.equal(r2.status, 404); }
 
 console.log('painel e contagem de dias OK');
+
+// 9) aviso do administrador para todos
+{ const n = nuvem(); const admin = await entrar(n, '900000000021', 'dono@exemplo.com', 'f1'.repeat(32));
+  const user = await entrar(n, '900000000022', 'user@x.com', 'f2'.repeat(32));
+  const pub = (s, corpo) => chamar(n, '/admin/aviso-app', s, { metodo: 'POST', corpo });
+  assert.equal((await chamar(n, '/assinatura/estado', user).then(r => r.json())).aviso, null, 'sem aviso no começo');
+  assert.equal((await pub(user, { titulo: 'x', texto: 'teste' })).status, 403, 'só o dono publica');
+  assert.equal((await pub(admin, { titulo: 'x', texto: 'a' })).status, 400, 'texto curto');
+  assert.equal((await pub(admin, { titulo: 'Novidade', texto: 'Atualize o app para ter voz nova.' })).status, 200);
+  const e = await (await chamar(n, '/assinatura/estado', user)).json(); assert.equal(e.aviso.titulo, 'Novidade'); assert.match(e.aviso.texto, /voz nova/);
+  assert.equal((await (await chamar(n, '/admin/resumo', admin)).json()).avisoApp.titulo, 'Novidade');
+  assert.equal((await pub(admin, { desligar: true })).status, 200);
+  assert.equal((await (await chamar(n, '/assinatura/estado', user)).json()).aviso, null, 'desligado'); }
+console.log('aviso do app ok');

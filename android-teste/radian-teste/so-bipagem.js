@@ -113,6 +113,10 @@
     #soPainel .so-cort select{padding:11px 12px;border:1px solid #cfe0d5;border-radius:12px;font:500 .9rem system-ui,Roboto,sans-serif;background:#fff}
     #soPainel .so-cort button,#soPainel .so-rm{border:0;border-radius:12px;background:#05803a;color:#fff;font:800 .9rem system-ui,Roboto,sans-serif;padding:12px}
     #soPainel .so-rm{background:#fdecea;color:#b3261e;padding:6px 10px;font-size:.72rem;border-radius:999px}
+    #soPainel .so-abas{display:flex;gap:6px;overflow-x:auto;margin:0 0 8px}
+    #soPainel .so-abas button{flex:none;border:1px solid #cfe0d5;background:#fff;color:#2c4036;border-radius:999px;padding:7px 12px;font:700 .74rem system-ui,Roboto,sans-serif}
+    #soPainel .so-abas button.on{background:#05803a;border-color:#05803a;color:#fff}
+    #soPainel textarea{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #cfe0d5;border-radius:12px;font:500 .9rem system-ui,Roboto,sans-serif;resize:vertical}
     #soPainel .so-acoes{display:flex;gap:8px;margin-top:6px}
     #soPainel .so-ac{border:1px solid #f0c9c5;background:#fff;color:#b3261e;border-radius:999px;font:700 .72rem system-ui,Roboto,sans-serif;padding:7px 12px}
     #soPainel .so-ac.so-ok{border-color:#bfe0cd;color:#05803a}
@@ -403,7 +407,7 @@
     if (!r.ok) throw new Error(j.erro || 'falha');
     return j;
   }
-  const guardarAcesso = j => { if (j.bloqueado) LS.setItem('so_bloq', '1'); else LS.removeItem('so_bloq'); LS.setItem('so_admin', j.admin ? '1' : '0'); if (j.cortesia) LS.setItem('so_tc', '1'); else if (j.pago) LS.removeItem('so_tc'); LS.setItem('so_acesso', JSON.stringify({ ativo: !!j.acesso, expiraEm: Number(j.validoAte) || 0, pago: !!j.pago, teste: !!j.teste, cortesia: !!j.cortesia, testeJaUsado: !!j.testeJaUsado, em: Date.now() })); };
+  const guardarAcesso = j => { if (j.bloqueado) LS.setItem('so_bloq', '1'); else LS.removeItem('so_bloq'); LS.setItem('so_admin', j.admin ? '1' : '0'); if (j.aviso && j.aviso.id) LS.setItem('so_aviso', JSON.stringify(j.aviso)); else LS.removeItem('so_aviso'); if (j.cortesia) LS.setItem('so_tc', '1'); else if (j.pago) LS.removeItem('so_tc'); LS.setItem('so_acesso', JSON.stringify({ ativo: !!j.acesso, expiraEm: Number(j.validoAte) || 0, pago: !!j.pago, teste: !!j.teste, cortesia: !!j.cortesia, testeJaUsado: !!j.testeJaUsado, em: Date.now() })); };
   const lerAcesso = () => { try { return JSON.parse(LS.getItem('so_acesso') || 'null') || {}; } catch (_) { return {}; } };
   async function conferirAssinatura(tentarRestaurar) {
     if (!sessao()) return false;
@@ -478,12 +482,14 @@
       const j = await api('/admin/resumo'), t = j.total;
       const card = (n, r, cl) => '<div class="so-pc ' + (cl || '') + '"><b>' + n + '</b><span>' + r + '</span></div>';
       const avisos = j.avisos.length ? j.avisos.map(a => '<li class="so-av-' + esc(a.tipo) + '"><b>' + ({ assinou: 'Assinou', cancelou: 'Cancelou', venceu: 'Venceu', cortesia: 'Acesso liberado', cortesia_removida: 'Acesso removido', bloqueado: 'Bloqueado', desbloqueado: 'Desbloqueado' }[a.tipo] || esc(a.tipo)) + '</b> ' + esc(a.email) + (a.motivo ? '<small>' + esc(a.motivo) + '</small>' : '') + '<em>' + dataCurta(a.em) + '</em></li>').join('') : '<li class="so-pvazio">Nenhum aviso ainda.</li>';
-      const lista = j.pessoas.map(x => '<li data-b="' + esc((x.email + ' ' + x.situacao).toLowerCase()) + '"><div class="so-l1"><b>' + esc(x.email) + '</b><span class="so-st">' + esc(x.situacao) + '</span></div>' +
+      const grupo = x => /^(Pagando|Cancelou|Assinatura vencida)/.test(x.situacao) ? 'ass' : /^(No teste|Teste acabou|Sem teste)/.test(x.situacao) ? 'teste' : /^Acesso liberado/.test(x.situacao) ? 'lib' : 'outro';
+      const cnt = { ass: 0, teste: 0, lib: 0 }; j.pessoas.forEach(x => { const g = grupo(x); if (cnt[g] !== undefined) cnt[g]++; });
+      const lista = j.pessoas.map(x => '<li data-g="' + grupo(x) + '" data-b="' + esc((x.email + ' ' + x.situacao).toLowerCase()) + '"><div class="so-l1"><b>' + esc(x.email) + '</b><span class="so-st">' + esc(x.situacao) + '</span></div>' +
         '<small>Válido até ' + (x.validoAte ? dataCurta(x.validoAte) : '—') + ' · Entrou em ' + dataCurta(x.criadoEm) + ' · Última atividade ' + dataCurta(x.ultimaAtividade) + '</small>' +
         '<small>Bipagens: <b>' + x.bipagens + '</b> certas, <b>' + x.bipagensErro + '</b> com erro · PDFs: <b>' + x.pdf + '</b> abertos, <b>' + x.pdfErro + '</b> com erro' + (x.cameraErro ? ' · Câmera com erro: <b>' + x.cameraErro + '</b>' : '') + '</small>' +
         (x.cancelamento ? '<small class="so-vm">' + esc(x.cancelamento) + '</small>' : '') + (x.ultimoErro ? '<small class="so-vm">Último erro: ' + esc(x.ultimoErro) + '</small>' : '') + '<div class="so-acoes">' + (/^Pagando/.test(x.situacao) ? '<button type="button" class="so-ac" data-a="cancelar" data-e="' + esc(x.email) + '">Cancelar assinatura</button>' : '') + (x.situacao === 'Bloqueado' ? '<button type="button" class="so-ac so-ok" data-a="desbloquear" data-e="' + esc(x.email) + '">Desbloquear</button>' : '<button type="button" class="so-ac" data-a="bloquear" data-e="' + esc(x.email) + '">Bloquear</button>') + '</div></li>').join('');
       $('soPnC').innerHTML = '<div class="so-pg">' + card(t.pagando, 'Pagando', 'so-ok') + card(t.noTeste, 'No teste grátis') + card(t.cancelaramComAcesso, 'Cancelaram (ainda com acesso)', 'so-ruim') + card(t.assinaturaVencida, 'Assinatura vencida', 'so-ruim') + card(t.testeAcabou, 'Teste acabou, não assinou') + card(t.ativos7dias, 'Usaram nos últimos 7 dias') + card(t.bipagens, 'Bipagens certas') + card(t.bipagensErro, 'Bipagens com erro') + card(t.pdfErro, 'PDFs com erro') + '</div>' +
-        '<h4>Dar acesso grátis</h4><div class="so-cort"><input id="soCortEmail" type="email" placeholder="E-mail Google da pessoa" autocomplete="off" autocapitalize="none"><select id="soCortDias"><option value="7">7 dias</option><option value="15">15 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option><option value="365">1 ano</option><option value="0">Sem limite</option></select><button type="button" id="soCortOk">Liberar acesso</button><p id="soCortMsg" class="so-pvazio"></p></div>' + (j.cortesias && j.cortesias.length ? '<ul class="so-pl">' + j.cortesias.map(c => '<li><div class="so-l1"><b>' + esc(c.email) + '</b><button type="button" class="so-rm" data-e="' + esc(c.email) + '">Remover</button></div><small>' + (c.ateEm > Date.now() + 3000 * 86400000 ? 'Sem limite' : 'Até ' + dataCurta(c.ateEm)) + '</small></li>').join('') + '</ul>' : '') + '<h4>Avisos</h4><ul class="so-pl">' + avisos + '</ul><h4>Pessoas (' + t.contas + ')</h4><input id="soPnB" type="search" placeholder="Buscar por e-mail ou situação" autocomplete="off"><ul class="so-pl" id="soPnL">' + lista + '</ul><p class="so-pvazio">Atualizado em ' + dataCurta(j.geradoEm) + '. O Google Play informa cancelamentos a cada poucas horas.</p>';
+        '<h4>Dar acesso grátis</h4><div class="so-cort"><input id="soCortEmail" type="email" placeholder="E-mail Google da pessoa" autocomplete="off" autocapitalize="none"><select id="soCortDias"><option value="7">7 dias</option><option value="15">15 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option><option value="365">1 ano</option><option value="0">Sem limite</option></select><button type="button" id="soCortOk">Liberar acesso</button><p id="soCortMsg" class="so-pvazio"></p></div>' + (j.cortesias && j.cortesias.length ? '<ul class="so-pl">' + j.cortesias.map(c => '<li><div class="so-l1"><b>' + esc(c.email) + '</b><button type="button" class="so-rm" data-e="' + esc(c.email) + '">Remover</button></div><small>' + (c.ateEm > Date.now() + 3000 * 86400000 ? 'Sem limite' : 'Até ' + dataCurta(c.ateEm)) + '</small></li>').join('') + '</ul>' : '') + '<h4>Avisos</h4><ul class="so-pl">' + avisos + '</ul><h4>Aviso para todos no app</h4><div class="so-cort"><input id="soAvT" maxlength="60" placeholder="Título (opcional)" autocomplete="off"><textarea id="soAvX" maxlength="600" rows="3" placeholder="Mensagem que aparece uma vez para cada pessoa"></textarea><button type="button" id="soAvOk">Publicar aviso</button>' + (j.avisoApp ? '<button type="button" class="so-rm" id="soAvOff" style="padding:10px">Tirar o aviso atual do ar</button><p class="so-pvazio" style="margin:4px 0">No ar agora: ' + esc((j.avisoApp.titulo ? j.avisoApp.titulo + ' — ' : '') + j.avisoApp.texto) + '</p>' : '<p class="so-pvazio" style="margin:4px 0">Nenhum aviso no ar.</p>') + '<p id="soAvMsg" class="so-pvazio" style="margin:4px 0"></p></div><h4>Pessoas (' + t.contas + ')</h4><div class="so-abas" id="soAbas"><button type="button" data-g="todos" class="on">Todos</button><button type="button" data-g="ass">Assinantes (' + cnt.ass + ')</button><button type="button" data-g="teste">Teste grátis (' + cnt.teste + ')</button><button type="button" data-g="lib">Liberados (' + cnt.lib + ')</button></div><input id="soPnB" type="search" placeholder="Buscar por e-mail ou situação" autocomplete="off"><ul class="so-pl" id="soPnL">' + lista + '</ul><p class="so-pvazio">Atualizado em ' + dataCurta(j.geradoEm) + '. O Google Play informa cancelamentos a cada poucas horas.</p>';
       const enviarCort = async (corpo, msg) => { const m = $('soCortMsg'); m.textContent = 'Enviando…'; try { await api('/admin/conceder', corpo); m.textContent = msg; setTimeout(() => { const p = $('soPainel'); if (p) p.remove(); abrirPainel(); }, 900); } catch (e) { m.textContent = e.message === 'email_invalido' ? 'E-mail inválido.' : 'Não consegui agora (' + e.message + ').'; } };
       $('soCortOk').onclick = () => enviarCort({ email: $('soCortEmail').value.trim(), dias: Number($('soCortDias').value) }, 'Acesso liberado!');
       doc.querySelectorAll('#soPainel .so-rm').forEach(b => { b.onclick = () => enviarCort({ email: b.dataset.e, remover: true }, 'Acesso removido.'); });
@@ -495,7 +501,13 @@
         try { if (a === 'cancelar') await api('/admin/cancelar', { email: e }); else await api('/admin/bloquear', { email: e, desbloquear: a === 'desbloquear' }); const p = $('soPainel'); if (p) p.remove(); abrirPainel(); }
         catch (er) { b.disabled = false; b.textContent = 'Não deu (' + er.message + ')'; }
       }; });
-      $('soPnB').oninput = e => { const q = e.target.value.toLowerCase().trim(); doc.querySelectorAll('#soPnL li').forEach(li => { li.style.display = !q || li.dataset.b.includes(q) ? '' : 'none'; }); };
+      let grupoSel = 'todos';
+      const filtrar = () => { const q = ($('soPnB').value || '').toLowerCase().trim(); doc.querySelectorAll('#soPnL li').forEach(li => { li.style.display = (grupoSel === 'todos' || li.dataset.g === grupoSel) && (!q || li.dataset.b.includes(q)) ? '' : 'none'; }); };
+      $('soPnB').oninput = filtrar;
+      doc.querySelectorAll('#soAbas button').forEach(b => { b.onclick = () => { grupoSel = b.dataset.g; doc.querySelectorAll('#soAbas button').forEach(x => x.classList.toggle('on', x === b)); filtrar(); }; });
+      const enviarAviso = async (corpo, msg) => { const m = $('soAvMsg'); m.textContent = 'Enviando…'; try { await api('/admin/aviso-app', corpo); m.textContent = msg; setTimeout(() => { const p = $('soPainel'); if (p) p.remove(); abrirPainel(); }, 900); } catch (e) { m.textContent = e.message === 'texto_invalido' ? 'Escreva a mensagem (de 3 a 600 letras).' : 'Não consegui agora (' + e.message + ').'; } };
+      $('soAvOk').onclick = () => enviarAviso({ titulo: $('soAvT').value, texto: $('soAvX').value }, 'Aviso publicado! Cada pessoa vê uma vez ao abrir o app.');
+      if ($('soAvOff')) $('soAvOff').onclick = () => enviarAviso({ desligar: true }, 'Aviso tirado do ar.');
     } catch (e) { $('soPnC').innerHTML = '<p class="so-pvazio">Não consegui abrir o painel agora (' + esc(e.message) + ').</p>'; }
   }
   /* Dados da conta Google para o topo da tela e para a folha "Minha conta" */
@@ -540,6 +552,17 @@
     const ba = m.querySelector('.so-adm'); if (ba) ba.onclick = () => { fechar(); abrirPainel(); };
     m.querySelector('.so-sair').onclick = () => { fechar(); global.sairDoApp(); };
   }
+  /* Aviso do administrador para todos: aparece uma vez por aviso */
+  function avisoDoDono() {
+    const ab = $('splashScreenPs2'); if ($('soBoas') || $('soPainel') || !sessao() || (ab && getComputedStyle(ab).display !== 'none')) return;
+    let a; try { a = JSON.parse(LS.getItem('so_aviso') || 'null'); } catch (_) { a = null; }
+    if (!a || !a.id) return;
+    const chave = 'so_avv_' + a.id; if (LS.getItem(chave)) return; LS.setItem(chave, '1');
+    const m = doc.createElement('div'); m.id = 'soBoas';
+    m.innerHTML = '<div class="so-bc"><div class="so-bi"><svg viewBox="0 0 24 24"><path d="M12 4v9M12 17.5v.5"/></svg></div>' + (a.titulo ? '<h2>' + esc(a.titulo) + '</h2>' : '') + '<p class="so-b1" style="white-space:pre-line">' + esc(a.texto) + '</p><button type="button" id="soBoasOk">Entendi</button></div>';
+    doc.body.appendChild(m);
+    $('soBoasOk').onclick = () => m.remove();
+  }
   /* Parabéns quando o administrador libera dias: aparece uma vez por presente (muda se ele der mais dias) */
   function presente() {
     if ($('soBoas') || !sessao()) return;
@@ -582,18 +605,20 @@
       const liberado = LS.getItem('rt_local') === '1' || acessoValido();
       plano();
       if (liberado && lerAcesso().cortesia) presente();
+      if (liberado) avisoDoDono();
       if (liberado) { if (tela) tela.style.setProperty('display', 'none', 'important'); e.style.display = 'none'; return; }
+      const ab = $('splashScreenPs2'); if (ab && getComputedStyle(ab).display !== 'none') { e.style.display = 'none'; return; } /* deixa a abertura (logo girando) aparecer antes da tela de entrada */
       const precisaAssinar = !!sessao() && !entrando;
       $('soBotoesLogin').style.display = !precisaAssinar && !entrando ? 'block' : 'none';
       $('soBotoesAssinar').style.display = precisaAssinar ? 'block' : 'none';
-      $('soSub').innerHTML = entrando ? '<span class="so-spin"></span><b style="color:#10241a;font-size:1.05rem">Entrando na sua conta…</b>' : precisaAssinar ? '<b style="color:#10241a;font-size:1.05rem">' + (LS.getItem('so_tc') === '1' ? 'Seu acesso liberado terminou' : lerAcesso().testeJaUsado ? 'Seu teste grátis terminou' : 'Assine para continuar') + '</b>' : '<b class="so-chamada">Teste agora mesmo<br>10 dias grátis</b>';
+      $('soSub').innerHTML = entrando ? '<span class="so-spin"></span>' : precisaAssinar ? '<b style="color:#10241a;font-size:1.05rem">' + (LS.getItem('so_tc') === '1' ? 'Seu acesso liberado terminou' : lerAcesso().testeJaUsado ? 'Seu teste grátis terminou' : 'Assine para continuar') + '</b>' : '<b class="so-chamada">Teste agora mesmo<br>10 dias grátis</b>';
       $('soInfo').innerHTML = entrando ? '' : precisaAssinar
         ? '<div class="so-plano"><div class="so-pt">ASSINATURA RADIAN</div><div class="so-preco"><b>R$ 9,99</b><span> /mês</span></div><ul><li>Bipagem de pacotes sem limite</li><li>Aviso por voz de parada múltipla</li><li>Cancele quando quiser</li></ul></div><p class="so-legal"><b>Haverá cobrança.</b> A assinatura é cobrada todo mês na sua conta do Google Play e renova sozinha até você cancelar. Para cancelar: Google Play → Perfil → Pagamentos e assinaturas → Assinaturas → Radian. O teste grátis vale uma única vez por conta Google.</p>'
         : '';
       e.style.display = 'flex';
     };
     ver(); setInterval(ver, 700);
-    if (sessao() && !acessoValido()) conferirAssinatura(false).then(ver);
+    if (sessao()) conferirAssinatura(false).then(ver);
     setInterval(() => { if (sessao()) conferirAssinatura(false).then(ver); }, 6 * 3600 * 1000);
   }
   if (doc.readyState === 'complete') montar(); else global.addEventListener('load', montar, { once: true });

@@ -262,6 +262,10 @@ async function cancelarNoPlay(env, purchaseToken, f) {
   return r.ok;
 }
 
+/** Aviso do administrador para todos os usuários (um só, no documento avisos_app/atual). Guarda: tipo=título, motivo=texto, em=número do aviso. */
+async function avisoAtual(env, f) {
+  try { const d = (await listarDocs(env, 'avisos_app', 5, f)).find(x => x.id === 'atual'); return d && d.ativo && d.motivo ? { id: String(d.em), titulo: d.tipo || '', texto: d.motivo } : null; } catch (_) { return null; }
+}
 const EVENTOS_OK = new Set(['bipagem_ok', 'bipagem_erro', 'pdf_ok', 'pdf_erro', 'camera_erro']);
 const ehAdmin = async (env, uid, f) => { const d = await lerDoc(env, 'contas_google', uid, f); return !!(d && env.ADMIN_EMAIL && d.email.toLowerCase() === String(env.ADMIN_EMAIL).toLowerCase()); };
 
@@ -345,7 +349,7 @@ export async function tratar(req, env, f = fetch) {
           await aplicarPlay(env, uid, anterior, a, f, doc.purchaseToken);
         }
       }
-      return json({ ...resumo(doc, doc.ativo && doc.expiraEm > Date.now(), doc.expiraEm, doc.estado, await cortesiaDe(env, doc.email, f), await bloqueadoDe(env, doc.email, f)), admin }, 200, cors);
+      return json({ ...resumo(doc, doc.ativo && doc.expiraEm > Date.now(), doc.expiraEm, doc.estado, await cortesiaDe(env, doc.email, f), await bloqueadoDe(env, doc.email, f)), admin, aviso: await avisoAtual(env, f) }, 200, cors);
     }
 
     /** O app manda só contagens (quantas bipagens deram certo ou erro) e um código curto de erro. Nunca códigos de pacote, endereços ou PDFs. */
@@ -363,7 +367,7 @@ export async function tratar(req, env, f = fetch) {
     if (req.method === 'GET' && url.pathname === '/admin/resumo') {
       if (!(await ehAdmin(env, uid, f))) return json({ erro: 'sem_permissao' }, 403, cors);
       const [contas, usos, avisos, cortesias, bloqueios] = await Promise.all([listarDocs(env, 'contas_google', 300, f), listarDocs(env, 'uso', 300, f), listarDocs(env, 'avisos', 40, f), listarDocs(env, 'concessoes', 200, f), listarDocs(env, 'bloqueios', 200, f)]);
-      return json(montarPainel(contas, usos, avisos, Date.now(), cortesias, bloqueios), 200, cors);
+      return json({ ...montarPainel(contas, usos, avisos, Date.now(), cortesias, bloqueios), avisoApp: await avisoAtual(env, f) }, 200, cors);
     }
 
     /** Bloquear (ou desbloquear) uma pessoa: { email, desbloquear? }. Bloqueada perde o acesso mesmo se estiver pagando. */
@@ -407,6 +411,16 @@ export async function tratar(req, env, f = fetch) {
       await gravarDoc(env, 'concessoes', await sha256Hex(mail), { email: mail, ateEm, criadoEm: Date.now() }, f);
       try { await avisar(env, remover ? 'cortesia_removida' : 'cortesia', mail, remover ? '' : (dias === 0 ? 'Sem limite' : dias + ' dias'), f); } catch (_) {}
       return json({ ok: true, email: mail, ateEm }, 200, cors);
+    }
+    /** Aviso para todos os usuários: { titulo, texto } publica; { desligar: true } tira do ar. Cada pessoa vê uma vez. */
+    if (req.method === 'POST' && url.pathname === '/admin/aviso-app') {
+      if (!(await ehAdmin(env, uid, f))) return json({ erro: 'sem_permissao' }, 403, cors);
+      const { titulo, texto, desligar } = await req.json().catch(() => ({}));
+      if (desligar) { await gravarDoc(env, 'avisos_app', 'atual', { ativo: false, tipo: '', motivo: '', em: Date.now() }, f); return json({ ok: true, ativo: false }, 200, cors); }
+      const t = String(titulo || '').trim().slice(0, 60), x = String(texto || '').trim();
+      if (x.length < 3 || x.length > 600) return json({ erro: 'texto_invalido' }, 400, cors);
+      await gravarDoc(env, 'avisos_app', 'atual', { ativo: true, tipo: t, motivo: x, em: Date.now() }, f);
+      return json({ ok: true, ativo: true }, 200, cors);
     }
     return json({ erro: 'nao_encontrado' }, 404, cors);
   } catch (e) {
