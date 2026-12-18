@@ -403,7 +403,7 @@
     if (!r.ok) throw new Error(j.erro || 'falha');
     return j;
   }
-  const guardarAcesso = j => { if (j.bloqueado) LS.setItem('so_bloq', '1'); else LS.removeItem('so_bloq'); LS.setItem('so_admin', j.admin ? '1' : '0'); LS.setItem('so_acesso', JSON.stringify({ ativo: !!j.acesso, expiraEm: Number(j.validoAte) || 0, pago: !!j.pago, teste: !!j.teste, cortesia: !!j.cortesia, testeJaUsado: !!j.testeJaUsado, em: Date.now() })); };
+  const guardarAcesso = j => { if (j.bloqueado) LS.setItem('so_bloq', '1'); else LS.removeItem('so_bloq'); LS.setItem('so_admin', j.admin ? '1' : '0'); if (j.cortesia) LS.setItem('so_tc', '1'); else if (j.pago) LS.removeItem('so_tc'); LS.setItem('so_acesso', JSON.stringify({ ativo: !!j.acesso, expiraEm: Number(j.validoAte) || 0, pago: !!j.pago, teste: !!j.teste, cortesia: !!j.cortesia, testeJaUsado: !!j.testeJaUsado, em: Date.now() })); };
   const lerAcesso = () => { try { return JSON.parse(LS.getItem('so_acesso') || 'null') || {}; } catch (_) { return {}; } };
   async function conferirAssinatura(tentarRestaurar) {
     if (!sessao()) return false;
@@ -540,6 +540,19 @@
     const ba = m.querySelector('.so-adm'); if (ba) ba.onclick = () => { fechar(); abrirPainel(); };
     m.querySelector('.so-sair').onclick = () => { fechar(); global.sairDoApp(); };
   }
+  /* Parabéns quando o administrador libera dias: aparece uma vez por presente (muda se ele der mais dias) */
+  function presente() {
+    if ($('soBoas') || !sessao()) return;
+    const a = lerAcesso(); if (!a.cortesia || a.pago) return;
+    const chave = 'so_pres_' + (contaId() || 'x'), marca = String(Math.round(a.expiraEm / 60000));
+    if (LS.getItem(chave) === marca) return; LS.setItem(chave, marca);
+    const dias = Math.max(1, Math.ceil((a.expiraEm - Date.now()) / 86400000)), livre = a.expiraEm > Date.now() + 3000 * 86400000;
+    const p = perfil(), nome = (p.nome || '').split(' ')[0];
+    const m = doc.createElement('div'); m.id = 'soBoas';
+    m.innerHTML = '<div class="so-bc"><div class="so-bi"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h2>' + (nome ? 'Parabéns, ' + esc(nome) + '!' : 'Parabéns!') + '</h2><p class="so-b1">' + (livre ? 'Você recebeu <b>acesso sem limite</b> ao Radian, de graça.' : 'Você recebeu <b>' + dias + (dias === 1 ? ' dia' : ' dias') + ' grátis</b> no Radian, com tudo liberado.') + '</p>' + (livre ? '' : '<ul><li>Seu acesso vai até <b>' + new Date(a.expiraEm).toLocaleDateString('pt-BR') + '</b>.</li><li>Depois disso, para continuar, assine por <b>R$ 9,99 por mês</b>. A cobrança é automática, pela Google Play, e você cancela quando quiser.</li></ul>') + '<button type="button" id="soBoasOk">Entendi, começar</button></div>';
+    doc.body.appendChild(m);
+    $('soBoasOk').onclick = () => m.remove();
+  }
   /* Boas-vindas logo depois de entrar: o que acontece depois do teste grátis */
   function boasVindas() {
     if ($('soBoas')) return;
@@ -568,11 +581,12 @@
       const tela = $('telaBloqueio');
       const liberado = LS.getItem('rt_local') === '1' || acessoValido();
       plano();
+      if (liberado && lerAcesso().cortesia) presente();
       if (liberado) { if (tela) tela.style.setProperty('display', 'none', 'important'); e.style.display = 'none'; return; }
       const precisaAssinar = !!sessao() && !entrando;
       $('soBotoesLogin').style.display = !precisaAssinar && !entrando ? 'block' : 'none';
       $('soBotoesAssinar').style.display = precisaAssinar ? 'block' : 'none';
-      $('soSub').innerHTML = entrando ? '<span class="so-spin"></span><b style="color:#10241a;font-size:1.05rem">Entrando na sua conta…</b>' : precisaAssinar ? '<b style="color:#10241a;font-size:1.05rem">' + (lerAcesso().testeJaUsado ? 'Seu teste grátis terminou' : 'Assine para continuar') + '</b>' : '<b class="so-chamada">Teste agora mesmo<br>10 dias grátis</b>';
+      $('soSub').innerHTML = entrando ? '<span class="so-spin"></span><b style="color:#10241a;font-size:1.05rem">Entrando na sua conta…</b>' : precisaAssinar ? '<b style="color:#10241a;font-size:1.05rem">' + (LS.getItem('so_tc') === '1' ? 'Seu acesso liberado terminou' : lerAcesso().testeJaUsado ? 'Seu teste grátis terminou' : 'Assine para continuar') + '</b>' : '<b class="so-chamada">Teste agora mesmo<br>10 dias grátis</b>';
       $('soInfo').innerHTML = entrando ? '' : precisaAssinar
         ? '<div class="so-plano"><div class="so-pt">ASSINATURA RADIAN</div><div class="so-preco"><b>R$ 9,99</b><span> /mês</span></div><ul><li>Bipagem de pacotes sem limite</li><li>Aviso por voz de parada múltipla</li><li>Cancele quando quiser</li></ul></div><p class="so-legal"><b>Haverá cobrança.</b> A assinatura é cobrada todo mês na sua conta do Google Play e renova sozinha até você cancelar. Para cancelar: Google Play → Perfil → Pagamentos e assinaturas → Assinaturas → Radian. O teste grátis vale uma única vez por conta Google.</p>'
         : '';
