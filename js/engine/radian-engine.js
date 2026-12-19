@@ -4,7 +4,7 @@
  * - Matriz de tempos/distâncias reais entre paradas (assimétrica).
  * - Sequenciamento: vizinho mais próximo + Or-opt + 2-opt dirigido sobre a matriz viária.
  * NÃO FAZ (ainda): vias como via (via=way) em restrições, semáforos/pedágios, trânsito, curva a curva,
- * snap na aresta (usa o nó mais próximo), prioridades/paradas obrigatórias, escala metropolitana (sem CH).
+ * prioridades/paradas obrigatórias, escala metropolitana (sem CH). (Paradas já ficam na RUA mais próxima: snapParada.)
  * Dados: © OpenStreetMap contributors (ODbL). */
 (function (root, factory) {
   const api = factory();
@@ -121,6 +121,25 @@
       return bd <= lim ? { no: melhor, distanciaM: bd } : null;
     }
 
+    /* Parada na RUA mais próxima (segmento), não no nó mais próximo: em avenida de pista dupla o nó mais próximo pode ser da outra pista
+     * (trechos longos sem nós). Em via de mão única a parada fica no fim do trecho (chega-se por ela); em mão dupla, na ponta mais próxima.
+     * Só usa nós da componente principal; se nada servir, cai no snap antigo. */
+    let usarSnapAresta = true, maiorTrecho = -1; // trechos longos começam longe do ponto: a busca precisa alcançar o nó de início deles
+    const alcanceTrecho = () => { if (maiorTrecho < 0) { let m = 0; for (let e = 0; e < nE; e++) if (eLen[e] > m) m = eLen[e]; maiorTrecho = Math.min(1500, m); } return maiorTrecho; };
+    function snapParada(la, lo, raioM) {
+      if (!usarSnapAresta) return snap(la, lo, raioM);
+      const lim = raioM || 150, cy = Math.floor(la / CEL), cx = Math.floor(lo / CEL), anel = Math.ceil((lim + alcanceTrecho()) / 200) + 1, kx = 111320 * Math.cos(la * Math.PI / 180), ky = 110540; let melhor = null;
+      for (let dy = -anel; dy <= anel; dy++) for (let dx = -anel; dx <= anel; dx++) { const qc = achaCelula((cy + dy) * 1000003 + (cx + dx)); if (qc < 0) continue;
+        for (let p = inicios[qc]; p < inicios[qc + 1]; p++) { const i = itens[p]; const di = haversine(la, lo, lat[i], lon[i]); if (di > lim + maiorTrecho) continue; for (let q = iniOut[i]; q < iniOut[i + 1]; q++) { const e = out[q], j = ePara[e]; if (di - eLen[e] > lim) continue;
+          const ax = (lon[i] - lo) * kx, ay = (lat[i] - la) * ky, bx = (lon[j] - lo) * kx, by = (lat[j] - la) * ky, vx = bx - ax, vy = by - ay, L2 = vx * vx + vy * vy; let t = L2 > 0 ? -(ax * vx + ay * vy) / L2 : 0; t = Math.max(0, Math.min(1, t));
+          const d = Math.hypot(ax + t * vx, ay + t * vy); if (d <= lim && (!melhor || d < melhor.d - 0.01)) melhor = { d, e, t }; } } }
+      if (!melhor) return snap(la, lo, raioM);
+      const e = melhor.e, i = eDe[e], j = ePara[e]; let duplo = false; for (let q = iniOut[j]; q < iniOut[j + 1]; q++) if (ePara[out[q]] === i) { duplo = true; break; }
+      let no = duplo ? (melhor.t < 0.5 ? i : j) : j; if (!forte[no]) no = forte[i] ? i : (forte[j] ? j : -1);
+      if (no < 0) return snap(la, lo, raioM);
+      return { no, distanciaM: haversine(la, lo, lat[no], lon[no]), aresta: e, distRuaM: melhor.d };
+    }
+
     // heap binário (chave, valor), remoção preguiçosa
     // Projeta um ponto de GPS sobre a via mais próxima (segmento, não só nó). rumo (graus, opcional) desempata pelo sentido de marcha.
     function projetar(la, lo, raioM, rumo) {
@@ -205,7 +224,7 @@
     function caminho(eFinal) { const ns = []; let e = eFinal; const arestas = []; while (e !== -1) { arestas.push(e); e = P[e]; } arestas.reverse(); arestas.forEach((x, i) => { if (i === 0) ns.push(eDe[x]); ns.push(ePara[x]); }); return { nos: ns, arestas }; }
 
     function rota(la1, lo1, la2, lo2) {
-      const a = snap(la1, lo1), b = snap(la2, lo2); if (!a || !b) return null;
+      const a = snapParada(la1, lo1), b = snapParada(la2, lo2); if (!a || !b) return null;
       if (a.no === b.no) return { tempoS: 0, metros: 0, pontos: [[lon[a.no], lat[a.no]]], ruas: [] };
       const ef = varrerA(a.no, b.no); if (ef === undefined) return null;
       const c = caminho(ef), ruas = []; c.arestas.forEach(x => { const n = nomes[eNome[x]]; if (n && ruas[ruas.length - 1] !== n) ruas.push(n); });
@@ -214,7 +233,7 @@
     // Matriz de tempo/distância reais entre pontos (assimétrica). inalcançável = Infinity.
     function matriz(pontos) {
       const n = pontos.length, tempo = new Float64Array(n * n).fill(Infinity), metros = new Float64Array(n * n).fill(Infinity), nos = [];
-      for (const p of pontos) { const s = snap(p.lat, p.lon); nos.push(s ? s.no : -1); }
+      for (const p of pontos) { const s = snapParada(p.lat, p.lon); nos.push(s ? s.no : -1); }
       const porNo = new Map(); nos.forEach((v, i) => { if (v >= 0) { const a = porNo.get(v); if (a) a.push(i); else porNo.set(v, [i]); } });
       for (let i = 0; i < n; i++) {
         if (nos[i] < 0) continue; tempo[i * n + i] = 0; metros[i * n + i] = 0;
@@ -227,7 +246,7 @@
     }
     // Matriz ESPARSA: cada parada só mede as k vizinhas mais próximas (e para cedo). O resto fica "desconhecido".
     function matrizEsparsa(pontos, k, maxS, linhas) { // linhas (opcional): só calcula essas origens (usado para dividir entre Workers)
-      const n = pontos.length, tempo = new Float64Array(n * n).fill(Infinity), metros = new Float64Array(n * n).fill(Infinity), conhecido = new Uint8Array(n * n), nos = pontos.map(p => { const sn = snap(p.lat, p.lon); return sn ? sn.no : -1; });
+      const n = pontos.length, tempo = new Float64Array(n * n).fill(Infinity), metros = new Float64Array(n * n).fill(Infinity), conhecido = new Uint8Array(n * n), nos = pontos.map(p => { const sn = snapParada(p.lat, p.lon); return sn ? sn.no : -1; });
       const L = linhas || Array.from({ length: n }, (_, i) => i);
       for (const i of L) {
         if (nos[i] < 0) continue; tempo[i * n + i] = 0; metros[i * n + i] = 0; conhecido[i * n + i] = 1;
@@ -250,7 +269,7 @@
         const v = eLen[i] / Math.max(eTempo[i], 0.1), cls = v >= 15 ? 2 : v >= 8.5 ? 1 : 0; if (cls < minCls) continue; const k = a < b ? a * nN + b : b * nN + a; if (vistos.has(k)) continue; vistos.add(k); R.push({ a: [lo, la], b: [ob, lb], cls }); if (R.length >= (max || 80000)) break; }
       return R;
     }
-    return { viasNaCaixa, projetar, avaliarPonto, stats: { nosNaComponentePrincipal: forte.reduce((x, y) => x + y, 0), nos: nN, arestas: nE, restricoesAplicadas: nRestr, viasRoteaveis: g.nVias }, snap, rota, matriz, matrizEsparsa, completarPares, nomes };
+    return { configurar(o) { if (o && typeof o.snapAresta === 'boolean') usarSnapAresta = o.snapAresta; }, snapParada, viasNaCaixa, projetar, avaliarPonto, stats: { nosNaComponentePrincipal: forte.reduce((x, y) => x + y, 0), nos: nN, arestas: nE, restricoesAplicadas: nRestr, viasRoteaveis: g.nVias }, snap, rota, matriz, matrizEsparsa, completarPares, nomes };
   }
   function criarMotor(osm) { return criarMotorDeGrafo(construirGrafo(osm)); }
 
