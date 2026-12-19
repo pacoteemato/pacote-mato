@@ -375,6 +375,13 @@
     card.innerHTML = '<div class="settings-card-head"><strong>Sua opinião</strong><span>Conte o que podemos melhorar no Radian</span></div><button type="button" id="soSugAbrir" class="segmented-btn" style="width:100%">Enviar sugestão</button>';
     (($('soVozes') || sec)).after(card); $('soSugAbrir').onclick = abrirSugestao;
   }
+  /* Nomes amigáveis para as vozes do aparelho (Feminina 1 -> Ana, Masculina 1 -> Bruno...) */
+  const NOMES_F = ['Ana', 'Bia', 'Carla', 'Duda', 'Elisa', 'Fátima'], NOMES_M = ['Bruno', 'Caio', 'Davi', 'Enzo', 'Felipe', 'Gabriel'];
+  function nomeDaVoz(r) {
+    const m = /^(Feminina|Masculina) (\d+)(.*)$/.exec(String(r || '')); if (!m) return String(r || '');
+    const lista = m[1] === 'Feminina' ? NOMES_F : NOMES_M, i = Number(m[2]) - 1;
+    return (lista[i] || m[1] + ' ' + m[2]) + ' · voz ' + (m[1] === 'Feminina' ? 'feminina' : 'masculina') + m[3];
+  }
   function escolhaDeVoz() {
     if (!global.Android || typeof global.Android.listarVozesRadian !== 'function') return;
     const alvo = $('voice_mudo'); const sec = alvo && alvo.closest('.settings-card'); if (!sec || $('soVozes')) return;
@@ -384,7 +391,7 @@
     const card = doc.createElement('section'); card.className = 'settings-card'; card.id = 'soVozes';
     const opt = (v, t, at) => '<option value="' + v + '"' + (Math.abs(at - v) < 0.01 ? ' selected' : '') + '>' + t + '</option>';
     card.innerHTML = '<div class="settings-card-head"><strong>Voz da bipagem</strong><span>Escolha como a parada é falada</span></div>' +
-      '<label for="soVozNome">Voz</label><select id="soVozNome" class="pemato-field">' + lista.map(v => '<option value="' + esc(v.n) + '"' + (v.a ? ' selected' : '') + '>' + esc(v.r) + '</option>').join('') + '</select>' +
+      '<label for="soVozNome">Voz</label><select id="soVozNome" class="pemato-field">' + lista.map(v => '<option value="' + esc(v.n) + '"' + (v.a ? ' selected' : '') + '>' + esc(nomeDaVoz(v.r)) + '</option>').join('') + '</select>' +
       '<label for="soVozVel" style="display:block;margin-top:10px">Velocidade</label><select id="soVozVel" class="pemato-field">' + opt(0.8, 'Lenta', vel) + opt(1, 'Normal', vel) + opt(1.25, 'Rápida', vel) + '</select>' +
       '<label for="soVozTom" style="display:block;margin-top:10px">Tom</label><select id="soVozTom" class="pemato-field">' + opt(0.8, 'Grave', tom) + opt(1, 'Normal', tom) + opt(1.2, 'Agudo', tom) + '</select>' +
       '<button type="button" id="soVozTeste" class="segmented-btn" style="margin-top:12px;width:100%">Ouvir esta voz</button>' + (typeof global.Android.abrirAjustesDeVozRadian === 'function' ? '<button type="button" id="soVozMais" class="segmented-btn" style="margin-top:8px;width:100%">Baixar mais vozes</button><p style="margin:8px 0 0;font-size:.75rem;color:#5c6f64">As vozes vêm do seu celular. Em "Baixar mais vozes" você instala outras em português.</p>' : '');
