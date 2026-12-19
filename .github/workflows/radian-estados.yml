@@ -38,6 +38,8 @@ jobs:
         with:
           node-version: '24'
       - name: Gerar os estados de ${{ matrix.macro }}
+        env:
+          LISTA: scripts/ci/estados.txt
         run: bash scripts/ci/gerar-lote.sh "${{ matrix.macro }}" "https://download.geofabrik.de/south-america/brazil/${{ matrix.pbf }}-latest.osm.pbf" "https://download.openstreetmap.fr/extracts/south-america/brazil/${{ matrix.pbf2 }}.osm.pbf"
       - uses: actions/upload-artifact@v7
         if: always()
