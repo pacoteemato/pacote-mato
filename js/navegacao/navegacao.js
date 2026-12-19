@@ -1077,9 +1077,14 @@
       exitright:'Pegue a saída à direita',exitleft:'Pegue a saída à esquerda',
       stayright:'Mantenha-se à direita',stayleft:'Mantenha-se à esquerda',
       merge:'Entre na via',mergeright:'Entre à direita',mergeleft:'Entre à esquerda',
-      destinationreached:'Você chegou ao destino',destinationreachedright:'Você chegou ao destino',destinationreachedleft:'Você chegou ao destino'
+      destinationreached:'Você chegou ao destino',destinationreachedright:'Você chegou ao destino, à direita',destinationreachedleft:'Você chegou ao destino, à esquerda'
     };
     if(frases[tipo]) return frases[tipo];
+    // Chegada do motor offline ("destination"/"arrive"): o lado vem no modificador (right/left) quando o destino não fica em frente.
+    if(/^(destination|arrive)/.test(tipo)) {
+      const ladoMod=String(inst?.modificador || inst?.modifier || '').toLowerCase();
+      return ladoMod==='right' ? 'Você chegou ao destino, à direita' : (ladoMod==='left' ? 'Você chegou ao destino, à esquerda' : 'Você chegou ao destino');
+    }
     // Motor offline: o tipo é genérico ("turn", "new name", "fork"...) e a direção vem no modificador.
     // Sem modificador, ou na saída/chegada, mantém a frase neutra: nunca inventa direção.
     if(!/^(depart|arrive|destination)/.test(tipo)) {
@@ -1726,6 +1731,14 @@
     const paradas=alvo&&coordenadaValida(alvo.latitude,alvo.longitude)?[{id:String(alvo.id),lat:Number(alvo.latitude),lon:Number(alvo.longitude)}]:[];
     return {pts,manobras,paradas,voz:vozAtiva===true};
   }
+  /* Lado da parada em relação ao sentido de marcha (rumo do GPS). Só afirma com rumo conhecido, parada à frente e claramente de um lado. */
+  function ladoDaParada(pos,p){
+    const h=Number(pos?.heading); if(!Number.isFinite(h)||!coordenadaValida(p?.latitude,p?.longitude)) return '';
+    const k=Math.cos(pos.lat*Math.PI/180)*111320, dx=(Number(p.longitude)-pos.lon)*k, dy=(Number(p.latitude)-pos.lat)*110540, r=h*Math.PI/180, fx=Math.sin(r), fy=Math.cos(r);
+    const frente=dx*fx+dy*fy, lateral=dx*fy-dy*fx; // lateral > 0 = à direita
+    if(frente<-5||Math.abs(lateral)<5||Math.abs(lateral)<Math.abs(frente)*0.25) return '';
+    return lateral>0?'right':'left';
+  }
   function processarPosicao(pos) {
     try{global.RadianNavNativo?.sincronizar?.(dadosGuiaNativo);}catch(_){}
     const timestamp = Number(pos?.timestamp || Date.now());
@@ -1772,8 +1785,9 @@
       atualizarInstrucao(nearestVisual);
       const p=proxima(); if(p&&coordenadaValida(p.latitude,p.longitude)){
         const d=haversine([ultimaPosicao.lon,ultimaPosicao.lat],[Number(p.longitude),Number(p.latitude)]);
-        if(d<=120) falar('Seu destino está próximo.',`stop:${p.id}:near`,{instructionId:`stop:${p.id}`,fase:'near'});
-        if(d<=30) falar('Você chegou ao destino.',`stop:${p.id}:arrived`,{instructionId:`stop:${p.id}`,fase:'arrived',urgente:true});
+        const lado=ladoDaParada(ultimaPosicao,p), txtLado=lado==='right'?', à direita':(lado==='left'?', à esquerda':'');
+        if(d<=120) falar(`Seu destino está próximo${txtLado}.`,`stop:${p.id}:near`,{instructionId:`stop:${p.id}`,fase:'near'});
+        if(d<=30) falar(`Você chegou ao destino${txtLado}.`,`stop:${p.id}:arrived`,{instructionId:`stop:${p.id}`,fase:'arrived',urgente:true});
       }
       // Desvio/recálculo usam EXCLUSIVAMENTE a posição GPS bruta.
       const limite=Math.max(80,(ultimaPosicao.accuracy||0)*2.2);

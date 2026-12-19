@@ -12,6 +12,7 @@ assert.equal(f('new name', 'straight'), 'Continue em frente');
 assert.equal(f('end of road', 'uturn'), 'Faça o retorno');
 assert.equal(f('Right'), 'Vire à direita', 'tipo do serviço online continua igual');
 assert.equal(f('depart', 'right'), 'Siga a rota destacada');
-assert.equal(f('destination'), 'Siga a rota destacada');
+assert.equal(f('destination'), 'Você chegou ao destino', 'chegada do motor offline igual à do serviço online (DestinationReached)');
+assert.equal(f('destination', 'right'), 'Você chegou ao destino, à direita');
 assert.equal(f('turn'), 'Siga a rota destacada');
 console.log('frase-manobra-offline OK');

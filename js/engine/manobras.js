@@ -11,12 +11,21 @@
   const TXT = { 'slight right': 'Siga ligeiramente à direita', 'slight left': 'Siga ligeiramente à esquerda', right: 'Vire à direita', left: 'Vire à esquerda', 'sharp right': 'Faça a curva fechada à direita', 'sharp left': 'Faça a curva fechada à esquerda', uturn: 'Faça o retorno' };
   // Idiomas das frases. pt-BR é o padrão e não muda; novos idiomas entram aqui.
   const IDIOMAS = {
-    'pt-BR': { txt: TXT, siga: r => r ? 'Siga pela ' + r : 'Siga em frente', cont: 'Continue', em: ' na ', chegou: d => 'Você chegou a ' + d, destino: 'seu destino' },
-    en: { txt: { 'slight right': 'Bear right', 'slight left': 'Bear left', right: 'Turn right', left: 'Turn left', 'sharp right': 'Turn sharp right', 'sharp left': 'Turn sharp left', uturn: 'Make a U-turn' }, siga: r => r ? 'Head along ' + r : 'Head straight', cont: 'Continue', em: ' onto ', chegou: d => 'You have arrived at ' + d, destino: 'your destination' },
-    es: { txt: { 'slight right': 'Gire levemente a la derecha', 'slight left': 'Gire levemente a la izquierda', right: 'Gire a la derecha', left: 'Gire a la izquierda', 'sharp right': 'Gire cerrado a la derecha', 'sharp left': 'Gire cerrado a la izquierda', uturn: 'Dé la vuelta' }, siga: r => r ? 'Siga por ' + r : 'Siga recto', cont: 'Continúe', em: ' por ', chegou: d => 'Ha llegado a ' + d, destino: 'su destino' }
+    'pt-BR': { txt: TXT, siga: r => r ? 'Siga pela ' + r : 'Siga em frente', cont: 'Continue', em: ' na ', chegou: d => /^a /.test(d) ? 'Você chegou à ' + d.slice(2) : 'Você chegou a ' + d, destino: 'seu destino', lado: { right: ', à direita', left: ', à esquerda' } },
+    en: { txt: { 'slight right': 'Bear right', 'slight left': 'Bear left', right: 'Turn right', left: 'Turn left', 'sharp right': 'Turn sharp right', 'sharp left': 'Turn sharp left', uturn: 'Make a U-turn' }, siga: r => r ? 'Head along ' + r : 'Head straight', cont: 'Continue', em: ' onto ', chegou: d => 'You have arrived at ' + d, destino: 'your destination', lado: { right: ', on the right', left: ', on the left' } },
+    es: { txt: { 'slight right': 'Gire levemente a la derecha', 'slight left': 'Gire levemente a la izquierda', right: 'Gire a la derecha', left: 'Gire a la izquierda', 'sharp right': 'Gire cerrado a la derecha', 'sharp left': 'Gire cerrado a la izquierda', uturn: 'Dé la vuelta' }, siga: r => r ? 'Siga por ' + r : 'Siga recto', cont: 'Continúe', em: ' por ', chegou: d => 'Ha llegado a ' + d, destino: 'su destino', lado: { right: ', a la derecha', left: ', a la izquierda' } }
   };
   const idioma = id => IDIOMAS[id] || IDIOMAS[String(id || '').split('-')[0]] || IDIOMAS['pt-BR'];
-  /* trecho: {pontos:[[lon,lat]...], segNomes, segMetros, segTempo}; opc.destino: texto do destino (ex.: "Parada 3"); opc.idioma: 'pt-BR' | 'en' | 'es' */
+  /* De que lado da rua fica o destino, olhando no sentido do último trecho: 'right' | 'left' | '' (em frente ou perto demais da linha para afirmar). */
+  function ladoDoDestino(P, destino) {
+    if (!destino || !Number.isFinite(destino.lat) || !Number.isFinite(destino.lon) || P.length < 2) return '';
+    const a = P[P.length - 2], b = P[P.length - 1], k = Math.cos(b[1] * rad) * 111320, ky = 110540;
+    const vx = (b[0] - a[0]) * k, vy = (b[1] - a[1]) * ky, dx = (destino.lon - b[0]) * k, dy = (destino.lat - b[1]) * ky, L = Math.hypot(vx, vy);
+    if (L < 1) return ''; const lateral = (vx * dy - vy * dx) / L, frente = (vx * dx + vy * dy) / L; // lateral > 0 = à esquerda
+    if (Math.abs(lateral) < 4 || Math.abs(lateral) < Math.abs(frente) * 0.5) return '';
+    return lateral > 0 ? 'left' : 'right';
+  }
+  /* trecho: {pontos:[[lon,lat]...], segNomes, segMetros, segTempo}; opc.destino: texto do destino (ex.: "Parada 3"); opc.idioma: 'pt-BR' | 'en' | 'es'; opc.destinoPonto: {lat,lon} do endereço (para dizer o lado) */
   function gerar(trecho, opc) {
     const P = trecho.pontos, n = P.length - 1, o = opc || {}, I = idioma(o.idioma); if (n < 1) return [];
     const nome = i => trecho.segNomes[i] || '';
@@ -38,8 +47,9 @@
       passos.push({ from_index: ini, to_index: fim, distance: dist, time: tempo, instruction: { text: texto, type: tipo, modifier: modif, street_name: rua, streets: rua ? [rua] : [], transition_instruction: texto } });
     }
     const ult = passos[passos.length - 1]; const chega = o.destino || I.destino;
-    passos.push({ from_index: n, to_index: n, distance: 0, time: 0, instruction: { text: I.chegou(chega), type: 'destination', modifier: '', street_name: ult ? ult.instruction.street_name : '', streets: [], transition_instruction: I.chegou(chega) } });
+    const lado = ladoDoDestino(P, o.destinoPonto), txtLado = lado && I.lado ? I.lado[lado] : '';
+    passos.push({ from_index: n, to_index: n, distance: 0, time: 0, instruction: { text: I.chegou(chega) + txtLado, type: 'destination', modifier: lado, side: lado || undefined, street_name: ult ? ult.instruction.street_name : '', streets: [], transition_instruction: I.chegou(chega) + txtLado } });
     return passos;
   }
-  return Object.freeze({ gerar, rumo, delta });
+  return Object.freeze({ gerar, rumo, delta, ladoDoDestino });
 });

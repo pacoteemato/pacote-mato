@@ -56,7 +56,7 @@ self.onmessage = (ev) => {
       for (let i = 1; i < seq.length; i++) {
         const a = m.pts[seq[i - 1]], b = m.pts[seq[i]], leg = motor.rota(a.lat, a.lon, b.lat, b.lon);
         if (!leg) throw new Error('trecho sem caminho');
-        leg.passos = self.RadianManobras.gerar(leg, { destino: i === seq.length - 1 ? 'seu destino' : 'a parada ' + i });
+        leg.passos = self.RadianManobras.gerar(leg, { destino: i === seq.length - 1 ? 'seu destino' : 'a parada ' + i, destinoPonto: b });
         legs.push(leg);
       }
       // Precisão de cada parada (rua certa? rua paralela? ponto longe da rua?). Só devolve as que merecem confirmação do entregador.
