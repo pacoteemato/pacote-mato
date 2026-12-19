@@ -44,6 +44,10 @@
     body.so-cam #cardResult .stop-address{font-size:.9rem!important;margin:2px 0!important}
     body.so-cam #cardResult .stop-package-id{font-size:.72rem!important;margin:0!important}
     body.so-cam #cardResult .route-focus-card{margin-top:4px!important;padding:5px 8px!important}
+    body.so-cam #cardResult{position:relative}
+    #soMulti{display:none}
+    #cardResult.so-multi{background:#fff4d6!important;border:2px solid #f59e0b!important}
+    #cardResult.so-multi #soMulti{display:block;position:absolute;top:6px;right:8px;background:#f59e0b;color:#3b2300;font:900 .68rem system-ui,Roboto,sans-serif;letter-spacing:.03em;padding:4px 9px;border-radius:999px}
     #soEspera{height:128px;margin-bottom:8px;border:1.5px dashed #bfe0cd;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#05803a;font:800 .9rem system-ui,Roboto,sans-serif;background:#f6fbf8}
     #soEspera small{color:#5c6f64;font-weight:600;font-size:.74rem}
     /* contadores iguais */
@@ -237,6 +241,14 @@
     const c = $('cardResult');
     if (c) new MutationObserver(() => c.classList.toggle('so-visto', c.style.display !== 'none')).observe(c, { attributes: true, attributeFilter: ['style'] });
     if (c) c.classList.toggle('so-visto', c.style.display === 'block');
+    /* Parada múltipla: o aviso original fica escondido nesta tela, então mostramos uma faixa dentro do cartão do pacote */
+    const av = $('boxAviso');
+    if (c && av) {
+      const faixa = doc.createElement('div'); faixa.id = 'soMulti'; c.appendChild(faixa);
+      const atualiza = () => { const t = av.style.display !== 'none' ? (av.textContent.match(/(\d+)\s+entrega/) || [])[1] : ''; faixa.textContent = t ? 'PARADA MÚLTIPLA • ' + t + ' entregas' : ''; c.classList.toggle('so-multi', !!t); };
+      new MutationObserver(atualiza).observe(av, { attributes: true, attributeFilter: ['style'], childList: true, characterData: true, subtree: true });
+      new MutationObserver(() => { if (c.style.display === 'none') { faixa.textContent = ''; c.classList.remove('so-multi'); } }).observe(c, { attributes: true, attributeFilter: ['style'] });
+    }
     const voltou = () => { falhas = 0; ultimo = 0; parados = 0; setTimeout(vigia, doc.hidden ? 0 : 300); };
     doc.addEventListener('visibilitychange', () => { if (doc.hidden) vigia(); else voltou(); });
     global.addEventListener('pageshow', voltou); global.addEventListener('focus', voltou); global.addEventListener('pemato:resume', voltou);
