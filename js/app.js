@@ -2892,6 +2892,37 @@ function tocarIntroPs2Audio() {
     }
     window.abrirRotaDoHistorico = abrirRotaDoHistorico;
 
+    /* Backup do histórico: junta a lista de rotas e as cópias guardadas no aparelho */
+    async function exportarHistoricoRadian() {
+      let lista = []; try { lista = JSON.parse(localStorage.getItem('historico_rotas_usuario') || '[]'); } catch (_) {}
+      let guardadas = [];
+      try {
+        const db = await abrirHistoricoDB();
+        guardadas = await new Promise((res, rej) => { const q = db.transaction(HIST_STORE, 'readonly').objectStore(HIST_STORE).getAll(); q.onsuccess = () => res(q.result || []); q.onerror = () => rej(q.error); });
+        db.close();
+      } catch (_) {}
+      return { v: 1, em: Date.now(), historico: lista, guardadas };
+    }
+    /* Junta o backup com o que já existe: nunca apaga nem sobrescreve o que é mais novo */
+    async function importarHistoricoRadian(b) {
+      if (!b || b.v !== 1 || !Array.isArray(b.historico) || !Array.isArray(b.guardadas)) throw new Error('backup_invalido');
+      let atual = []; try { atual = JSON.parse(localStorage.getItem('historico_rotas_usuario') || '[]'); } catch (_) {}
+      const ids = new Set(atual.map(x => x && x.id));
+      let novas = 0;
+      b.historico.forEach(x => { if (x && x.id && !ids.has(x.id)) { atual.push(x); novas++; } });
+      localStorage.setItem('historico_rotas_usuario', JSON.stringify(atual));
+      const db = await abrirHistoricoDB();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(HIST_STORE, 'readwrite'), loja = tx.objectStore(HIST_STORE);
+        b.guardadas.forEach(r => { if (!r || !r.id) return; const q = loja.get(r.id); q.onsuccess = () => { if (!q.result || (q.result.salvoEm || 0) < (r.salvoEm || 0)) loja.put(r); }; });
+        tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error);
+      });
+      db.close();
+      return { rotas: novas };
+    }
+    window.exportarHistoricoRadian = exportarHistoricoRadian;
+    window.importarHistoricoRadian = importarHistoricoRadian;
+
     async function lerEnderecosHistoricoDB(id) {
       if (!id) return [];
 

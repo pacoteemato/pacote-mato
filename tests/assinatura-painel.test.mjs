@@ -25,6 +25,7 @@ function nuvem({ play = null } = {}) {
       }
       const id = col + '/' + decodeURIComponent(resto);
       if (op.method === 'PATCH') { docs[id] = { ...(docs[id] || {}), ...JSON.parse(op.body).fields }; return R(200, {}); }
+      if (op.method === 'DELETE') { delete docs[id]; return R(200, {}); }
       return docs[id] ? R(200, { fields: docs[id] }) : R(404, {});
     }
     if (url.includes('subscriptionsv2')) return play ? R(200, play) : R(404, {});
@@ -187,3 +188,18 @@ console.log('sugestoes ok');
   const p = montarPainel(contas, [{ id: 'u1', bipagem_ok: 7, dias: { '20261218': { bipagem_ok: 7, pdf_ok: 1 } } }], [], Date.now());
   assert.equal(p.pessoas[0].dias['20261218'].bipagem_ok, 7); }
 console.log('historico por dia ok');
+
+// 14) backup na nuvem: cada cliente só enxerga o próprio
+{ const n = nuvem(); const a = await entrar(n, '900000000061', 'a@x.com', 'e1'.repeat(32)), b = await entrar(n, '900000000062', 'b@x.com', 'e2'.repeat(32));
+  assert.equal((await (await chamar(n, '/backup', a)).json()).existe, false, 'começa sem backup');
+  assert.equal((await chamar(n, '/backup', a, { metodo: 'PUT', corpo: { dados: 'abc' } })).status, 400, 'pequeno/inválido');
+  assert.equal((await chamar(n, '/backup', a, { metodo: 'PUT', corpo: { dados: '<script>' + 'A'.repeat(30) } })).status, 400, 'caracteres inválidos');
+  assert.equal((await chamar(n, '/backup', a, { metodo: 'PUT', corpo: { dados: 'A'.repeat(900001) } })).status, 400, 'grande demais');
+  assert.equal((await chamar(n, '/backup', a, { metodo: 'PUT', corpo: { dados: 'QUJDREVGR0hJSktMTU5PUA==' } })).status, 200);
+  const ra = await (await chamar(n, '/backup', a)).json(); assert.equal(ra.existe, true); assert.equal(ra.dados, 'QUJDREVGR0hJSktMTU5PUA==');
+  assert.equal((await (await chamar(n, '/backup', b)).json()).existe, false, 'outro cliente não vê o backup alheio');
+  assert.equal((await chamar(n, '/backup', b, { metodo: 'DELETE' })).status, 200);
+  assert.equal((await (await chamar(n, '/backup', a)).json()).existe, true, 'apagar o seu não apaga o do outro');
+  assert.equal((await chamar(n, '/backup', a, { metodo: 'DELETE' })).status, 200);
+  assert.equal((await (await chamar(n, '/backup', a)).json()).existe, false, 'apagado'); }
+console.log('backup por cliente ok');

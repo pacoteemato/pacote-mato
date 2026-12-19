@@ -326,6 +326,49 @@
   /* Campo "Digite o código": aceita o código inteiro ou só os últimos números (4 ou mais) */
   /* ===== Escolha de voz da bipagem (vozes em português que o aparelho tem + velocidade) ===== */
   /* Sua opinião: fica em Configurações, para não encher o menu lateral */
+  /* ===== Backup na nuvem (do próprio cliente; grátis) ===== */
+  const b64 = u8 => { let t = ''; for (let i = 0; i < u8.length; i += 0x8000) t += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(t); };
+  const deB64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+  async function compactar(txt) { const s = new Blob([txt]).stream().pipeThrough(new CompressionStream('gzip')); return new Uint8Array(await new Response(s).arrayBuffer()); }
+  async function descompactar(u8) { const s = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip')); return await new Response(s).text(); }
+  async function fazerBackup(silencioso) {
+    if (!sessao() || !global.exportarHistoricoRadian || typeof CompressionStream === 'undefined') return false;
+    try {
+      const b = await global.exportarHistoricoRadian();
+      // Se ficar grande, guarda as cópias das rotas mais recentes (a lista de rotas vai inteira)
+      b.guardadas.sort((x, y) => (y.salvoEm || 0) - (x.salvoEm || 0));
+      let dados = '';
+      for (;;) { dados = b64(await compactar(JSON.stringify(b))); if (dados.length <= 850000 || !b.guardadas.length) break; b.guardadas.splice(Math.ceil(b.guardadas.length / 2)); }
+      if (dados.length > 850000) throw new Error('grande');
+      const j = await api('/backup', { dados }, 'PUT'); LS.setItem('so_backup_em', String(j.em || Date.now())); LS.setItem('so_backup_hash', String(dados.length));
+      if (!silencioso) aviso('Backup salvo na nuvem.'); return true;
+    } catch (e) { if (!silencioso) aviso('Não consegui salvar o backup agora. Tente de novo com internet.'); return false; }
+  }
+  async function restaurarBackup() {
+    try {
+      const j = await api('/backup');
+      if (!j.existe || !j.dados) { aviso('Ainda não existe backup nesta conta.'); return; }
+      const r = await global.importarHistoricoRadian(JSON.parse(await descompactar(deB64(j.dados))));
+      aviso('Backup restaurado: ' + r.rotas + (r.rotas === 1 ? ' rota recuperada.' : ' rotas recuperadas.'));
+      if (global.PacoteEMatoBipagemArea && global.PacoteEMatoBipagemArea.abrir) global.PacoteEMatoBipagemArea.abrir('historico');
+    } catch (e) { aviso('Não consegui restaurar agora. Tente de novo com internet.'); }
+  }
+  async function apagarBackup() {
+    if (!global.confirm('Apagar o backup da nuvem? Os dados deste aparelho continuam aqui.')) return;
+    try { await api('/backup', null, 'DELETE'); LS.removeItem('so_backup_em'); aviso('Backup apagado da nuvem.'); desenharBackup(); } catch (_) { aviso('Não consegui apagar agora. Tente de novo com internet.'); }
+  }
+  function desenharBackup() {
+    const el = $('soBkInfo'); if (!el) return; const em = Number(LS.getItem('so_backup_em') || 0);
+    el.textContent = em ? 'Último backup: ' + new Date(em).toLocaleString('pt-BR') : 'Ainda não há backup nesta conta.';
+  }
+  function cartaoBackup() {
+    const alvo = $('voice_mudo'); const sec = alvo && alvo.closest('.settings-card'); if (!sec || $('soBkCard')) return;
+    const card = doc.createElement('section'); card.className = 'settings-card'; card.id = 'soBkCard';
+    card.innerHTML = '<div class="settings-card-head"><strong>Backup na nuvem</strong><span>Guarda seu histórico na sua conta Google do Radian. Útil se trocar de celular.</span></div><div id="soBkInfo" style="font-size:.82rem;color:#5b6b61;margin:0 0 10px"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="soBkSalvar" class="segmented-btn" style="flex:1">Salvar agora</button><button type="button" id="soBkRest" class="segmented-btn" style="flex:1">Restaurar</button></div><button type="button" id="soBkApagar" class="segmented-btn" style="width:100%;margin-top:8px">Apagar backup da nuvem</button>';
+    sec.after(card); $('soBkSalvar').onclick = async () => { await fazerBackup(false); desenharBackup(); }; $('soBkRest').onclick = restaurarBackup; $('soBkApagar').onclick = apagarBackup; desenharBackup();
+  }
+  /* Backup automático: no máximo 1 vez por dia, quando o app abre */
+  function backupAutomatico() { const em = Number(LS.getItem('so_backup_em') || 0); if (Date.now() - em > 24 * 3600 * 1000) setTimeout(() => fazerBackup(true), 20000); }
   function cartaoSugestao() {
     const alvo = $('voice_mudo'); const sec = alvo && alvo.closest('.settings-card'); if (!sec || $('soSugCard')) return;
     const card = doc.createElement('section'); card.className = 'settings-card'; card.id = 'soSugCard';
@@ -405,7 +448,7 @@
       (tel.querySelector('.pdf-loading-back') || tel.firstElementChild).after(aj);
     }
     const pdf = $('btnUploadTxt'); if (pdf) pdf.textContent = 'Escolher PDF da rota';
-    contarUso(); cartaoSugestao(); escolhaDeVoz(); setTimeout(escolhaDeVoz, 2500); menuLateral(); cameraFixa(); modalParadas(); buscaManual(); fimDeRota();
+    contarUso(); cartaoBackup(); backupAutomatico(); cartaoSugestao(); escolhaDeVoz(); setTimeout(escolhaDeVoz, 2500); menuLateral(); cameraFixa(); modalParadas(); buscaManual(); fimDeRota();
     /* Sair da conta: volta direto para a tela de entrada do Radian (o login antigo foi removido) */
     global.sairDoApp = function () {
       ['rt_local', 'so_sessao', 'so_acesso', 'so_perfil', 'so_admin'].forEach(k => LS.removeItem(k));
@@ -445,9 +488,9 @@
     return new Promise(res => { const t = setTimeout(() => { esperaIntegridade = null; res(null); }, 12000); esperaIntegridade = r => { clearTimeout(t); esperaIntegridade = null; res(r && r.token ? { token: r.token, nonce } : null); }; global.Android.obterIntegridadeRadian(nonce); });
   }
   const nativo = n => global.Android && typeof global.Android[n] === 'function';
-  async function api(caminho, corpo) {
+  async function api(caminho, corpo, metodo) {
     if (!ASSINATURA_URL) throw new Error('semservidor');
-    const r = await fetch(ASSINATURA_URL + caminho, { method: corpo ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', ...(sessao() ? { Authorization: 'Bearer ' + sessao() } : {}) }, body: corpo ? JSON.stringify(corpo) : undefined });
+    const r = await fetch(ASSINATURA_URL + caminho, { method: metodo || (corpo ? 'POST' : 'GET'), headers: { 'Content-Type': 'application/json', ...(sessao() ? { Authorization: 'Bearer ' + sessao() } : {}) }, body: corpo ? JSON.stringify(corpo) : undefined });
     const j = await r.json().catch(() => ({}));
     if (r.status === 401) { LS.removeItem('so_sessao'); LS.removeItem('so_acesso'); throw new Error('sessaoexpirada'); }
     if (!r.ok) throw new Error(j.erro || 'falha');

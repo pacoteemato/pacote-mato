@@ -293,7 +293,7 @@ async function aplicarPlay(env, uid, doc, a, f, purchaseToken) {
 
 export async function tratar(req, env, f = fetch) {
   const permitida = env.ORIGEM_PERMITIDA || ORIGEM_PADRAO, origem = req.headers.get('Origin');
-  const cors = origem === permitida ? { 'Access-Control-Allow-Origin': origem, 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', Vary: 'Origin' } : {};
+  const cors = origem === permitida ? { 'Access-Control-Allow-Origin': origem, 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS', Vary: 'Origin' } : {};
   if (req.method === 'OPTIONS') return new Response(null, { status: origem === permitida ? 204 : 403, headers: cors });
   if (origem && origem !== permitida) return json({ erro: 'origem_nao_permitida' }, 403, cors);
   const url = new URL(req.url);
@@ -364,6 +364,31 @@ export async function tratar(req, env, f = fetch) {
       const somaComDia = { ...soma }; for (const [k, n] of Object.entries(soma)) somaComDia['d_' + dia + '_' + k] = n;
       await somarContadores(env, 'uso', uid, somaComDia, texto, f);
       return json({ ok: true }, 200, cors);
+    }
+
+    /** Backup do histórico do próprio cliente (1 documento por conta, até ~900 KB compactado). */
+    if (url.pathname === '/backup') {
+      if (req.method === 'PUT') {
+        const { dados } = await req.json().catch(() => ({}));
+        if (typeof dados !== 'string' || dados.length < 10 || dados.length > 900000 || !/^[A-Za-z0-9+/=]+$/.test(dados)) return json({ erro: 'backup_invalido' }, 400, cors);
+        const em = Date.now();
+        await gravarDoc(env, 'backups', uid, { dados, em, tam: dados.length }, f);
+        return json({ ok: true, em }, 200, cors);
+      }
+      if (req.method === 'GET') {
+        const t = await tokenDeServico(env, 'https://www.googleapis.com/auth/datastore', f);
+        const r = await f(caminhoDoc(env, 'backups', uid), { headers: { Authorization: 'Bearer ' + t } });
+        if (r.status === 404) return json({ existe: false }, 200, cors);
+        if (!r.ok) return json({ erro: 'falha' }, 502, cors);
+        const c = (await r.json()).fields || {};
+        return json({ existe: true, dados: (c.dados && c.dados.stringValue) || '', em: Number(c.em && c.em.integerValue) || 0 }, 200, cors);
+      }
+      if (req.method === 'DELETE') {
+        const t = await tokenDeServico(env, 'https://www.googleapis.com/auth/datastore', f);
+        const r = await f(caminhoDoc(env, 'backups', uid), { method: 'DELETE', headers: { Authorization: 'Bearer ' + t } });
+        if (!r.ok && r.status !== 404) return json({ erro: 'falha' }, 502, cors);
+        return json({ ok: true }, 200, cors);
+      }
     }
 
     /** Sugestão ou opinião do cliente: { texto }. Guardada para o administrador ler no painel (com o e-mail de quem enviou). */
