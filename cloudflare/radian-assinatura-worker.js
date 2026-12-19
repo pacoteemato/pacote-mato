@@ -140,7 +140,8 @@ const caminhoDoc = (env, col, id) => `https://firestore.googleapis.com/v1/projec
 const txt = (c, k) => (c[k] && c[k].stringValue) || '';
 const num = (c, k) => Number(c[k] && c[k].integerValue) || 0;
 function camposExtras(c) {
-  return { email: txt(c, 'email'), criadoEm: num(c, 'criadoEm'), ultimaEntradaEm: num(c, 'ultimaEntradaEm'), atualizadoEm: num(c, 'atualizadoEm'), canceladoPor: txt(c, 'canceladoPor'), motivoCancel: txt(c, 'motivoCancel'),
+  const dias = {}; for (const k of Object.keys(c)) { const m = /^d_(\d{8})_(bipagem_ok|bipagem_erro|pdf_ok|pdf_erro|camera_erro)$/.exec(k); if (m) (dias[m[1]] = dias[m[1]] || {})[m[2]] = num(c, k); }
+  return { dias, email: txt(c, 'email'), criadoEm: num(c, 'criadoEm'), ultimaEntradaEm: num(c, 'ultimaEntradaEm'), atualizadoEm: num(c, 'atualizadoEm'), canceladoPor: txt(c, 'canceladoPor'), motivoCancel: txt(c, 'motivoCancel'),
     bipagem_ok: num(c, 'bipagem_ok'), bipagem_erro: num(c, 'bipagem_erro'), pdf_ok: num(c, 'pdf_ok'), pdf_erro: num(c, 'pdf_erro'), camera_erro: num(c, 'camera_erro'), ultimoErro: txt(c, 'ultimoErro'), ultimaAtividade: num(c, 'ultimaAtividade'), ateEm: num(c, 'ateEm') };
 }
 async function listarDocs(env, col, tamanho, f) {
@@ -226,7 +227,7 @@ export function montarPainel(contas, usos, avisos, agora, cortesias = [], bloque
     if (u.ultimaAtividade > agora - 7 * 86400000) total.ativos7dias++;
     total.bipagens += u.bipagem_ok || 0; total.bipagensErro += u.bipagem_erro || 0; total.pdfErro += u.pdf_erro || 0;
     const lib = livres.get(String(c.email).toLowerCase());
-    return { email: c.email, situacao, validoAte: lib && !(c.purchaseToken && vivo) ? lib : c.purchaseToken ? c.expiraEm : c.testeAteEm > 1 ? c.testeAteEm : 0, criadoEm: c.criadoEm, ultimaAtividade: u.ultimaAtividade || 0, bipagens: u.bipagem_ok || 0, bipagensErro: u.bipagem_erro || 0, pdf: u.pdf_ok || 0, pdfErro: u.pdf_erro || 0, cameraErro: u.camera_erro || 0, ultimoErro: u.ultimoErro || '', cancelamento: motivoEmPortugues(c.canceladoPor, c.motivoCancel) };
+    return { email: c.email, situacao, validoAte: lib && !(c.purchaseToken && vivo) ? lib : c.purchaseToken ? c.expiraEm : c.testeAteEm > 1 ? c.testeAteEm : 0, criadoEm: c.criadoEm, ultimaAtividade: u.ultimaAtividade || 0, dias: u.dias || {}, bipagens: u.bipagem_ok || 0, bipagensErro: u.bipagem_erro || 0, pdf: u.pdf_ok || 0, pdfErro: u.pdf_erro || 0, cameraErro: u.camera_erro || 0, ultimoErro: u.ultimoErro || '', cancelamento: motivoEmPortugues(c.canceladoPor, c.motivoCancel) };
   }).sort((a, b) => (b.ultimaAtividade || b.criadoEm) - (a.ultimaAtividade || a.criadoEm));
   return { total, pessoas, cortesias: cortesias.filter(c => c.ateEm > agora).map(c => ({ email: c.email, ateEm: c.ateEm })), bloqueados: [...barrados], avisos: avisos.map(a => ({ tipo: a.tipo, email: a.email, motivo: a.motivo, em: a.em })).sort((a, b) => b.em - a.em), geradoEm: agora };
 }
@@ -359,7 +360,9 @@ export async function tratar(req, env, f = fetch) {
       for (const [k, n] of Object.entries(contagens && typeof contagens === 'object' ? contagens : {})) if (EVENTOS_OK.has(k) && Number.isInteger(n) && n > 0 && n <= 500) soma[k] = n;
       if (!Object.keys(soma).length) return json({ ok: true }, 200, cors);
       const texto = typeof erro === 'string' ? erro.replace(/[^\w .:-]/g, '').slice(0, 60) : '';
-      await somarContadores(env, 'uso', uid, soma, texto, f);
+      const dia = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10).replace(/-/g, ''); // dia no horário de Brasília
+      const somaComDia = { ...soma }; for (const [k, n] of Object.entries(soma)) somaComDia['d_' + dia + '_' + k] = n;
+      await somarContadores(env, 'uso', uid, somaComDia, texto, f);
       return json({ ok: true }, 200, cors);
     }
 

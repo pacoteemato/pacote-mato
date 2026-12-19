@@ -1038,6 +1038,15 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             }
         }
 
+        /** Abre os ajustes de voz do Android, onde a pessoa instala mais vozes em português. */
+        @JavascriptInterface
+        fun abrirAjustesDeVozRadian() {
+            runOnUiThread {
+                try { startActivity(android.content.Intent("com.android.settings.TTS_SETTINGS").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                catch (_: Exception) { try { startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {} }
+            }
+        }
+
         @JavascriptInterface
         fun testarVoz() {
             runOnUiThread {

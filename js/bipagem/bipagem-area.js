@@ -15,8 +15,9 @@
     host.innerHTML=hist.map(item=>{
       const total=Number(item?.pacotes||0), bip=Number(item?.bipados||0), pct=total?Math.min(100,Math.round(bip/total*100)):0;
       const concluida=item?.status==='concluida';
-      return `<article class="bipagem-history-card"><div class="bipagem-history-top"><div><span>${concluida?'CONCLUÍDA':'EM ANDAMENTO'}</span><strong>${esc(item?.nome||'Bipagem')}</strong></div><time>${esc(dataCurta(item))}</time></div><div class="bipagem-history-metrics"><div><strong>${bip}/${total}</strong><small>Bipados</small></div><div><strong>${Number(item?.paradas||0)}</strong><small>Paradas</small></div><div><strong>${Number(item?.paradasMultiplas||0)}</strong><small>Múltiplas</small></div></div><div class="bipagem-history-progress"><i style="width:${pct}%"></i></div><small class="bipagem-history-percent">${pct}% conferido</small></article>`;
+      return `<article class="bipagem-history-card"><div class="bipagem-history-top"><div><span>${concluida?'CONCLUÍDA':'EM ANDAMENTO'}</span><strong>${esc(item?.nome||'Bipagem')}</strong></div><time>${esc(dataCurta(item))}</time></div><div class="bipagem-history-metrics"><div><strong>${bip}/${total}</strong><small>Bipados</small></div><div><strong>${Number(item?.paradas||0)}</strong><small>Paradas</small></div><div><strong>${Number(item?.paradasMultiplas||0)}</strong><small>Múltiplas</small></div></div><div class="bipagem-history-progress"><i style="width:${pct}%"></i></div><small class="bipagem-history-percent">${pct}% conferido</small>${item?.id?`<button type="button" class="bipagem-history-open" data-rota="${esc(item.id)}">Abrir bipagem</button>`:''}</article>`;
     }).join('');
+    host.querySelectorAll('.bipagem-history-open').forEach(b=>b.addEventListener('click',async()=>{b.disabled=true;const ok=typeof global.abrirRotaDoHistorico==='function'?await global.abrirRotaDoHistorico(b.dataset.rota):false;if(!ok)b.disabled=false;}));
   }
   function abrir(view){
     const scanner=$('bipagemScannerView'), hist=$('bipagemHistoryView'), cfg=$('bipagemConfigView');

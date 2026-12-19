@@ -55,7 +55,7 @@ const playAtivo = (uid, dias, extra = {}) => ({ subscriptionState: 'SUBSCRIPTION
 { const UID = '666666666666', n = nuvem(); const s = await entrar(n, UID, 'u@x.com', 'b'.repeat(64));
   await chamar(n, '/eventos', s, { metodo: 'POST', corpo: { contagens: { bipagem_ok: 5, bipagem_erro: 2, inventado: 9, pdf_erro: -1 }, erro: 'PDF sem texto <script>BR123456' } });
   assert.equal(n.commits.length, 1); const w = n.commits[0].writes[0];
-  assert.deepEqual(w.updateTransforms.map(t => t.fieldPath).sort(), ['bipagem_erro', 'bipagem_ok']);
+  assert.deepEqual(w.updateTransforms.map(t => t.fieldPath).filter(k => !k.startsWith('d_')).sort(), ['bipagem_erro', 'bipagem_ok']);
   assert.ok(!/[<>]/.test(w.update.fields.ultimoErro.stringValue), 'texto de erro sem símbolos');
   const r = await chamar(n, '/eventos', 'v1.invalida', { metodo: 'POST', corpo: { contagens: { bipagem_ok: 1 } } }); assert.equal(r.status, 401); }
 
@@ -175,3 +175,15 @@ console.log('dias somam ok');
   assert.equal(p.sugestoes.length, 1); assert.equal(p.sugestoes[0].email, 'joao@x.com'); assert.match(p.sugestoes[0].texto, /modo escuro/);
   assert.equal((await chamar(n, '/admin/resumo', cli)).status, 403, 'cliente não lê as sugestões dos outros'); }
 console.log('sugestoes ok');
+
+// 13) histórico por dia de cada cliente no painel
+{ const n = nuvem(); const admin = await entrar(n, '900000000061', 'dono@exemplo.com', 'e1'.repeat(32));
+  const cli = await entrar(n, '900000000062', 'maria@x.com', 'e2'.repeat(32));
+  const r = await chamar(n, '/eventos', cli, { metodo: 'POST', corpo: { contagens: { bipagem_ok: 7, pdf_ok: 1 } } }); assert.equal(r.status, 200);
+  const c = n.commits.at(-1).writes[0]; const caminhos = c.updateTransforms.map(t => t.fieldPath);
+  assert.ok(caminhos.some(k => /^d_\d{8}_bipagem_ok$/.test(k)), 'contador do dia gravado'); assert.ok(caminhos.includes('bipagem_ok'), 'total mantido');
+  // o painel monta o histórico a partir dos campos d_AAAAMMDD_*
+  const contas = [{ id: 'u1', email: 'maria@x.com', criadoEm: 1, testeAteEm: Date.now() + DIA, expiraEm: 0, ativo: false, estado: '' }];
+  const p = montarPainel(contas, [{ id: 'u1', bipagem_ok: 7, dias: { '20261218': { bipagem_ok: 7, pdf_ok: 1 } } }], [], Date.now());
+  assert.equal(p.pessoas[0].dias['20261218'].bipagem_ok, 7); }
+console.log('historico por dia ok');

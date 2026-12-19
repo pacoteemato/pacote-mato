@@ -78,6 +78,13 @@
     .so-chk{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid #c3d6cb;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:.78rem}
     .so-ok .so-chk{background:#05803a;border-color:#05803a}
     .so-end{font:600 .92rem system-ui,Roboto,sans-serif;color:var(--text-main)}
+    .so-grupo{display:flex;flex-direction:column;gap:8px;border:2px solid #05803a;border-radius:20px;padding:8px 8px 2px;background:#f2f9f5;margin:0 0 14px}
+    .so-grupo .parada-box-pro{margin:0!important}.so-grupo{padding-bottom:8px}
+    .so-gh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:2px 6px 8px;font-family:system-ui,Roboto,sans-serif}
+    .so-gh b{font-weight:900;font-size:.78rem;letter-spacing:.05em;color:#05803a}.so-gh span{font-weight:700;font-size:.78rem;color:#2c4036}
+    .so-unica{margin:0 0 14px}.so-unica .parada-box-pro{margin:0!important}
+    .bipagem-history-open{display:block;width:100%;margin-top:10px;padding:11px;border:0;border-radius:12px;background:#05803a;color:#fff;font:800 .86rem system-ui,Roboto,sans-serif}
+    .bipagem-history-open:disabled{opacity:.6}
     .so-junto{align-self:flex-start;background:#fff3d6;color:#8a5a00;border-radius:8px;padding:3px 9px;font:700 .72rem system-ui,Roboto,sans-serif}
     .so-seta{display:flex;flex-direction:column;align-items:center;line-height:1;margin:-6px 0;color:#05803a!important}
     .so-seta i{display:block;width:3px;height:8px;background:#05803a!important;border-radius:2px}.so-seta b{font-size:1.15rem;font-weight:900;color:#05803a!important;-webkit-text-fill-color:#05803a!important}
@@ -121,6 +128,17 @@
     #soPainel .so-abas button{flex:none;border:1px solid #cfe0d5;background:#fff;color:#2c4036;border-radius:999px;padding:7px 12px;font:700 .74rem system-ui,Roboto,sans-serif}
     #soPainel .so-abas button.on{background:#05803a;border-color:#05803a;color:#fff}
     #soPainel textarea{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #cfe0d5;border-radius:12px;font:500 .9rem system-ui,Roboto,sans-serif;resize:vertical}
+    #soPainel .so-clk{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:box-shadow .15s,border-color .15s}
+    #soPainel .so-clk:active{transform:scale(.98)}#soPainel .so-clk.on{border-color:#05803a;box-shadow:0 0 0 2px #bfe0cd}
+    #soPainel .so-filtro{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#eef7f1;border:1px solid #bfe0cd;border-radius:12px;padding:8px 12px;margin:0 0 8px;font:600 .8rem system-ui,Roboto,sans-serif;color:#10241a}
+    #soPainel .so-filtro[hidden]{display:none}
+    #soPainel .so-filtro button{border:0;background:#05803a;color:#fff;border-radius:999px;padding:6px 12px;font:800 .72rem system-ui,Roboto,sans-serif}
+    #soPainel li.so-cli{cursor:pointer;position:relative}#soPainel li.so-cli.aberto{border-color:#05803a}
+    #soPainel li.so-cli .so-l1 b::after{content:'';display:inline-block;width:7px;height:7px;margin-left:8px;border-right:2px solid #8aa496;border-bottom:2px solid #8aa496;transform:rotate(45deg) translateY(-3px);transition:transform .15s}
+    #soPainel li.so-cli.aberto .so-l1 b::after{transform:rotate(-135deg) translateY(-1px)}
+    #soPainel .so-det{margin:6px 0 2px;padding:8px;background:#f6fbf8;border-radius:10px}
+    #soPainel .so-tb{width:100%;border-collapse:collapse;font:600 .74rem system-ui,Roboto,sans-serif;color:#10241a}
+    #soPainel .so-tb th{text-align:left;color:#5c6f64;font-weight:800;padding:4px 6px;border-bottom:1px solid #dcebe2}#soPainel .so-tb td{padding:5px 6px;border-bottom:1px solid #eef5f0}
     #soPainel .so-acoes{display:flex;gap:8px;margin-top:6px}
     #soPainel .so-ac{border:1px solid #f0c9c5;background:#fff;color:#b3261e;border-radius:999px;font:700 .72rem system-ui,Roboto,sans-serif;padding:7px 12px}
     #soPainel .so-ac.so-ok{border-color:#bfe0cd;color:#05803a}
@@ -196,10 +214,6 @@
       };
       nav.appendChild(b);
     });
-    { const b = modelo.cloneNode(true); b.removeAttribute('data-pemato-nav'); b.dataset.sug = '1';
-      b.querySelector('strong').textContent = 'Enviar sugestão'; b.querySelector('small').textContent = 'Conte o que podemos melhorar'; b.querySelector('path').setAttribute('d', 'M4 5h16v11H8l-4 4zM8 9h8M8 12h5');
-      b.onclick = () => { if ($('sidebar').classList.contains('active')) global.toggleSidebar?.(); abrirSugestao(); };
-      nav.appendChild(b); }
     nav.querySelector('[data-so=scanner]').classList.add('active');
   }
 
@@ -289,12 +303,15 @@
     const q = '';
     const cont = $('rotaModalContagem'); if (cont) cont.textContent = ok + ' de ' + itens.length + ' pacotes bipados';
     let h = '';
-    vis.forEach((x, k) => {
-      const ant = vis[k - 1], junto = ant && ant.chave === x.chave, grupo = porChave[x.chave], outros = grupo.filter(y => y !== x).map(y => y.n);
-      if (junto) h += '<div class="so-seta"><i></i><b>&#8595;</b></div>';
-      h += '<div class="parada-box-pro' + (x.feito ? ' so-ok' : '') + '"><div class="so-top"><b>ENTREGA ' + x.n + '</b><code>' + esc(x.codigo) + '</code><div class="so-chk">' + (x.feito ? '&#10003;' : '') + '</div></div>' +
-        '<div class="so-end">' + esc(x.endereco) + '</div>' + (grupo.length > 1 ? '<span class="so-junto">Parada múltipla · junto com a entrega ' + outros.join(' · ') + '</span>' : '') + '</div>';
-    });
+    const cartao = x => '<div class="parada-box-pro' + (x.feito ? ' so-ok' : '') + '"><div class="so-top"><b>ENTREGA ' + x.n + '</b><code>' + esc(x.codigo) + '</code><div class="so-chk">' + (x.feito ? '&#10003;' : '') + '</div></div><div class="so-end">' + esc(x.endereco) + '</div></div>';
+    /* Entregas do mesmo endereço ficam juntas dentro de UMA moldura; paradas diferentes ficam separadas, sem seta entre elas */
+    for (let k = 0; k < vis.length;) {
+      let e = k + 1; while (e < vis.length && vis[e].chave === vis[k].chave) e++;
+      const bloco = vis.slice(k, e);
+      if (bloco.length > 1 || porChave[vis[k].chave].length > 1) h += '<div class="so-grupo"><div class="so-gh"><b>PARADA MÚLTIPLA</b><span>entregas ' + bloco.map(y => y.n).join(' · ') + '</span></div>' + bloco.map(cartao).join('') + '</div>';
+      else h += '<div class="so-unica">' + cartao(bloco[0]) + '</div>';
+      k = e;
+    }
     const novo = h || "<div style='font-size:0.8rem;color:var(--text-muted);text-align:center;'>" + (q ? 'Nenhum pacote encontrado.' : 'Nenhuma rota carregada no momento.') + '</div>';
     if (box.dataset.so !== novo) { box.innerHTML = novo; box.dataset.so = novo; }
   }
@@ -308,11 +325,18 @@
 
   /* Campo "Digite o código": aceita o código inteiro ou só os últimos números (4 ou mais) */
   /* ===== Escolha de voz da bipagem (vozes em português que o aparelho tem + velocidade) ===== */
+  /* Sua opinião: fica em Configurações, para não encher o menu lateral */
+  function cartaoSugestao() {
+    const alvo = $('voice_mudo'); const sec = alvo && alvo.closest('.settings-card'); if (!sec || $('soSugCard')) return;
+    const card = doc.createElement('section'); card.className = 'settings-card'; card.id = 'soSugCard';
+    card.innerHTML = '<div class="settings-card-head"><strong>Sua opinião</strong><span>Conte o que podemos melhorar no Radian</span></div><button type="button" id="soSugAbrir" class="segmented-btn" style="width:100%">Enviar sugestão</button>';
+    (($('soVozes') || sec)).after(card); $('soSugAbrir').onclick = abrirSugestao;
+  }
   function escolhaDeVoz() {
     if (!global.Android || typeof global.Android.listarVozesRadian !== 'function') return;
     const alvo = $('voice_mudo'); const sec = alvo && alvo.closest('.settings-card'); if (!sec || $('soVozes')) return;
     let lista = []; try { lista = JSON.parse(global.Android.listarVozesRadian() || '[]'); } catch (_) {}
-    if (!lista.length) return;
+    if (!lista.length) { if ((escolhaDeVoz.t = (escolhaDeVoz.t || 0) + 1) < 6) setTimeout(escolhaDeVoz, 2000); return; } /* a voz do aparelho pode demorar a ficar pronta */
     const vel = Number(LS.getItem('so_voz_vel')) || 1, tom = Number(LS.getItem('so_voz_tom')) || 1;
     const card = doc.createElement('section'); card.className = 'settings-card'; card.id = 'soVozes';
     const opt = (v, t, at) => '<option value="' + v + '"' + (Math.abs(at - v) < 0.01 ? ' selected' : '') + '>' + t + '</option>';
@@ -320,10 +344,10 @@
       '<label for="soVozNome">Voz</label><select id="soVozNome" class="pemato-field">' + lista.map(v => '<option value="' + esc(v.n) + '"' + (v.a ? ' selected' : '') + '>' + esc(v.r) + '</option>').join('') + '</select>' +
       '<label for="soVozVel" style="display:block;margin-top:10px">Velocidade</label><select id="soVozVel" class="pemato-field">' + opt(0.8, 'Lenta', vel) + opt(1, 'Normal', vel) + opt(1.25, 'Rápida', vel) + '</select>' +
       '<label for="soVozTom" style="display:block;margin-top:10px">Tom</label><select id="soVozTom" class="pemato-field">' + opt(0.8, 'Grave', tom) + opt(1, 'Normal', tom) + opt(1.2, 'Agudo', tom) + '</select>' +
-      '<button type="button" id="soVozTeste" class="segmented-btn" style="margin-top:12px;width:100%">Ouvir esta voz</button>';
+      '<button type="button" id="soVozTeste" class="segmented-btn" style="margin-top:12px;width:100%">Ouvir esta voz</button>' + (typeof global.Android.abrirAjustesDeVozRadian === 'function' ? '<button type="button" id="soVozMais" class="segmented-btn" style="margin-top:8px;width:100%">Baixar mais vozes</button><p style="margin:8px 0 0;font-size:.75rem;color:#5c6f64">As vozes vêm do seu celular. Em "Baixar mais vozes" você instala outras em português.</p>' : '');
     sec.after(card);
     const aplicar = () => { const n = $('soVozNome').value, v = Number($('soVozVel').value), t = Number($('soVozTom').value); LS.setItem('so_voz_vel', String(v)); LS.setItem('so_voz_tom', String(t)); try { global.Android.escolherVozRadian(n, v, t); } catch (_) {} };
-    ['soVozNome', 'soVozVel', 'soVozTom'].forEach(i => { $(i).onchange = aplicar; }); $('soVozTeste').onclick = aplicar;
+    ['soVozNome', 'soVozVel', 'soVozTom'].forEach(i => { $(i).onchange = aplicar; }); $('soVozTeste').onclick = aplicar; if ($('soVozMais')) $('soVozMais').onclick = () => { try { global.Android.abrirAjustesDeVozRadian(); } catch (_) {} };
   }
   function buscaManual() {
     const campo = $('inputManual'); if (!campo) return;
@@ -381,7 +405,7 @@
       (tel.querySelector('.pdf-loading-back') || tel.firstElementChild).after(aj);
     }
     const pdf = $('btnUploadTxt'); if (pdf) pdf.textContent = 'Escolher PDF da rota';
-    contarUso(); escolhaDeVoz(); setTimeout(escolhaDeVoz, 2500); menuLateral(); cameraFixa(); modalParadas(); buscaManual(); fimDeRota();
+    contarUso(); cartaoSugestao(); escolhaDeVoz(); setTimeout(escolhaDeVoz, 2500); menuLateral(); cameraFixa(); modalParadas(); buscaManual(); fimDeRota();
     /* Sair da conta: volta direto para a tela de entrada do Radian (o login antigo foi removido) */
     global.sairDoApp = function () {
       ['rt_local', 'so_sessao', 'so_acesso', 'so_perfil', 'so_admin'].forEach(k => LS.removeItem(k));
@@ -495,6 +519,11 @@
   }
   /* ===== Painel do administrador (só abre para o e-mail do dono, conferido pelo servidor) ===== */
   const dataCurta = t => t ? new Date(t).toLocaleDateString('pt-BR') + ' ' + new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '—';
+  function historicoDias(x) {
+    const d = x.dias || {}, chaves = Object.keys(d).sort().reverse().slice(0, 14);
+    if (!chaves.length) return '<small>Sem histórico por dia ainda. Os dias aparecem a partir da versão 2.0.17.</small>';
+    return '<table class="so-tb"><tr><th>Dia</th><th>Bipagens</th><th>Erros</th><th>PDFs</th></tr>' + chaves.map(k => '<tr><td>' + k.slice(6) + '/' + k.slice(4, 6) + '</td><td>' + (d[k].bipagem_ok || 0) + '</td><td>' + (d[k].bipagem_erro || 0) + '</td><td>' + (d[k].pdf_ok || 0) + (d[k].pdf_erro ? ' <b style="color:#b3261e">(' + d[k].pdf_erro + ' erro)</b>' : '') + '</td></tr>').join('') + '</table>';
+  }
   async function abrirPainel() {
     if ($('soPainel')) return;
     const p = doc.createElement('div'); p.id = 'soPainel';
@@ -502,16 +531,16 @@
     doc.body.appendChild(p); $('soPnX').onclick = () => p.remove();
     try {
       const j = await api('/admin/resumo'), t = j.total;
-      const card = (n, r, cl) => '<div class="so-pc ' + (cl || '') + '"><b>' + n + '</b><span>' + r + '</span></div>';
+      const card = (n, r, cl, fk) => '<div class="so-pc so-clk ' + (cl || '') + '" data-f="' + (fk || '') + '" role="button"><b>' + n + '</b><span>' + r + '</span></div>';
       const avisos = j.avisos.length ? j.avisos.map(a => '<li class="so-av-' + esc(a.tipo) + '"><b>' + ({ assinou: 'Assinou', cancelou: 'Cancelou', venceu: 'Venceu', cortesia: 'Acesso liberado', cortesia_removida: 'Acesso removido', bloqueado: 'Bloqueado', desbloqueado: 'Desbloqueado' }[a.tipo] || esc(a.tipo)) + '</b> ' + esc(a.email) + (a.motivo ? '<small>' + esc(a.motivo) + '</small>' : '') + '<em>' + dataCurta(a.em) + '</em></li>').join('') : '<li class="so-pvazio">Nenhum aviso ainda.</li>';
       const grupo = x => /^(Pagando|Cancelou|Assinatura vencida)/.test(x.situacao) ? 'ass' : /^(No teste|Teste acabou|Sem teste)/.test(x.situacao) ? 'teste' : /^Acesso liberado/.test(x.situacao) ? 'lib' : 'outro';
       const cnt = { ass: 0, teste: 0, lib: 0 }; j.pessoas.forEach(x => { const g = grupo(x); if (cnt[g] !== undefined) cnt[g]++; });
-      const lista = j.pessoas.map(x => '<li data-g="' + grupo(x) + '" data-b="' + esc((x.email + ' ' + x.situacao).toLowerCase()) + '"><div class="so-l1"><b>' + esc(x.email) + '</b><span class="so-st">' + esc(x.situacao) + '</span></div>' +
+      const lista = j.pessoas.map(x => '<li class="so-cli" data-g="' + grupo(x) + '" data-sit="' + esc(x.situacao) + '" data-pe="' + (x.pdfErro || 0) + '" data-ua="' + (x.ultimaAtividade || 0) + '" data-b="' + esc((x.email + ' ' + x.situacao).toLowerCase()) + '"><div class="so-l1"><b>' + esc(x.email) + '</b><span class="so-st">' + esc(x.situacao) + '</span></div>' +
         '<small>Válido até ' + (x.validoAte ? dataCurta(x.validoAte) : '—') + ' · Entrou em ' + dataCurta(x.criadoEm) + ' · Última atividade ' + dataCurta(x.ultimaAtividade) + '</small>' +
         '<small>Bipagens: <b>' + x.bipagens + '</b> certas, <b>' + x.bipagensErro + '</b> com erro · PDFs: <b>' + x.pdf + '</b> abertos, <b>' + x.pdfErro + '</b> com erro' + (x.cameraErro ? ' · Câmera com erro: <b>' + x.cameraErro + '</b>' : '') + '</small>' +
-        (x.cancelamento ? '<small class="so-vm">' + esc(x.cancelamento) + '</small>' : '') + (x.ultimoErro ? '<small class="so-vm">Último erro: ' + esc(x.ultimoErro) + '</small>' : '') + '<div class="so-acoes">' + (/^Pagando/.test(x.situacao) ? '<button type="button" class="so-ac" data-a="cancelar" data-e="' + esc(x.email) + '">Cancelar assinatura</button>' : '') + (x.situacao === 'Bloqueado' ? '<button type="button" class="so-ac so-ok" data-a="desbloquear" data-e="' + esc(x.email) + '">Desbloquear</button>' : '<button type="button" class="so-ac" data-a="bloquear" data-e="' + esc(x.email) + '">Bloquear</button>') + '</div></li>').join('');
-      $('soPnC').innerHTML = '<div class="so-pg">' + card(t.pagando, 'Pagando', 'so-ok') + card(t.noTeste, 'No teste grátis') + card(t.cancelaramComAcesso, 'Cancelaram (ainda com acesso)', 'so-ruim') + card(t.assinaturaVencida, 'Assinatura vencida', 'so-ruim') + card(t.testeAcabou, 'Teste acabou, não assinou') + card(t.ativos7dias, 'Usaram nos últimos 7 dias') + card(t.bipagens, 'Bipagens certas') + card(t.bipagensErro, 'Bipagens com erro') + card(t.pdfErro, 'PDFs com erro') + '</div>' +
-        '<h4>Dar acesso grátis</h4><div class="so-cort"><input id="soCortEmail" type="email" placeholder="E-mail Google da pessoa" autocomplete="off" autocapitalize="none"><select id="soCortDias"><option value="7">7 dias</option><option value="15">15 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option><option value="365">1 ano</option><option value="0">Sem limite</option></select><button type="button" id="soCortOk">Liberar acesso</button><p id="soCortMsg" class="so-pvazio"></p></div>' + (j.cortesias && j.cortesias.length ? '<ul class="so-pl">' + j.cortesias.map(c => '<li><div class="so-l1"><b>' + esc(c.email) + '</b><button type="button" class="so-rm" data-e="' + esc(c.email) + '">Remover</button></div><small>' + (c.ateEm > Date.now() + 3000 * 86400000 ? 'Sem limite' : 'Até ' + dataCurta(c.ateEm)) + '</small></li>').join('') + '</ul>' : '') + '<h4>Avisos</h4><ul class="so-pl">' + avisos + '</ul><h4>Sugestões dos clientes (' + ((j.sugestoes || []).length) + ')</h4><ul class="so-pl">' + ((j.sugestoes || []).length ? j.sugestoes.map(x => '<li><div class="so-l1"><b>' + esc(x.email) + '</b><em>' + dataCurta(x.em) + '</em></div><small style="white-space:pre-line;color:#10241a;font-size:.82rem">' + esc(x.texto) + '</small></li>').join('') : '<li class="so-pvazio">Nenhuma sugestão ainda.</li>') + '</ul><h4>Aviso para todos no app</h4><div class="so-cort"><input id="soAvT" maxlength="60" placeholder="Título (opcional)" autocomplete="off"><textarea id="soAvX" maxlength="600" rows="3" placeholder="Mensagem que aparece uma vez para cada pessoa"></textarea><button type="button" id="soAvOk">Publicar aviso</button>' + (j.avisoApp ? '<button type="button" class="so-rm" id="soAvOff" style="padding:10px">Tirar o aviso atual do ar</button><p class="so-pvazio" style="margin:4px 0">No ar agora: ' + esc((j.avisoApp.titulo ? j.avisoApp.titulo + ' — ' : '') + j.avisoApp.texto) + '</p>' : '<p class="so-pvazio" style="margin:4px 0">Nenhum aviso no ar.</p>') + '<p id="soAvMsg" class="so-pvazio" style="margin:4px 0"></p></div><h4>Pessoas (' + t.contas + ')</h4><div class="so-abas" id="soAbas"><button type="button" data-g="todos" class="on">Todos</button><button type="button" data-g="ass">Assinantes (' + cnt.ass + ')</button><button type="button" data-g="teste">Teste grátis (' + cnt.teste + ')</button><button type="button" data-g="lib">Liberados (' + cnt.lib + ')</button></div><input id="soPnB" type="search" placeholder="Buscar por e-mail ou situação" autocomplete="off"><ul class="so-pl" id="soPnL">' + lista + '</ul><p class="so-pvazio">Atualizado em ' + dataCurta(j.geradoEm) + '. O Google Play informa cancelamentos a cada poucas horas.</p>';
+        (x.cancelamento ? '<small class="so-vm">' + esc(x.cancelamento) + '</small>' : '') + (x.ultimoErro ? '<small class="so-vm">Último erro: ' + esc(x.ultimoErro) + '</small>' : '') + '<div class="so-det" hidden>' + historicoDias(x) + '</div><div class="so-acoes">' + (/^Pagando/.test(x.situacao) ? '<button type="button" class="so-ac" data-a="cancelar" data-e="' + esc(x.email) + '">Cancelar assinatura</button>' : '') + (x.situacao === 'Bloqueado' ? '<button type="button" class="so-ac so-ok" data-a="desbloquear" data-e="' + esc(x.email) + '">Desbloquear</button>' : '<button type="button" class="so-ac" data-a="bloquear" data-e="' + esc(x.email) + '">Bloquear</button>') + '</div></li>').join('');
+      $('soPnC').innerHTML = '<div class="so-pg">' + card(t.pagando, 'Pagando', 'so-ok', 'pag') + card(t.noTeste, 'No teste grátis', '', 'teste') + card(t.cancelaramComAcesso, 'Cancelaram (ainda com acesso)', 'so-ruim', 'canc') + card(t.assinaturaVencida, 'Assinatura vencida', 'so-ruim', 'venc') + card(t.testeAcabou, 'Teste acabou, não assinou', '', 'acabou') + card(t.ativos7dias, 'Usaram nos últimos 7 dias', '', 'ativos') + card(t.bipagens, 'Bipagens certas') + card(t.bipagensErro, 'Bipagens com erro') + card(t.pdfErro, 'PDFs com erro', '', 'pdferro') + '</div>' +
+        '<h4>Dar acesso grátis</h4><div class="so-cort"><input id="soCortEmail" type="email" placeholder="E-mail Google da pessoa" autocomplete="off" autocapitalize="none"><select id="soCortDias"><option value="7">7 dias</option><option value="15">15 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option><option value="365">1 ano</option><option value="0">Sem limite</option></select><button type="button" id="soCortOk">Liberar acesso</button><p id="soCortMsg" class="so-pvazio"></p></div>' + (j.cortesias && j.cortesias.length ? '<ul class="so-pl">' + j.cortesias.map(c => '<li><div class="so-l1"><b>' + esc(c.email) + '</b><button type="button" class="so-rm" data-e="' + esc(c.email) + '">Remover</button></div><small>' + (c.ateEm > Date.now() + 3000 * 86400000 ? 'Sem limite' : 'Até ' + dataCurta(c.ateEm)) + '</small></li>').join('') + '</ul>' : '') + '<h4>Avisos</h4><ul class="so-pl">' + avisos + '</ul><h4>Sugestões dos clientes (' + ((j.sugestoes || []).length) + ')</h4><ul class="so-pl">' + ((j.sugestoes || []).length ? j.sugestoes.map(x => '<li><div class="so-l1"><b>' + esc(x.email) + '</b><em>' + dataCurta(x.em) + '</em></div><small style="white-space:pre-line;color:#10241a;font-size:.82rem">' + esc(x.texto) + '</small></li>').join('') : '<li class="so-pvazio">Nenhuma sugestão ainda.</li>') + '</ul><h4>Aviso para todos no app</h4><div class="so-cort"><input id="soAvT" maxlength="60" placeholder="Título (opcional)" autocomplete="off"><textarea id="soAvX" maxlength="600" rows="3" placeholder="Mensagem que aparece uma vez para cada pessoa"></textarea><button type="button" id="soAvOk">Publicar aviso</button>' + (j.avisoApp ? '<button type="button" class="so-rm" id="soAvOff" style="padding:10px">Tirar o aviso atual do ar</button><p class="so-pvazio" style="margin:4px 0">No ar agora: ' + esc((j.avisoApp.titulo ? j.avisoApp.titulo + ' — ' : '') + j.avisoApp.texto) + '</p>' : '<p class="so-pvazio" style="margin:4px 0">Nenhum aviso no ar.</p>') + '<p id="soAvMsg" class="so-pvazio" style="margin:4px 0"></p></div><h4>Pessoas (' + t.contas + ')</h4><div id="soFiltro" class="so-filtro" hidden></div><div class="so-abas" id="soAbas"><button type="button" data-g="todos" class="on">Todos</button><button type="button" data-g="ass">Assinantes (' + cnt.ass + ')</button><button type="button" data-g="teste">Teste grátis (' + cnt.teste + ')</button><button type="button" data-g="lib">Liberados (' + cnt.lib + ')</button></div><input id="soPnB" type="search" placeholder="Buscar por e-mail ou situação" autocomplete="off"><ul class="so-pl" id="soPnL">' + lista + '</ul><p class="so-pvazio">Atualizado em ' + dataCurta(j.geradoEm) + '. O Google Play informa cancelamentos a cada poucas horas.</p>';
       const enviarCort = async (corpo, msg) => { const m = $('soCortMsg'); m.textContent = 'Enviando…'; try { await api('/admin/conceder', corpo); m.textContent = msg; setTimeout(() => { const p = $('soPainel'); if (p) p.remove(); abrirPainel(); }, 900); } catch (e) { m.textContent = e.message === 'email_invalido' ? 'E-mail inválido.' : 'Não consegui agora (' + e.message + ').'; } };
       $('soCortOk').onclick = () => enviarCort({ email: $('soCortEmail').value.trim(), dias: Number($('soCortDias').value) }, 'Acesso liberado!');
       doc.querySelectorAll('#soPainel .so-rm').forEach(b => { b.onclick = () => enviarCort({ email: b.dataset.e, remover: true }, 'Acesso removido.'); });
@@ -523,8 +552,12 @@
         try { if (a === 'cancelar') await api('/admin/cancelar', { email: e }); else await api('/admin/bloquear', { email: e, desbloquear: a === 'desbloquear' }); const p = $('soPainel'); if (p) p.remove(); abrirPainel(); }
         catch (er) { b.disabled = false; b.textContent = 'Não deu (' + er.message + ')'; }
       }; });
-      let grupoSel = 'todos';
-      const filtrar = () => { const q = ($('soPnB').value || '').toLowerCase().trim(); doc.querySelectorAll('#soPnL li').forEach(li => { li.style.display = (grupoSel === 'todos' || li.dataset.g === grupoSel) && (!q || li.dataset.b.includes(q)) ? '' : 'none'; }); };
+      let grupoSel = 'todos', cardSel = '';
+      const testes = { pag: li => /^Pagando/.test(li.dataset.sit), teste: li => /^No teste/.test(li.dataset.sit), canc: li => /^Cancelou/.test(li.dataset.sit), venc: li => /^Assinatura vencida/.test(li.dataset.sit), acabou: li => /^Teste acabou/.test(li.dataset.sit), ativos: li => Number(li.dataset.ua) > Date.now() - 7 * 86400000, pdferro: li => Number(li.dataset.pe) > 0 };
+      const filtrar = () => { const q = ($('soPnB').value || '').toLowerCase().trim(); let n = 0; doc.querySelectorAll('#soPnL li').forEach(li => { const ok = (grupoSel === 'todos' || li.dataset.g === grupoSel) && (!cardSel || testes[cardSel](li)) && (!q || li.dataset.b.includes(q)); li.style.display = ok ? '' : 'none'; if (ok) n++; });
+        const fl = $('soFiltro'); if (cardSel) { const c = doc.querySelector('#soPainel .so-clk[data-f="' + cardSel + '"] span'); fl.hidden = false; fl.innerHTML = '<span>Mostrando: <b>' + esc(c ? c.textContent : '') + '</b> (' + n + ')</span><button type="button" id="soFiltroX">Limpar</button>'; $('soFiltroX').onclick = () => { cardSel = ''; doc.querySelectorAll('#soPainel .so-clk').forEach(x => x.classList.remove('on')); filtrar(); }; } else fl.hidden = true; };
+      doc.querySelectorAll('#soPainel .so-clk').forEach(c => { c.onclick = () => { cardSel = cardSel === c.dataset.f ? '' : c.dataset.f; grupoSel = 'todos'; doc.querySelectorAll('#soAbas button').forEach(x => x.classList.toggle('on', x.dataset.g === 'todos')); doc.querySelectorAll('#soPainel .so-clk').forEach(x => x.classList.toggle('on', x === c && !!cardSel)); filtrar(); if (cardSel) $('soFiltro').scrollIntoView({ behavior: 'smooth', block: 'start' }); }; });
+      doc.querySelectorAll('#soPnL li.so-cli').forEach(li => { li.onclick = e => { if (e.target.closest('button')) return; const d = li.querySelector('.so-det'); d.hidden = !d.hidden; li.classList.toggle('aberto', !d.hidden); }; });
       $('soPnB').oninput = filtrar;
       doc.querySelectorAll('#soAbas button').forEach(b => { b.onclick = () => { grupoSel = b.dataset.g; doc.querySelectorAll('#soAbas button').forEach(x => x.classList.toggle('on', x === b)); filtrar(); }; });
       const enviarAviso = async (corpo, msg) => { const m = $('soAvMsg'); m.textContent = 'Enviando…'; try { await api('/admin/aviso-app', corpo); m.textContent = msg; setTimeout(() => { const p = $('soPainel'); if (p) p.remove(); abrirPainel(); }, 900); } catch (e) { m.textContent = e.message === 'texto_invalido' ? 'Escreva a mensagem (de 3 a 600 letras).' : 'Não consegui agora (' + e.message + ').'; } };

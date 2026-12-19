@@ -2838,11 +2838,12 @@ function tocarIntroPs2Audio() {
 
         await new Promise((resolve, reject) => {
           const tx = db.transaction(HIST_STORE, 'readwrite');
-          tx.objectStore(HIST_STORE).put({
-            id,
-            enderecos,
-            salvoEm: Date.now()
-          });
+          const loja = tx.objectStore(HIST_STORE);
+          const lendo = loja.get(id);
+          lendo.onsuccess = () => {
+            const atual = lendo.result || {};
+            loja.put({ ...atual, id, enderecos, salvoEm: Date.now() });
+          };
           tx.oncomplete = resolve;
           tx.onerror = () => reject(tx.error);
           tx.onabort = () => reject(tx.error);
@@ -2853,6 +2854,43 @@ function tocarIntroPs2Audio() {
         console.warn('Não foi possível salvar endereços no IndexedDB:', e);
       }
     }
+
+    /* Guarda uma cópia completa da rota (pacotes, paradas e bipados) para poder reabrir a bipagem pelo histórico */
+    async function salvarSnapshotRotaDB(id, estado) {
+      if (!id || !estado) return;
+      try {
+        const db = await abrirHistoricoDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(HIST_STORE, 'readwrite');
+          const loja = tx.objectStore(HIST_STORE);
+          const lendo = loja.get(id);
+          lendo.onsuccess = () => { loja.put({ ...(lendo.result || {}), id, snapshot: estado, salvoEm: Date.now() }); };
+          tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error);
+        });
+        db.close();
+      } catch (e) { console.warn('Não foi possível guardar a rota no histórico:', e); }
+    }
+    async function lerSnapshotRotaDB(id) {
+      if (!id) return null;
+      try {
+        const db = await abrirHistoricoDB();
+        const r = await new Promise((resolve, reject) => { const q = db.transaction(HIST_STORE, 'readonly').objectStore(HIST_STORE).get(id); q.onsuccess = () => resolve(q.result || null); q.onerror = () => reject(q.error); });
+        db.close();
+        return r && r.snapshot ? r.snapshot : null;
+      } catch (_) { return null; }
+    }
+    /* Reabre a bipagem de uma rota do histórico */
+    async function abrirRotaDoHistorico(id) {
+      const snap = await lerSnapshotRotaDB(id);
+      if (!snap) { notificar('Esta rota é antiga e não pode ser reaberta. Carregue o PDF de novo.'); return false; }
+      try { if (chaveStorageAtual && chaveStorageAtual !== snap.chaveStorage) salvarEstadoCompletoRota(); } catch (_) {}
+      try { await finalizarCameraHardware(); } catch (_) {}
+      localStorage.setItem('rota_ativa_completa', JSON.stringify({ ...snap, salvoEm: Date.now() }));
+      retomarRotaAnterior();
+      try { window.PacoteEMatoBipagemArea?.abrir?.('scanner'); } catch (_) {}
+      return true;
+    }
+    window.abrirRotaDoHistorico = abrirRotaDoHistorico;
 
     async function lerEnderecosHistoricoDB(id) {
       if (!id) return [];
@@ -2962,7 +3000,7 @@ function tocarIntroPs2Audio() {
       localStorage.setItem('historico_rotas_usuario', JSON.stringify(hist));
 
       // Endereços completos ficam fora do localStorage e são gravados de forma assíncrona.
-      salvarEnderecosHistoricoDB(idRota, enderecos);
+      (async () => { await salvarEnderecosHistoricoDB(idRota, enderecos); await salvarSnapshotRotaDB(idRota, montarEstadoCompletoRota()); })();
     }
 
     // Compatibilidade com chamadas antigas.
@@ -3308,8 +3346,8 @@ function tocarIntroPs2Audio() {
       atualizarResumoRotaHome();
     }
 
-    function salvarEstadoCompletoRota(nomeArquivo) {
-      let dados = {
+    function montarEstadoCompletoRota(nomeArquivo) {
+      return {
         usuarioZap: usuarioAtualZap || localStorage.getItem('usuario_zap_salvo') || '',
         nomeArquivo: nomeArquivo || (chaveStorageAtual ? chaveStorageAtual.replace('bipados_', '') : 'Rota Salva'),
         chaveStorage: chaveStorageAtual,
@@ -3329,7 +3367,17 @@ function tocarIntroPs2Audio() {
         versaoLeitura: 81.3,
         salvoEm: Date.now()
       };
-      localStorage.setItem('rota_ativa_completa', JSON.stringify(dados));
+    }
+    let _timerSnapshotRota = null;
+    function salvarEstadoCompletoRota(nomeArquivo) {
+      const estado = montarEstadoCompletoRota(nomeArquivo);
+      localStorage.setItem('rota_ativa_completa', JSON.stringify(estado));
+      // Cópia da rota no histórico (para reabrir a bipagem depois), com as bipagens de agora
+      const idRota = chaveStorageAtual;
+      if (idRota && typeof salvarSnapshotRotaDB === 'function') {
+        clearTimeout(_timerSnapshotRota);
+        _timerSnapshotRota = setTimeout(() => salvarSnapshotRotaDB(idRota, estado), 1200);
+      }
     }
 
     function retomarRotaAnterior() {
