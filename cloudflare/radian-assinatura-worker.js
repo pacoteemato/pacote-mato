@@ -203,7 +203,7 @@ function resumo(doc, pagoBruto, expiraEm, estado, cortesiaAteEm = 0, bloqueado =
   const cortesia = cortesiaAteEm > agora;
   const teste = !pago && !cortesia && testeAteEm > agora;
   const validoAte = Math.max(pago ? expiraEm : 0, cortesia ? cortesiaAteEm : 0, teste ? testeAteEm : 0);
-  return { acesso: pago || teste || cortesia, ativo: pago, pago, teste, cortesia, testeAteEm, expiraEm, validoAte, estado, testeJaUsado: testeAteEm > 0 };
+  return { acesso: pago || teste || cortesia, ativo: pago, pago, teste, cortesia, testeAteEm, expiraEm, validoAte, estado, testeJaUsado: testeAteEm > 0, testeNegado: testeAteEm === 1 };
 }
 
 /** Monta o painel: contagens e lista de pessoas. Função pura, fácil de testar. */
@@ -363,11 +363,24 @@ export async function tratar(req, env, f = fetch) {
       return json({ ok: true }, 200, cors);
     }
 
+    /** Sugestão ou opinião do cliente: { texto }. Guardada para o administrador ler no painel (com o e-mail de quem enviou). */
+    if (req.method === 'POST' && url.pathname === '/feedback') {
+      const { texto } = await req.json().catch(() => ({}));
+      const x = String(texto || '').trim();
+      if (x.length < 3 || x.length > 800) return json({ erro: 'texto_invalido' }, 400, cors);
+      const doc = await lerDoc(env, 'contas_google', uid, f);
+      if (!doc) return json({ erro: 'nao_autenticado' }, 401, cors);
+      const id = String(9999999999999 - Date.now()).padStart(13, '0') + '-' + (await sha256Hex(uid)).slice(0, 6);
+      await gravarDoc(env, 'sugestoes', id, { tipo: 'sugestao', email: doc.email, motivo: x, em: Date.now() }, f);
+      return json({ ok: true }, 200, cors);
+    }
+
     /** Painel do administrador: só abre para o e-mail configurado em ADMIN_EMAIL. */
     if (req.method === 'GET' && url.pathname === '/admin/resumo') {
       if (!(await ehAdmin(env, uid, f))) return json({ erro: 'sem_permissao' }, 403, cors);
       const [contas, usos, avisos, cortesias, bloqueios] = await Promise.all([listarDocs(env, 'contas_google', 300, f), listarDocs(env, 'uso', 300, f), listarDocs(env, 'avisos', 40, f), listarDocs(env, 'concessoes', 200, f), listarDocs(env, 'bloqueios', 200, f)]);
-      return json({ ...montarPainel(contas, usos, avisos, Date.now(), cortesias, bloqueios), avisoApp: await avisoAtual(env, f) }, 200, cors);
+      const sugestoes = (await listarDocs(env, 'sugestoes', 40, f).catch(() => [])).map(x => ({ email: x.email, texto: x.motivo, em: x.em })).sort((a, b) => b.em - a.em);
+      return json({ ...montarPainel(contas, usos, avisos, Date.now(), cortesias, bloqueios), avisoApp: await avisoAtual(env, f), sugestoes }, 200, cors);
     }
 
     /** Bloquear (ou desbloquear) uma pessoa: { email, desbloquear? }. Bloqueada perde o acesso mesmo se estiver pagando. */
@@ -406,7 +419,9 @@ export async function tratar(req, env, f = fetch) {
       let ateEm = 1;
       if (!remover) {
         if (!Number.isInteger(dias) || dias < 0 || dias > 3650) return json({ erro: 'dias_invalidos' }, 400, cors);
-        ateEm = dias === 0 ? SEM_LIMITE : Date.now() + dias * 86400000;
+        /* Dias SOMAM ao que a pessoa ainda tem: 30 dias + 15 dias = 45 dias contados de hoje. Quem já é sem limite continua sem limite. */
+        const antes = await cortesiaDe(env, mail, f), agora = Date.now();
+        ateEm = dias === 0 || antes >= SEM_LIMITE ? SEM_LIMITE : Math.max(antes, agora) + dias * 86400000;
       }
       await gravarDoc(env, 'concessoes', await sha256Hex(mail), { email: mail, ateEm, criadoEm: Date.now() }, f);
       try { await avisar(env, remover ? 'cortesia_removida' : 'cortesia', mail, remover ? '' : (dias === 0 ? 'Sem limite' : dias + ' dias'), f); } catch (_) {}

@@ -145,3 +145,33 @@ console.log('painel e contagem de dias OK');
   assert.equal((await pub(admin, { desligar: true })).status, 200);
   assert.equal((await (await chamar(n, '/assinatura/estado', user)).json()).aviso, null, 'desligado'); }
 console.log('aviso do app ok');
+
+// 10) segunda conta no mesmo aparelho: teste negado (mensagem diferente de "teste terminou")
+{ const n = nuvem(); const disp = 'ab'.repeat(32);
+  const a = await entrar(n, '900000000031', 'a@x.com', disp), b = await entrar(n, '900000000032', 'b@x.com', disp);
+  const ea = await (await chamar(n, '/assinatura/estado', a)).json(), eb = await (await chamar(n, '/assinatura/estado', b)).json();
+  assert.equal(ea.teste, true); assert.equal(ea.testeNegado, false);
+  assert.equal(eb.acesso, false); assert.equal(eb.testeNegado, true, 'aparelho já usou o teste'); }
+console.log('teste negado ok');
+
+// 11) dias liberados SOMAM (30 + 15 = 45) e sem limite não encolhe
+{ const n = nuvem(); const admin = await entrar(n, '900000000041', 'dono@exemplo.com', 'c1'.repeat(32));
+  const amigo = await entrar(n, '900000000042', 'amigo2@x.com', 'c2'.repeat(32));
+  const dar = corpo => chamar(n, '/admin/conceder', admin, { metodo: 'POST', corpo });
+  await dar({ email: 'amigo2@x.com', dias: 30 }); await dar({ email: 'amigo2@x.com', dias: 15 });
+  let e = await (await chamar(n, '/assinatura/estado', amigo)).json(); assert.ok(Math.abs(e.validoAte - (Date.now() + 45 * DIA)) < 60000, '30+15=45');
+  await dar({ email: 'amigo2@x.com', dias: 0 }); await dar({ email: 'amigo2@x.com', dias: 10 });
+  e = await (await chamar(n, '/assinatura/estado', amigo)).json(); assert.ok(e.validoAte > Date.now() + 3000 * DIA, 'sem limite continua');
+  await dar({ email: 'amigo2@x.com', remover: true }); await dar({ email: 'amigo2@x.com', dias: 7 });
+  e = await (await chamar(n, '/assinatura/estado', amigo)).json(); assert.ok(Math.abs(e.validoAte - (Date.now() + 7 * DIA)) < 60000, 'depois de remover recomeça'); }
+console.log('dias somam ok');
+
+// 12) sugestões dos clientes chegam ao painel do administrador
+{ const n = nuvem(); const admin = await entrar(n, '900000000051', 'dono@exemplo.com', 'd1'.repeat(32));
+  const cli = await entrar(n, '900000000052', 'joao@x.com', 'd2'.repeat(32));
+  assert.equal((await chamar(n, '/feedback', cli, { metodo: 'POST', corpo: { texto: 'a' } })).status, 400, 'curto demais');
+  assert.equal((await chamar(n, '/feedback', cli, { metodo: 'POST', corpo: { texto: 'Queria modo escuro no app.' } })).status, 200);
+  const p = await (await chamar(n, '/admin/resumo', admin)).json();
+  assert.equal(p.sugestoes.length, 1); assert.equal(p.sugestoes[0].email, 'joao@x.com'); assert.match(p.sugestoes[0].texto, /modo escuro/);
+  assert.equal((await chamar(n, '/admin/resumo', cli)).status, 403, 'cliente não lê as sugestões dos outros'); }
+console.log('sugestoes ok');
