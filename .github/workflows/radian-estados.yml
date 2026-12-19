@@ -1,0 +1,52 @@
+# Gera e mede os pacotes de CADA ESTADO INTEIRO (27 UFs), em 5 lotes (um por macrorregião). Gratuito. Mostra quais estados cabem num pacote só e quais precisam ser divididos.
+# Só roda com [estados] na mensagem do commit. NÃO publica nada: guarda pacotes e resumos como artefato.
+name: Radian - estados
+
+on:
+  push:
+    branches: [android/migracao-nativa]
+    paths:
+      - '.github/workflows/radian-estados.yml'
+      - 'scripts/ci/gerar-lote.sh'
+      - 'scripts/ci/estados.txt'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: radian-estados-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lote:
+    name: ${{ matrix.macro }}
+    if: contains(github.event.head_commit.message, '[estados]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { macro: sul, pbf: sul, pbf2: south }
+          - { macro: sudeste, pbf: sudeste, pbf2: southeast }
+          - { macro: nordeste, pbf: nordeste, pbf2: northeast }
+          - { macro: norte, pbf: norte, pbf2: north }
+          - { macro: centro-oeste, pbf: centro-oeste, pbf2: central-west }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Gerar os estados de ${{ matrix.macro }}
+        run: bash scripts/ci/gerar-lote.sh "${{ matrix.macro }}" "https://download.geofabrik.de/south-america/brazil/${{ matrix.pbf }}-latest.osm.pbf" "https://download.openstreetmap.fr/extracts/south-america/brazil/${{ matrix.pbf2 }}.osm.pbf"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: estados-${{ matrix.macro }}
+          path: |
+            relatorios/
+            dados/*.rgraph
+            dados/*.rtiles
+            dados/*.rgeo2
+          if-no-files-found: ignore
+          retention-days: 14

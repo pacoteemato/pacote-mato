@@ -11,5 +11,5 @@ while IFS='|' read -r m id nome bbox cap outro; do
   [ "$m" = "$MACRO" ] || continue
   echo "=== $nome ($id)"; PBF_PRONTO=1 bash scripts/ci/gerar-regiao.sh "$id" "" "" "$bbox" "$cap" "$outro" > $R/log-$id.txt 2>&1; tail -3 $R/log-$id.txt
   rm -f $D/$id.ndjson $D/$id-enderecos.json   # economiza disco
-done < scripts/ci/capitais.txt
+done < "${LISTA:-scripts/ci/capitais.txt}"
 exit 0
