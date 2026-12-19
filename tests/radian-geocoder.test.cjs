@@ -66,3 +66,14 @@ console.log('PASSOU: normalização, interpretação, exata/interpolada, e recus
   const f = G.criarIndice(pts); assert.equal(G.geocodificar(f, 'Rua Senador Falquer, 435').ok, true); assert.equal(G.geocodificar(f, 'Rua Senador Flaqer, 435').ok, true);
   console.log('PASSOU: CEP divergente, município, região só ordena candidatos, Damerau/trigramas.');
 }
+{ // número longe de qualquer vizinho (rua com poucos números): o pino sugerido segue a numeração, mas continua pedindo confirmação
+  const reta = n => ({ rua: 'Avenida Longa', numero: n, lat: -10, lon: -50 + n * 0.000009 }); // ~1 m por número, sentido leste
+  const i = G.criarIndice([reta(10), reta(20), reta(900), reta(910)]);
+  let r = G.geocodificar(i, 'Avenida Longa, 500');
+  assert.equal(r.ok, false); assert.equal(r.exigeConfirmacao, true); assert.equal(r.candidato.precisao, 'rua');
+  const real = reta(500); assert.ok(G.dist(r.candidato, real) < 40, 'entre vizinhos distantes interpola: ' + G.dist(r.candidato, real));
+  const centroAntigo = G.geocodificar(i, 'Avenida Longa, 500', { candidatoModo: 'centro' }).candidato; assert.ok(G.dist(centroAntigo, real) > G.dist(r.candidato, real) - 1);
+  r = G.geocodificar(i, 'Avenida Longa, 1100'); // só há vizinhos menores: prolonga a direção, com teto de 300 m
+  const ate = G.dist(r.candidato, reta(910)); assert.ok(ate > 150 && ate <= 301, 'prolonga até o teto: ' + ate); assert.ok(G.dist(r.candidato, reta(1100)) < 60);
+  console.log('PASSOU: número longe dos vizinhos segue a numeração (interpola/prolonga), sempre como candidato.');
+}
