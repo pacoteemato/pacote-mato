@@ -33,6 +33,12 @@
     if (t.junction === 'roundabout' || t.highway === 'motorway' || t.highway === 'motorway_link') return o === 'no' ? 0 : 1;
     return 0;
   }
+  /* Bandeiras da via (1 byte por aresta): 1 = rotatória, 2 = ponte/viaduto, 4 = túnel. Só para as frases da navegação; não mudam o custo. */
+  const ROT = 1, PONTE = 2, TUNEL = 4;
+  function bandeiras(t) {
+    let f = 0; const j = String(t.junction || '').toLowerCase(), b = String(t.bridge || '').toLowerCase(), u = String(t.tunnel || '').toLowerCase();
+    if (j === 'roundabout' || j === 'circular') f |= ROT; if (b && b !== 'no') f |= PONTE; if (u && u !== 'no' && u !== 'building_passage') f |= TUNEL; return f;
+  }
   function velocidadeMs(t) {
     let v = VEL_KMH[t.highway]; const m = parseFloat(String(t.maxspeed || '').replace(',', '.'));
     const kmh = /mph/i.test(String(t.maxspeed)) ? m * 1.609344 : m; // EUA e Reino Unido anotam em milhas por hora
@@ -46,16 +52,16 @@
     for (const e of el) { if (e.type === 'node') pos.set(e.id, e); else if (e.type === 'way' && e.tags && acessoMoto(e.tags)) vias.push(e); else if (e.type === 'relation' && e.tags && e.tags.type === 'restriction') restr.push(e); }
     const idNo = new Map(), lat = [], lon = [];
     const no = id => { let i = idNo.get(id); if (i === undefined) { const p = pos.get(id); i = lat.length; idNo.set(id, i); lat.push(p.lat); lon.push(p.lon); } return i; };
-    const eDe = [], ePara = [], eLen = [], eTempo = [], eVia = [], eNome = [], nomes = [''], nomeIdx = new Map([['', 0]]);
+    const eDe = [], ePara = [], eLen = [], eTempo = [], eVia = [], eNome = [], eFlag = [], nomes = [''], nomeIdx = new Map([['', 0]]);
     const porViaFim = new Map(), porViaIni = new Map(); // wayId|nóOSM -> arestas
     const guardar = (m, k, e) => { const a = m.get(k); if (a) a.push(e); else m.set(k, [e]); };
     for (const w of vias) {
-      const s = sentido(w.tags), v = velocidadeMs(w.tags), nm = w.tags.name || w.tags.ref || '';
+      const s = sentido(w.tags), v = velocidadeMs(w.tags), nm = w.tags.name || w.tags.ref || '', fl = bandeiras(w.tags);
       let ni = nomeIdx.get(nm); if (ni === undefined) { ni = nomes.length; nomes.push(nm); nomeIdx.set(nm, ni); }
       for (let k = 1; k < w.nodes.length; k++) {
         const a = w.nodes[k - 1], b = w.nodes[k]; if (!pos.has(a) || !pos.has(b) || a === b) continue;
         const ia = no(a), ib = no(b), L = haversine(lat[ia], lon[ia], lat[ib], lon[ib]);
-        const add = (x, y, ox, oy) => { const id = eDe.length; eDe.push(x); ePara.push(y); eLen.push(L); eTempo.push(L / v); eVia.push(w.id); eNome.push(ni); guardar(porViaFim, w.id + '|' + oy, id); guardar(porViaIni, w.id + '|' + ox, id); };
+        const add = (x, y, ox, oy) => { const id = eDe.length; eDe.push(x); ePara.push(y); eLen.push(L); eTempo.push(L / v); eVia.push(w.id); eNome.push(ni); eFlag.push(fl); guardar(porViaFim, w.id + '|' + oy, id); guardar(porViaIni, w.id + '|' + ox, id); };
         if (s >= 0) add(ia, ib, a, b);
         if (s <= 0) add(ib, ia, b, a);
       }
@@ -96,13 +102,13 @@
     const chaves = Float64Array.from([...cel.keys()].sort((a, b) => a - b)), inicios = new Int32Array(chaves.length + 1), itens = new Int32Array([...cel.values()].reduce((t, a) => t + a.length, 0));
     { let p = 0; chaves.forEach((k, q) => { inicios[q] = p; for (const v of cel.get(k)) itens[p++] = v; }); inicios[chaves.length] = p; }
     const proibidoPares = [], permitidosPares = []; for (const k of proibido) proibidoPares.push(Math.floor(k / nE), k % nE); for (const [a, set] of soPermite) for (const b of set) permitidosPares.push(a, b);
-    return { v: 1, lat: Int32Array.from(lat, v => Math.round(v * 1e7)), lon: Int32Array.from(lon, v => Math.round(v * 1e7)), eDe: Int32Array.from(eDe), ePara: Int32Array.from(ePara), eLen: Float32Array.from(eLen), eTempo: Float32Array.from(eTempo), eNome: Int32Array.from(eNome), nomes,
+    return { v: 1, lat: Int32Array.from(lat, v => Math.round(v * 1e7)), lon: Int32Array.from(lon, v => Math.round(v * 1e7)), eDe: Int32Array.from(eDe), ePara: Int32Array.from(ePara), eLen: Float32Array.from(eLen), eTempo: Float32Array.from(eTempo), eNome: Int32Array.from(eNome), eFlag: Uint8Array.from(eFlag), nomes,
       forte, proibidoPares: Int32Array.from(proibidoPares), permitidosPares: Int32Array.from(permitidosPares), grade: { chaves, inicios, itens }, nRestr, nVias: vias.length };
   }
 
   /* Fase 2 (no aparelho): grafo compacto → motor de rotas. Só calcula adjacência CSR e tabelas de restrição. */
   function criarMotorDeGrafo(g) {
-    const nN = g.lat.length, nE = g.eDe.length, eDe = g.eDe, ePara = g.ePara, eLen = g.eLen, eTempo = g.eTempo, eNome = g.eNome, nomes = g.nomes, forte = g.forte, nRestr = g.nRestr;
+    const nN = g.lat.length, nE = g.eDe.length, eDe = g.eDe, ePara = g.ePara, eLen = g.eLen, eTempo = g.eTempo, eNome = g.eNome, eFlag = g.eFlag || new Uint8Array(g.eDe.length), nomes = g.nomes, forte = g.forte, nRestr = g.nRestr;
     const lat = Float64Array.from(g.lat, v => v / 1e7), lon = Float64Array.from(g.lon, v => v / 1e7);
     const iniOut = new Int32Array(nN + 1); for (let e = 0; e < nE; e++) iniOut[eDe[e] + 1]++;
     for (let i = 0; i < nN; i++) iniOut[i + 1] += iniOut[i];
@@ -228,7 +234,9 @@
       if (a.no === b.no) return { tempoS: 0, metros: 0, pontos: [[lon[a.no], lat[a.no]]], ruas: [] };
       const ef = varrerA(a.no, b.no); if (ef === undefined) return null;
       const c = caminho(ef), ruas = []; c.arestas.forEach(x => { const n = nomes[eNome[x]]; if (n && ruas[ruas.length - 1] !== n) ruas.push(n); });
-      return { tempoS: T[ef], metros: M[ef], pontos: c.nos.map(i => [lon[i], lat[i]]), ruas, segNomes: c.arestas.map(x => nomes[eNome[x]] || ''), segMetros: c.arestas.map(x => eLen[x]), segTempo: c.arestas.map(x => eTempo[x]) };
+      // saídas da rotatória: no fim de cada trecho de rotatória, quantas vias (fora da rotatória) dá para pegar ali
+      const segSaidas = c.arestas.map(x => { if (!(eFlag[x] & ROT)) return 0; const v = ePara[x]; let k = 0; for (let q = iniOut[v]; q < iniOut[v + 1]; q++) { const f = out[q]; if (!(eFlag[f] & ROT) && ePara[f] !== eDe[x]) k++; } return k; });
+      return { tempoS: T[ef], metros: M[ef], pontos: c.nos.map(i => [lon[i], lat[i]]), ruas, segNomes: c.arestas.map(x => nomes[eNome[x]] || ''), segMetros: c.arestas.map(x => eLen[x]), segTempo: c.arestas.map(x => eTempo[x]), segFlags: c.arestas.map(x => eFlag[x]), segSaidas };
     }
     // Matriz de tempo/distância reais entre pontos (assimétrica). inalcançável = Infinity.
     function matriz(pontos) {
@@ -271,12 +279,13 @@
     }
     return { configurar(o) { if (o && typeof o.snapAresta === 'boolean') usarSnapAresta = o.snapAresta; }, snapParada, viasNaCaixa, projetar, avaliarPonto, stats: { nosNaComponentePrincipal: forte.reduce((x, y) => x + y, 0), nos: nN, arestas: nE, restricoesAplicadas: nRestr, viasRoteaveis: g.nVias }, snap, rota, matriz, matrizEsparsa, completarPares, nomes };
   }
+  const BANDEIRAS = Object.freeze({ ROT, PONTE, TUNEL });
   function criarMotor(osm) { return criarMotorDeGrafo(construirGrafo(osm)); }
 
   /* Formato binário do pacote de malha viária (.rgraph): u32 tamanho do cabeçalho JSON | cabeçalho (nomes, contagens) | colunas na ordem fixa. */
-  const COLS = [['lat', Int32Array], ['lon', Int32Array], ['eDe', Int32Array], ['ePara', Int32Array], ['eLen', Float32Array], ['eTempo', Float32Array], ['eNome', Int32Array], ['forte', Uint8Array], ['proibidoPares', Int32Array], ['permitidosPares', Int32Array], ['gChaves', Float64Array], ['gInicios', Int32Array], ['gItens', Int32Array]];
+  const COLS = [['lat', Int32Array], ['lon', Int32Array], ['eDe', Int32Array], ['ePara', Int32Array], ['eLen', Float32Array], ['eTempo', Float32Array], ['eNome', Int32Array], ['forte', Uint8Array], ['proibidoPares', Int32Array], ['permitidosPares', Int32Array], ['gChaves', Float64Array], ['gInicios', Int32Array], ['gItens', Int32Array], ['eFlag', Uint8Array]];
   function serializarGrafo(g) {
-    const arr = { ...g, gChaves: g.grade.chaves, gInicios: g.grade.inicios, gItens: g.grade.itens };
+    const arr = { ...g, gChaves: g.grade.chaves, gInicios: g.grade.inicios, gItens: g.grade.itens, eFlag: g.eFlag || new Uint8Array(g.eDe.length) };
     let cab = JSON.stringify({ v: 1, nomes: g.nomes, nRestr: g.nRestr, nVias: g.nVias, n: COLS.map(([k]) => arr[k].length) }); const enc = new TextEncoder(); let cb = enc.encode(cab); const pad = (4 + cb.length) % 8 ? 8 - (4 + cb.length) % 8 : 0; cb = enc.encode(cab + ' '.repeat(pad));
     const total = 4 + cb.length + COLS.reduce((t, [k]) => t + arr[k].byteLength + ((8 - arr[k].byteLength % 8) % 8), 0), out = new Uint8Array(total); new DataView(out.buffer).setUint32(0, cb.length, true); out.set(cb, 4); let p = 4 + cb.length;
     for (const [k] of COLS) { out.set(new Uint8Array(arr[k].buffer, arr[k].byteOffset, arr[k].byteLength), p); p += arr[k].byteLength + ((8 - arr[k].byteLength % 8) % 8); } return out;
@@ -284,8 +293,8 @@
   function abrirGrafo(bytes) {
     let u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes); if (u8.byteOffset % 8) u8 = Uint8Array.from(u8);
     const hl = new DataView(u8.buffer, u8.byteOffset).getUint32(0, true), cab = JSON.parse(new TextDecoder().decode(u8.subarray(4, 4 + hl))); let p = u8.byteOffset + 4 + hl; const r = {};
-    COLS.forEach(([k, T], q) => { const n = cab.n[q]; r[k] = new T(u8.buffer, p, n); p += n * T.BYTES_PER_ELEMENT; p += (8 - (n * T.BYTES_PER_ELEMENT) % 8) % 8; });
-    return { v: 1, lat: r.lat, lon: r.lon, eDe: r.eDe, ePara: r.ePara, eLen: r.eLen, eTempo: r.eTempo, eNome: r.eNome, nomes: cab.nomes, forte: r.forte, proibidoPares: r.proibidoPares, permitidosPares: r.permitidosPares, grade: { chaves: r.gChaves, inicios: r.gInicios, itens: r.gItens }, nRestr: cab.nRestr, nVias: cab.nVias };
+    COLS.forEach(([k, T], q) => { if (q >= cab.n.length) { r[k] = null; return; } const n = cab.n[q]; r[k] = new T(u8.buffer, p, n); p += n * T.BYTES_PER_ELEMENT; p += (8 - (n * T.BYTES_PER_ELEMENT) % 8) % 8; });
+    return { v: 1, lat: r.lat, lon: r.lon, eDe: r.eDe, ePara: r.ePara, eLen: r.eLen, eTempo: r.eTempo, eNome: r.eNome, eFlag: r.eFlag || new Uint8Array(r.eDe.length), nomes: cab.nomes, forte: r.forte, proibidoPares: r.proibidoPares, permitidosPares: r.permitidosPares, grade: { chaves: r.gChaves, inicios: r.gInicios, itens: r.gItens }, nRestr: cab.nRestr, nVias: cab.nVias };
   }
 
   /* Sequenciamento sobre matriz (custos assimétricos). índice 0 = início; 1..k paradas; k+1 = fim (opcional). */
@@ -422,5 +431,5 @@
   }
   function custoSequencia(C, n, ordemComInicio) { let s = 0; for (let i = 1; i < ordemComInicio.length; i++) s += C[ordemComInicio[i - 1] * n + ordemComInicio[i]]; return s; }
 
-  return Object.freeze({ criarMotor, construirGrafo, criarMotorDeGrafo, serializarGrafo, abrirGrafo, otimizarMatriz, otimizarEsparso, otimizarComRestricoes, aplicarRestricoes, verificarOrdem, inserirParada, custoSequencia, haversine });
+  return Object.freeze({ BANDEIRAS, criarMotor, construirGrafo, criarMotorDeGrafo, serializarGrafo, abrirGrafo, otimizarMatriz, otimizarEsparso, otimizarComRestricoes, aplicarRestricoes, verificarOrdem, inserirParada, custoSequencia, haversine });
 });

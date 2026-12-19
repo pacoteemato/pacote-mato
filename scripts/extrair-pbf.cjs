@@ -11,7 +11,7 @@ const HW = new Set(['motorway', 'motorway_link', 'trunk', 'trunk_link', 'primary
 const ids = [], las = [], los = [], vias = [], restr = []; let nNos = 0; const t0 = Date.now();
 lerPbf(arq, {
   no: (id, lat, lon) => { nNos++; if (lat >= b.s && lat <= b.n && lon >= b.w && lon <= b.e) { ids.push(id); las.push(Math.round(lat * 1e7)); los.push(Math.round(lon * 1e7)); } },
-  via: (id, t, refs) => { if (!HW.has(t.highway)) return; const k = {}; for (const c of ['highway', 'name', 'ref', 'oneway', 'junction', 'maxspeed', 'access', 'motor_vehicle', 'motorcycle', 'area']) if (t[c] !== undefined) k[c] = t[c]; vias.push({ type: 'way', id, nodes: refs, tags: k }); },
+  via: (id, t, refs) => { if (!HW.has(t.highway)) return; const k = {}; for (const c of ['highway', 'name', 'ref', 'oneway', 'junction', 'maxspeed', 'access', 'motor_vehicle', 'motorcycle', 'area', 'bridge', 'tunnel', 'layer']) if (t[c] !== undefined) k[c] = t[c]; vias.push({ type: 'way', id, nodes: refs, tags: k }); },
   relacao: (id, t, m) => { if (t.type === 'restriction') restr.push({ type: 'relation', id, tags: { type: 'restriction', restriction: t.restriction, ...(t.except ? { except: t.except } : {}) }, members: m }); },
   progresso: p => console.log((p * 100).toFixed(1) + '% | nós na área ' + ids.length + ' | vias ' + vias.length + ' | ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s')
 });
