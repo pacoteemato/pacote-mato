@@ -47,7 +47,7 @@
     body.so-cam #cardResult{position:relative}
     #soMulti{display:none}
     #cardResult.so-multi{background:#fff4d6!important;border:2px solid #f59e0b!important}
-    #cardResult.so-multi #soMulti{display:block;position:absolute;top:6px;right:8px;background:#f59e0b;color:#3b2300;font:900 .68rem system-ui,Roboto,sans-serif;letter-spacing:.03em;padding:4px 9px;border-radius:999px}
+    #cardResult.so-multi #soMulti{display:block;position:absolute;top:6px;right:8px;background:#f59e0b;color:#3b2300;font:900 .66rem system-ui,Roboto,sans-serif;letter-spacing:.03em;padding:4px 8px;border-radius:999px}
     #soEspera{height:128px;margin-bottom:8px;border:1.5px dashed #bfe0cd;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#05803a;font:800 .9rem system-ui,Roboto,sans-serif;background:#f6fbf8}
     #soEspera small{color:#5c6f64;font-weight:600;font-size:.74rem}
     /* contadores iguais */
@@ -245,7 +245,7 @@
     const av = $('boxAviso');
     if (c && av) {
       const faixa = doc.createElement('div'); faixa.id = 'soMulti'; c.appendChild(faixa);
-      const atualiza = () => { const t = av.style.display !== 'none' ? (av.textContent.match(/(\d+)\s+entrega/) || [])[1] : ''; faixa.textContent = t ? 'PARADA MÚLTIPLA • ' + t + ' entregas' : ''; c.classList.toggle('so-multi', !!t); };
+      const atualiza = () => { const t = av.style.display !== 'none' ? (av.textContent.match(/(\d+)\s+entrega/) || [])[1] : ''; faixa.textContent = t ? 'MÚLTIPLA • ' + t + 'x' : ''; c.classList.toggle('so-multi', !!t); };
       new MutationObserver(atualiza).observe(av, { attributes: true, attributeFilter: ['style'], childList: true, characterData: true, subtree: true });
       new MutationObserver(() => { if (c.style.display === 'none') { faixa.textContent = ''; c.classList.remove('so-multi'); } }).observe(c, { attributes: true, attributeFilter: ['style'] });
     }
