@@ -22,15 +22,16 @@ function nuvem(valor) {
   return { docs, dec };
 }
 const enc = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' ? { integerValue: String(v) } : typeof v === 'boolean' ? { booleanValue: v } : { stringValue: String(v) }]));
-async function cenario(arquivo, valor, vezes) {
+async function cenario(arquivo, valor, vezes, passo = 170) {
   const W = await carregar(arquivo), n = nuvem(valor);
   n.docs['usuarios/11999990000'] = enc({ whatsapp: '11999990000', ativo: false, expiraEm: 0, bloqueado: false });
   const pedido = () => W.fetch(new Request('https://w/finalizar-pix', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://pacoteemato.github.io' }, body: JSON.stringify({ paymentId: '555', whatsapp: '11999990000', cupomIndicador: '' }) }), env, {});
-  const t0 = Date.now(), rs = await Promise.all(Array.from({ length: vezes }, (_, i) => new Promise(r => setTimeout(r, i * 170)).then(pedido)));
+  const t0 = Date.now(), rs = await Promise.all(Array.from({ length: vezes }, (_, i) => new Promise(r => setTimeout(r, i * passo)).then(pedido)));
   for (const r of rs) assert.equal(r.status, 200);
   const u = n.dec(n.docs['usuarios/11999990000']); return Math.round((u.expiraEm - t0) / DIA);
 }
-const antigo = await cenario('cloudflare/WORKER-HOLY-FROG-V79-AVISOS-MANUTENCAO-COMPLETO.txt', 9.99, 3);
+// o defeito antigo depende do instante exato: tenta alguns intervalos até ele aparecer (computador ocupado muda o tempo)
+let antigo = 30; for (const passo of [170, 200, 140, 230, 110, 260]) { antigo = await cenario('cloudflare/WORKER-HOLY-FROG-V79-AVISOS-MANUTENCAO-COMPLETO.txt', 9.99, 3, passo); if (antigo > 30) break; }
 const novo = await cenario('cloudflare/WORKER-HOLY-FROG-V80-PIX-UMA-VEZ.js', 9.99, 3);
 console.log('mensal pago 1 vez, 3 confirmações juntas → antigo:', antigo, 'dias · novo:', novo, 'dias');
 assert.ok(antigo > 30, 'a versão antiga reproduz o defeito');

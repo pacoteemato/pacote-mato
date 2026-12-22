@@ -11,16 +11,17 @@ const f=new Function(consts+'\n'+code+'\nreturn decomporEnderecoFisicoPdfV71;')(
 const k = t => { const r = f(t); return r && r.chaveBase; };
 // formas parecidas com as de uma rota real (endereços inventados)
 for (const v of ['Rua das Palmeiras, apartamento 18, 1520', 'Rua das Palmeiras 1520 Apartamento 18', 'Rua das Palmeiras, 1.520', 'Rua das Palmeiras, 1520 - Apto 18', 'Rua das Palmeiras Apartamento 18, 1520']) assert.equal(k(v), k('Rua das Palmeiras, 1520'), v);
-for (const v of ['Rua Joaquim A. de Souza, 77', 'R. Joaquim A de Souza, 77']) assert.equal(k(v), k('Rua Joaquim Alves de Souza, 77'), v);
 // não pode juntar o que é diferente
 const dif = ['Rua das Palmeiras, 1520', 'Rua das Palmeiras, 1521', 'Rua das Palmeiras, 152', 'Avenida das Palmeiras, 1520', 'Rua Joaquim Alves de Souza, 77', 'Rua Joaquim Alves de Lima, 77', 'Rua 25 de Marco, 10', 'Rua 24 de Maio, 10'];
 assert.equal(new Set(dif.map(k)).size, dif.length, 'endereços diferentes continuam separados');
 console.log('PASSOU: parada múltipla junta apartamento antes do número, "1.520" e nome abreviado; ruas diferentes continuam separadas.');
 { // segunda passada: mesmo número + rua quase igual (letra trocada, título faltando, nome do meio faltando) = mesma parada
-  const extra = ['ruasParecidasPdf', 'damerauPdf', 'unificarChavesSemelhantesPdf'].map(pegar).join('\n'), tit = '';
+  const extra = ['ruasParecidasPdf', 'palavrasIguaisPdf', 'somPdf', 'damerauPdf', 'unificarChavesSemelhantesPdf'].map(pegar).join('\n'), tit = '';
   const U = new Function(consts + '\n' + code + tit + '\n' + extra + '\nreturn unificarChavesSemelhantesPdf;')();
   const grupos = lista => { const regs = lista.map((e, i) => ({ endKey: k(e) || ('x' + i), enderecoExibicao: e })); U(regs); return new Set(regs.map(r => r.endKey)).size; };
   const juntam = [
+    ['Rua Joaquim Alves de Souza, 77', 'Rua Joaquim A. de Souza, 77'],    // nome abreviado
+    ['R. Joaquim A de Souza, 77', 'Rua Joaquim Alves de Souza, 77'],
     ['Rua Doutor Joaquim Souza, 77', 'Rua Joaquim Souza, 77'],            // título faltando
     ['Rua Dr. Joaquim Souza, 77', 'R. Joaquim Souza, 77'],
     ['Rua Joaquim Pedro Souza, 77', 'Rua Joaquim Souza, 77'],             // nome do meio faltando
@@ -33,9 +34,14 @@ console.log('PASSOU: parada múltipla junta apartamento antes do número, "1.520
     ['R Joaquim Souza n° 77', 'RUA JOAQUIM SOUZA, Nº 77'],
     ['Rua Joaquim Souza, 77, Apartamento 101, Torre 2', 'Rua Joaquim Souza - 77'],
     ['Rua Joaquim Sousa, 77', 'Rua Joaquim Souza, 77'],
+    ['Rua Doutor Joaquim Pedro Souza, 77', 'R. Joaquim Sousa, 0077 Cond. Flores Bl 2'], // 3 diferenças juntas
   ];
   for (const par of juntam) assert.equal(grupos(par), 1, 'devia juntar: ' + par.join(' | '));
   const separam = [
+    ['Rua Joaquim Pedro Souza, 77', 'Rua Joaquim Paulo Souza, 77'],       // nome do meio diferente
+    ['Rua Fernando Souza, 9', 'Rua Fernanda Souza, 9'],
+    ['Rua Mario Souza, 9', 'Rua Maria Souza, 9'],
+    ['Rua Santa Rita, 9', 'Rua Santa Rosa, 9'],
     ['Rua Joaquim Souza, 77', 'Rua Joaquim Souza, 78'],                   // número diferente
     ['Rua Itapemirim, 450', 'Avenida Itapemirim, 450'],                   // tipo diferente
     ['Rua 10, 5', 'Rua 12, 5'],                                           // rua com número no nome
@@ -43,7 +49,15 @@ console.log('PASSOU: parada múltipla junta apartamento antes do número, "1.520
     ['Rua Ana, 8', 'Rua Ani, 8'],                                         // nome curto: 1 letra muda tudo
     ['Rua Joaquim Souza, 77', 'Rua Pedro Souza, 77'],                     // primeiro nome diferente
     ['Rua das Flores, 10', 'Rua das Rosas, 10'],
+    ['Rua Joaquim Souza, 77', 'Rua Joaquim Silva, 77'],                  // sobrenome diferente
+    ['Rua Maria Souza, 5', 'Rua Marta Souza, 5'],                         // Maria x Marta
   ];
   for (const par of separam) assert.equal(grupos(par), 2, 'não devia juntar: ' + par.join(' | '));
+  // abreviação que serve para duas ruas diferentes: não pode ligar uma à outra
+  assert.ok(grupos(['Rua Joaquim Alves Souza, 77', 'Rua Joaquim Antunes Souza, 77', 'Rua Joaquim A. Souza, 77']) >= 2, 'inicial ambígua não une ruas diferentes');
   console.log('PASSOU: segunda passada junta ruas quase iguais com o mesmo número e mantém separadas as diferentes.');
 }
+
+// os DOIS caminhos de leitura do PDF precisam chamar a segunda passada (o principal ficou sem ela na 1ª versão da 2.0.21)
+assert.equal((src.match(/\n      unificarChavesSemelhantesPdf\(/g) || []).length, 2, 'os dois caminhos do PDF usam a segunda passada');
+assert.ok(src.indexOf('unificarChavesSemelhantesPdf(paraUnir)') < src.indexOf('const gruposOrdenados = '), 'une antes de montar as paradas');

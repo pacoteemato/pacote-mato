@@ -4344,26 +4344,36 @@ document.getElementById('cardRetomarRota').style.display = 'none';
       for (let i = 1; i <= a.length; i++) { const c = [i]; let min = i; for (let j = 1; j <= b.length; j++) { let v = Math.min(p1[j] + 1, c[j - 1] + 1, p1[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, p2[j - 2] + 1); c[j] = v; if (v < min) min = v; } if (min > max) return max + 1; p2 = p1; p1 = c; }
       return p1[b.length];
     }
+    /* Como a palavra soa: Souza = Sousa, Antonietta = Antonieta, Itapemirim = Itapimirim. Não confunde Maria com Marta. */
+    function somPdf(t) {
+      return t.replace(/ph/g, 'f').replace(/th/g, 't').replace(/y/g, 'i').replace(/w/g, 'v').replace(/ch|sh/g, 'x').replace(/qu(?=[ei])|k/g, 'c').replace(/(?<![ln])h/g, '')
+        .replace(/c(?=[ei])|z/g, 's').replace(/(.)\1+/g, '$1').replace(/n(?=[pb])/g, 'm').replace(/e/g, 'i').replace(/(?<=.)o(?=.)/g, 'u');
+    }
+    function palavrasIguaisPdf(x, y) {
+      if (x === y || somPdf(x) === somPdf(y)) return true;
+      if (x.length === 1 || y.length === 1) return x[0] === y[0]; // inicial: "A." = "Alves"
+      // erro de digitação só em palavra longa, com começo e fim iguais (Fernando x Fernanda continuam diferentes)
+      return Math.min(x.length, y.length) >= 8 && x[0] === y[0] && x[x.length - 1] === y[y.length - 1] && damerauPdf(x, y, 1) <= 1;
+    }
     function ruasParecidasPdf(a, b) {
       if (a.tipo !== b.tipo && a.tipo !== 'via' && b.tipo !== 'via') return false; // Rua x Avenida: ruas diferentes
       const A = a.tokens.filter(t => !TITULOS_RUA_PDF.has(t)), B = b.tokens.filter(t => !TITULOS_RUA_PDF.has(t)); if (!A.length || !B.length) return false;
-      const sA = A.join(''), sB = B.join(''); if (sA === sB) return true;
-      if (/\d/.test(sA) || /\d/.test(sB)) return false; // "Rua 10" x "Rua 12": número no nome nunca é erro de digitação
-      const L = Math.min(sA.length, sB.length), tol = L >= 12 ? 2 : L >= 7 ? 1 : 0; if (tol && damerauPdf(sA, sB, tol) <= tol) return true;
-      // nome do meio faltando: "Joao Silva" x "Joao Pedro Silva" (mesma primeira e última palavra, no máximo 1 palavra a mais)
-      const [c, l] = A.length <= B.length ? [A, B] : [B, A]; if (c.length < 2 || l.length - c.length > 1) return false;
-      const igual = (x, y) => x === y || (x.length === 1 && y[0] === x) || (y.length === 1 && x[0] === y);
-      if (!igual(c[0], l[0]) || !igual(c[c.length - 1], l[l.length - 1])) return false;
-      let j = 0; for (const t of c) { while (j < l.length && !igual(t, l[j])) j++; if (j >= l.length) return false; j++; } return true;
+      if (A.join('') === B.join('')) return true;
+      if (/\d/.test(A.join('') + B.join(''))) return false; // "Rua 10" x "Rua 12": número no nome nunca é erro de digitação
+      const [c, l] = A.length <= B.length ? [A, B] : [B, A];
+      if (c.length === 1) return l.length === 1 && c[0].length > 1 && l[0].length > 1 && palavrasIguaisPdf(c[0], l[0]);
+      if (l.length - c.length > 1) return false; // no máximo 1 nome do meio faltando
+      if (!palavrasIguaisPdf(c[0], l[0]) || !palavrasIguaisPdf(c[c.length - 1], l[l.length - 1])) return false;
+      let j = 0; for (const t of c) { while (j < l.length && !palavrasIguaisPdf(t, l[j])) j++; if (j >= l.length) return false; j++; } return true;
     }
     function unificarChavesSemelhantesPdf(registros) {
       const info = new Map(); // endKey → { tipo, numero, tokens }
       for (const r of registros || []) { if (!r || !r.endKey || info.has(r.endKey) || String(r.endKey).startsWith('sem_numero')) continue;
         const f = decomporEnderecoFisicoPdfV71(r.enderecoExibicao || r.linhaEndereco || ''); if (f && f.numero && f.tokensRua && f.tokensRua.length) info.set(r.endKey, { tipo: f.tipo, numero: f.numero, tokens: f.tokensRua }); }
-      const chaves = [...info.keys()], pai = new Map(chaves.map(k => [k, k])), raiz = k => { while (pai.get(k) !== k) { pai.set(k, pai.get(pai.get(k))); k = pai.get(k); } return k; };
-      const porNumero = new Map(); for (const k of chaves) { const n = info.get(k).numero; (porNumero.get(n) || porNumero.set(n, []).get(n)).push(k); }
-      for (const ks of porNumero.values()) for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) if (raiz(ks[i]) !== raiz(ks[j]) && ruasParecidasPdf(info.get(ks[i]), info.get(ks[j]))) pai.set(raiz(ks[j]), raiz(ks[i]));
-      let juntou = 0; for (const r of registros || []) { if (r && info.has(r.endKey)) { const k = raiz(r.endKey); if (k !== r.endKey) { r.endKey = k; juntou++; } } }
+      const grupos = [], destino = new Map(); // grupo = lista de chaves que são a mesma parada
+      for (const k of info.keys()) { const x = info.get(k), cabem = grupos.filter(g => info.get(g[0]).numero === x.numero && g.every(q => ruasParecidasPdf(info.get(q), x)));
+        if (cabem.length === 1) { cabem[0].push(k); destino.set(k, cabem[0][0]); } else { grupos.push([k]); destino.set(k, k); } } // cabe em dois grupos diferentes = dúvida: não junta
+      let juntou = 0; for (const r of registros || []) { if (r && info.has(r.endKey)) { const k = destino.get(r.endKey); if (k !== r.endKey) { r.endKey = k; juntou++; } } }
       return juntou;
     }
     function decomporEnderecoFisicoPdfV71(valor) {
@@ -4451,8 +4461,7 @@ document.getElementById('cardRetomarRota').style.display = 'none';
         .filter(t => !['da','de','do','das','dos','e'].includes(t))
         .map(expandirTokenRuaPdfV71)
         .filter(Boolean);
-      // nome abreviado no meio ("Joaquim A. de Souza" = "Joaquim Alves de Souza"): no meio vale só a inicial; 1ª e última palavra inteiras
-      const tokensRua = tokensRuaBrutos.map((t, i, a) => (i > 0 && i < a.length - 1 && /^[a-z]/.test(t)) ? t[0] : t);
+      const tokensRua = tokensRuaBrutos; // nome inteiro; abreviações são comparadas em ruasParecidasPdf
       if (!tokensRua.length) return null;
 
       const numero = String(escolhido.valor || '').toLowerCase().replace(/[^0-9a-z]/g, '').replace(/^0+(?=\d)/, ''); // "0077" = 77
@@ -6487,7 +6496,9 @@ document.getElementById('cardRetomarRota').style.display = 'none';
         // Uma mesma entrega original não pode apontar para duas ruas/números
         // diferentes. Em vez de separar os pacotes, bloqueamos o dado contraditório.
         const bases = [...new Set(candidatos.map(c => c.dados.chaveBase).filter(Boolean))];
-        if (bases.length > 1) {
+        const comBase = candidatos.filter(c => c.dados.chaveBase).map(c => c.dados), ref = comBase[0];
+        const mesmaRua = comBase.every(d => d.numero === ref.numero && ruasParecidasPdf({ tipo: ref.tipo, tokens: ref.tokensRua }, { tipo: d.tipo, tokens: d.tokensRua }));
+        if (bases.length > 1 && !mesmaRua) {
           throw new Error(`ENTREGA_ORIGINAL_ENDERECO_CONFLITANTE|${numeroRef || grupo.chaveEntrega}`);
         }
 
@@ -6637,6 +6648,11 @@ document.getElementById('cardRetomarRota').style.display = 'none';
           donoCodigo.set(codigo, donoEntrega);
         });
       });
+
+      // Mesmo número e rua quase igual (Sousa/Souza, título ou nome do meio faltando, abreviação) = mesma parada física.
+      const paraUnir = entregas.map(entrega => ({ endKey: entrega.chaveFisica, enderecoExibicao: entrega.endereco }));
+      unificarChavesSemelhantesPdf(paraUnir);
+      entregas.forEach((entrega, i) => { entrega.chaveFisica = paraUnir[i].endKey; });
 
       const grupos = new Map();
       entregas.forEach(entrega => {

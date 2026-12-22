@@ -30,7 +30,7 @@ android {
             val producao = System.getenv("RADIAN_PRODUCAO") == "1"
             // Loja: sem assinatura aqui (a chave de produção só existe no PC do dono) e sem minificação (as pontes JS/Kotlin quebrariam).
             if (!producao) signingConfig = signingConfigs.getByName("debug")
-            isMinifyEnabled = !producao; isShrinkResources = false
+            isMinifyEnabled = true; isShrinkResources = false // R8: tira o código de biblioteca que não é usado (regras em proguard-rules.pro)
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

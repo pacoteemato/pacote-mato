@@ -11,8 +11,8 @@ const VENDOR = [ // [url, arquivo local, licença]
   ['https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js', 'firebase-app-compat.js', 'Apache-2.0'], ['https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js', 'firebase-auth-compat.js', 'Apache-2.0'],
   ['https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js', 'firebase-firestore-compat.js', 'Apache-2.0'],
   ['https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js', 'maplibre-gl.js', 'BSD-3-Clause'], ['https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css', 'maplibre-gl.css', 'BSD-3-Clause']];
-const EXCLUIR = new Set(['.git', 'node_modules', 'dados-osm', 'docs', 'tests', 'scripts', 'cloudflare', 'android-teste', '.github', 'admin', 'saida', 'saida-loja', 'benchmarks']);
-const copiar = (a, b) => { fs.mkdirSync(b, { recursive: true }); for (const n of fs.readdirSync(a)) { if (EXCLUIR.has(n) && a === raiz) continue; const x = path.join(a, n), y = path.join(b, n), s = fs.statSync(x); if (s.isDirectory()) copiar(x, y); else fs.copyFileSync(x, y); } };
+const EXCLUIR = new Set(['relatorios-brasil', 'relatorios-estados', 'entrega-apk', '.claude', '.git', 'node_modules', 'dados-osm', 'docs', 'tests', 'scripts', 'cloudflare', 'android-teste', '.github', 'admin', 'saida', 'saida-loja', 'benchmarks']);
+const copiar = (a, b) => { fs.mkdirSync(b, { recursive: true }); for (const n of fs.readdirSync(a)) { if ((EXCLUIR.has(n) || /^relatorios/.test(n)) && a === raiz) continue; const x = path.join(a, n), y = path.join(b, n), s = fs.statSync(x); if (s.isDirectory()) copiar(x, y); else fs.copyFileSync(x, y); } };
 (async () => {
   fs.mkdirSync(cache, { recursive: true }); fs.rmSync(destino, { recursive: true, force: true }); copiar(raiz, destino);
   const vend = path.join(destino, 'vendor'); fs.mkdirSync(vend, { recursive: true });
@@ -42,5 +42,19 @@ const copiar = (a, b) => { fs.mkdirSync(b, { recursive: true }); for (const n of
   fs.cpSync(path.join(raiz, 'android-teste', 'radian-teste', 'fontes'), path.join(destino, 'radian-teste', 'fontes'), { recursive: true });
   const mod = path.join(destino, 'radian-teste', 'mod'); fs.mkdirSync(mod, { recursive: true });
   for (const f of ['js/engine/radian-engine.js', 'js/engine/engine-worker.js', 'js/engine/manobras.js', 'js/mapa/mvt-vias.js', 'js/mapa/rtiles.js', 'js/core/gps-nativo.js', 'js/geocoder/locales.js', 'js/geocoder/radian-geocoder.js', 'js/geocoder/indice-compacto.js', 'js/maps/radian-maps.js', 'js/core/perfil-dispositivo.js', 'js/core/diagnostico.js']) fs.copyFileSync(path.join(raiz, f), path.join(mod, path.basename(f)));
+  if (process.env.RADIAN_SO_BIPAGEM === '1') { // app só de bipagem: APAGA os arquivos que ele não usa (antes só saíam da página, mas iam dentro do app)
+    const lixo = ['vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'js/geocoder', 'js/mapa', 'js/roteirizacao', 'js/navegacao', 'js/exportacao', 'js/partilhas', 'js/diagnosticos', 'js/engine', 'js/maps',
+      'radian-teste/mod', 'radian-teste/fontes', 'radian-teste/radian-android-teste.js', 'radian-teste/radian-teste.html',
+      'css/mapa.css', 'css/navegacao.css', 'css/roteirizacao.css', 'css/operacoes-pacotes.css', 'css/partilhar-paradas.css'];
+    let livre = 0; const tam = f => { const st = fs.statSync(f); return st.isDirectory() ? fs.readdirSync(f).reduce((t, n) => t + tam(path.join(f, n)), 0) : st.size; };
+    for (const rel of lixo) { const f = path.join(destino, rel); if (fs.existsSync(f)) { livre += tam(f); fs.rmSync(f, { recursive: true, force: true }); } }
+    for (const d of ['js', 'js/bipagem', 'js/historico', 'js/core']) { const pasta = path.join(destino, d); if (!fs.existsSync(pasta)) continue;
+      for (const n of fs.readdirSync(pasta)) if (/^(operacoes-pacotes|historico-rotas|location-onboarding|diagnostico-sessao)/.test(n)) { const f = path.join(pasta, n); livre += tam(f); fs.rmSync(f, { recursive: true, force: true }); } }
+    // segurança: a página não pode apontar para nada que foi apagado
+    const html = fs.readFileSync(path.join(destino, 'index.html'), 'utf8'), refs = [...html.matchAll(/(?:src|href)="([^"#?]+)/g)].map(m => m[1]).filter(r => !/^(https?:|data:|mailto:|\/\/)/.test(r));
+    const faltando = refs.filter(r => !fs.existsSync(path.join(destino, decodeURIComponent(r))));
+    if (faltando.length) throw new Error('index.html aponta para arquivos apagados: ' + faltando.join(', '));
+    console.log('só bipagem: ' + (livre / 1048576).toFixed(1) + ' MB de arquivos sem uso removidos');
+  }
   console.log('www montado em', destino);
 })().catch(e => { console.error(e); process.exit(1); });
