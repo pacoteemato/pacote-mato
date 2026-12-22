@@ -87,3 +87,16 @@ Estados grandes ficam **pesados demais para celular simples**: a Bahia inteira t
 - Fica **só no seu celular** (sem servidor, sem custo). No botão R → "Pontos aprendidos": ver quantos, compartilhar o arquivo (backup) e apagar todos.
 - Testado no computador (50 testes, incluindo a avenida de pista dupla). **Não testado no celular.**
 - A seta da curva desenhada no mapa **já existia** no app de teste.
+
+## 7. Mais melhorias (rodada seguinte)
+| O que | Antes | Depois |
+|---|---|---|
+| **Otimização** (tempo de rota, 300 paradas) | SP 283 min · Curitiba 263 · Recife 214 | **SP 257 · Curitiba 248 · Recife 186** (8–13% menos tempo na rua) |
+| Otimização, 100 paradas em Recife | 129 min | **115 min** |
+| São Paulo inteira, 300 paradas | 707 min | **664 min**, cálculo 16 s no PC |
+| **Recálculo sem internet** | ao sair da rota, só com o botão | **automático** com o mapa da cidade no celular (a cada 15 s se continuar fora) |
+| **Setas de mão única no mapa offline** | não tinha | **setas no sentido permitido** (zoom de rua) |
+| **Cidades para baixar** | 27 capitais | **59 cidades** (+32 grandes do interior: Campinas, Uberlândia, Joinville, Londrina, Feira de Santana...) |
+| Escolher a cidade | manual | **sugere a cidade pelo GPS** |
+
+Como a otimização foi medida: mesmas paradas, ruas reais, tempo de percurso calculado pelas ruas. A matriz agora mede as 40 paradas mais próximas de cada uma (antes 12) e todas até 60 paradas.
