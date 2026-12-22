@@ -159,6 +159,29 @@
     #soSheet .so-excluir{display:block;width:100%;margin:12px 0 0;padding:6px;border:0;background:none;color:#8a1c14;font:600 .8rem system-ui,Roboto,sans-serif;text-decoration:underline}
     #soSheet .so-sair{border:1.5px solid #e7c4c0;background:#fff;color:#b3261e;margin-bottom:10px}
     #soSheet .so-fechar{border:0;background:#05803a;color:#fff}
+    #soConf{position:fixed;inset:0;z-index:2147483060;display:flex;align-items:flex-end;justify-content:center;background:rgba(16,36,26,.55);font-family:system-ui,Roboto,sans-serif;animation:so-cf .18s ease-out}
+    #soConf .so-cx{width:100%;max-width:440px;max-height:92vh;overflow-y:auto;box-sizing:border-box;background:#fff;color:#10241a;border-radius:26px 26px 0 0;padding:24px 22px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgba(0,0,0,.25);animation:so-cs .24s cubic-bezier(.2,.8,.3,1)}
+    #soConf .so-ic{width:60px;height:60px;margin:0 auto 12px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#eef7f1;color:#05803a}
+    #soConf .so-ic svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    #soConf.so-perigo .so-ic{background:#fdeceb;color:#b3261e}
+    #soConf h3{margin:0 0 6px;text-align:center;font:900 1.25rem/1.25 system-ui,Roboto,sans-serif}
+    #soConf .so-tx{margin:0 0 14px;text-align:center;color:#5c6f64;font:500 .9rem/1.5 system-ui,Roboto,sans-serif}
+    #soConf .so-bl{margin:0 0 10px;padding:12px 14px;border:1px solid #e3ece6;border-radius:16px;background:#f8fbf9}
+    #soConf .so-bl b{display:block;margin:0 0 6px;font:800 .82rem system-ui,Roboto,sans-serif}
+    #soConf .so-bl ul{margin:0;padding:0 0 0 18px;color:#40524a;font:500 .82rem/1.55 system-ui,Roboto,sans-serif}
+    #soConf .so-nt{margin:0 0 14px;padding:11px 14px;border-radius:16px;background:#fff7e6;border:1px solid #f3dfb3;color:#6b4d0c;font:600 .82rem/1.5 system-ui,Roboto,sans-serif}
+    #soConf button{display:block;width:100%;padding:14px;border-radius:14px;font:800 .95rem system-ui,Roboto,sans-serif;cursor:pointer}
+    #soConf .so-nao{border:0;background:#05803a;color:#fff;margin-bottom:10px}
+    #soConf .so-sim{border:1.5px solid #bfe0cd;background:#fff;color:#05803a}
+    #soConf.so-perigo .so-sim{border-color:#e7c4c0;color:#b3261e}
+    @keyframes so-cf{from{opacity:0}}@keyframes so-cs{from{transform:translateY(40px)}}@media (prefers-reduced-motion:reduce){#soConf,#soConf .so-cx{animation:none}}
+    #soVozMais,#soBkSalvar,#soBkRest,#soBkApagar,#soSugAbrir{border:1.5px solid #bfe0cd;background:#fff;color:#05803a;border-radius:14px;padding:12px;font:800 .88rem system-ui,Roboto,sans-serif}#soBkApagar{border-color:#e7c4c0;color:#b3261e}
+    #soVozes .so-vl{display:flex;flex-direction:column;gap:8px;margin:0 0 12px}
+    #soVozes .so-vz{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:10px 12px;border:1.5px solid #dbe8e0;border-radius:14px;background:#fff;color:#10241a;text-align:left;font-family:system-ui,Roboto,sans-serif;cursor:pointer}
+    #soVozes .so-vz i{flex:none;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#eef7f1;color:#05803a;font:900 1rem system-ui,Roboto,sans-serif}
+    #soVozes .so-vz span{flex:1;min-width:0}#soVozes .so-vz b{display:block;font:800 .92rem/1.25 system-ui,Roboto,sans-serif}#soVozes .so-vz small{color:#5c6f64;font:500 .76rem/1.3 system-ui,Roboto,sans-serif}
+    #soVozes .so-vz em{flex:none;font:800 .74rem system-ui,Roboto,sans-serif;color:#05803a}
+    #soVozes .so-vz.on{border-color:#05803a;background:#eef7f1}#soVozes .so-vz.on i{background:#05803a;color:#fff}
     .so-chamada{display:block;color:#10241a;font:900 1.6rem/1.2 system-ui,Roboto,sans-serif;margin:2px 0 4px}
     .so-pts{display:flex;justify-content:center;gap:9px;margin:6px auto 14px}.so-pts i{width:12px;height:12px;border-radius:50%;background:#05803a;animation:so-pt 1s ease-in-out infinite}.so-pts i:nth-child(2){animation-delay:.15s}.so-pts i:nth-child(3){animation-delay:.3s}@keyframes so-pt{0%,80%,100%{transform:scale(.5);opacity:.35}40%{transform:scale(1);opacity:1}}
     #soSino{position:fixed;top:max(14px,env(safe-area-inset-top));left:64px;z-index:1000;width:42px;height:42px;border-radius:50%;border:0;background:#f1f6f3;color:#10241a;display:none;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
@@ -356,16 +379,30 @@
     } catch (e) { aviso('Não consegui restaurar agora. Tente de novo com internet.'); }
   }
   /* Excluir a conta pelo app (exigência da Google Play). Duas confirmações; apaga no servidor e sai da conta. */
+  const IC_LIXO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>', IC_PERG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>';
+  /* Aviso no estilo do app, no lugar da caixinha do Android. Tocar fora = não. "corpo" é HTML nosso; texto de fora entra em "texto", que é escapado. */
+  function perguntar(o) {
+    return new Promise(res => {
+      const velho = $('soConf'); if (velho) velho.fim(false);
+      const m = doc.createElement('div'); m.id = 'soConf'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', o.titulo); if (o.perigo) m.className = 'so-perigo';
+      m.innerHTML = '<div class="so-cx"><div class="so-ic">' + (o.lixo ? IC_LIXO : IC_PERG) + '</div><h3>' + esc(o.titulo) + '</h3>' + (o.texto ? '<p class="so-tx">' + esc(o.texto) + '</p>' : '') + (o.corpo || '') + '<button type="button" class="so-nao">' + esc(o.nao || 'Cancelar') + '</button><button type="button" class="so-sim">' + esc(o.sim || 'Confirmar') + '</button></div>';
+      m.fim = v => { m.remove(); res(v); };
+      m.onclick = ev => { if (ev.target === m) m.fim(false); };
+      m.querySelector('.so-nao').onclick = () => m.fim(false); m.querySelector('.so-sim').onclick = () => m.fim(true);
+      doc.body.appendChild(m); m.querySelector('.so-nao').focus();
+    });
+  }
   async function excluirConta() {
-    if (!global.confirm('Excluir sua conta do Radian?\n\nApagamos do nosso servidor: seu e-mail e identificador, datas de entrada e do teste, contadores de uso, backup do histórico e sugestões.\n\nFica guardado: o registro de que este aparelho já usou o teste grátis (sem e-mail) e o registro mínimo da compra, exigido por lei.\n\nIsso NÃO cancela a assinatura na Google Play.')) return;
-    if (!global.confirm('Tem certeza? Não dá para desfazer.')) return;
+    if (!await perguntar({ perigo: true, lixo: true, titulo: 'Excluir sua conta?', texto: 'Veja o que acontece antes de continuar.', nao: 'Manter minha conta', sim: 'Continuar',
+      corpo: '<div class="so-bl"><b>O que será apagado</b><ul><li>Seu e-mail e identificador</li><li>Datas de entrada e do teste</li><li>Contadores de uso</li><li>Backup do histórico e sugestões</li></ul></div><div class="so-bl"><b>O que fica guardado</b><ul><li>Que este aparelho já usou o teste grátis (sem e-mail)</li><li>Registro mínimo da compra, exigido por lei</li></ul></div><div class="so-nt">Isso não cancela a assinatura. Cancele também na Google Play.</div>' })) return;
+    if (!await perguntar({ perigo: true, lixo: true, titulo: 'Tem certeza?', texto: 'Depois de excluir, não dá para desfazer.', nao: 'Não, manter minha conta', sim: 'Sim, excluir para sempre' })) return;
     try { await api('/conta/excluir', { confirmar: 'EXCLUIR' }); } catch (e) { aviso('Não consegui excluir agora. Tente de novo com internet.'); return; }
     ['so_backup_em', 'so_backup_hash', 'so_aviso_visto', 'so_acesso', 'so_admin'].forEach(k => LS.removeItem(k));
     aviso('Conta excluída. Para cancelar a assinatura: Google Play > Pagamentos e assinaturas > Assinaturas.');
     setTimeout(() => { try { global.sairDoApp(); } catch (_) {} }, 2500);
   }
   async function apagarBackup() {
-    if (!global.confirm('Apagar o backup da nuvem? Os dados deste aparelho continuam aqui.')) return;
+    if (!await perguntar({ perigo: true, lixo: true, titulo: 'Apagar o backup da nuvem?', texto: 'Os dados deste aparelho continuam aqui.', nao: 'Manter o backup', sim: 'Apagar backup' })) return;
     try { await api('/backup', null, 'DELETE'); LS.removeItem('so_backup_em'); aviso('Backup apagado da nuvem.'); desenharBackup(); } catch (_) { aviso('Não consegui apagar agora. Tente de novo com internet.'); }
   }
   function desenharBackup() {
@@ -393,23 +430,35 @@
     const lista = m[1] === 'Feminina' ? NOMES_F : NOMES_M, i = Number(m[2]) - 1;
     return (lista[i] || m[1] + ' ' + m[2]) + ' · voz ' + (m[1] === 'Feminina' ? 'feminina' : 'masculina') + m[3];
   }
-  function escolhaDeVoz() {
-    if (!global.Android || typeof global.Android.listarVozesRadian !== 'function') return;
-    const alvo = $('voice_mudo'); const sec = alvo && alvo.closest('.settings-card'); if (!sec || $('soVozes')) return;
-    let lista = []; try { lista = JSON.parse(global.Android.listarVozesRadian() || '[]'); } catch (_) {}
-    if (!lista.length) { if ((escolhaDeVoz.t = (escolhaDeVoz.t || 0) + 1) < 6) setTimeout(escolhaDeVoz, 2000); return; } /* a voz do aparelho pode demorar a ficar pronta */
-    const vel = Number(LS.getItem('so_voz_vel')) || 1, tom = Number(LS.getItem('so_voz_tom')) || 1;
-    const card = doc.createElement('section'); card.className = 'settings-card'; card.id = 'soVozes';
-    const opt = (v, t, at) => '<option value="' + v + '"' + (Math.abs(at - v) < 0.01 ? ' selected' : '') + '>' + t + '</option>';
-    card.innerHTML = '<div class="settings-card-head"><strong>Voz da bipagem</strong><span>Escolha como a parada é falada</span></div>' +
-      '<label for="soVozNome">Voz</label><select id="soVozNome" class="pemato-field">' + lista.map(v => '<option value="' + esc(v.n) + '"' + (v.a ? ' selected' : '') + '>' + esc(nomeDaVoz(v.r)) + '</option>').join('') + '</select>' +
-      '<label for="soVozVel" style="display:block;margin-top:10px">Velocidade</label><select id="soVozVel" class="pemato-field">' + opt(0.8, 'Lenta', vel) + opt(1, 'Normal', vel) + opt(1.25, 'Rápida', vel) + '</select>' +
-      '<label for="soVozTom" style="display:block;margin-top:10px">Tom</label><select id="soVozTom" class="pemato-field">' + opt(0.8, 'Grave', tom) + opt(1, 'Normal', tom) + opt(1.2, 'Agudo', tom) + '</select>' +
-      '<button type="button" id="soVozTeste" class="segmented-btn" style="margin-top:12px;width:100%">Ouvir esta voz</button>' + (typeof global.Android.abrirAjustesDeVozRadian === 'function' ? '<button type="button" id="soVozMais" class="segmented-btn" style="margin-top:8px;width:100%">Baixar mais vozes</button><p style="margin:8px 0 0;font-size:.75rem;color:#5c6f64">As vozes vêm do seu celular. Em "Baixar mais vozes" você instala outras em português.</p>' : '');
-    sec.after(card);
-    const aplicar = () => { const n = $('soVozNome').value, v = Number($('soVozVel').value), t = Number($('soVozTom').value); LS.setItem('so_voz_vel', String(v)); LS.setItem('so_voz_tom', String(t)); try { global.Android.escolherVozRadian(n, v, t); } catch (_) {} };
-    ['soVozNome', 'soVozVel', 'soVozTom'].forEach(i => { $(i).onchange = aplicar; }); $('soVozTeste').onclick = aplicar; if ($('soVozMais')) $('soVozMais').onclick = () => { try { global.Android.abrirAjustesDeVozRadian(); } catch (_) {} };
+  /* Opções mostradas: as vozes do aparelho; se ele tiver poucas (até 3), cada uma ganha também um jeito mais grave e um mais agudo. */
+  function opcoesDeVoz(lista) {
+    const jeitos = lista.length <= 3 ? [[1, ''], [0.8, 'mais grave'], [1.2, 'mais aguda']] : [[1, '']];
+    return lista.flatMap(v => jeitos.map(j => { const p = nomeDaVoz(v.r).split(' · '); return { n: v.n, tom: j[0], a: !!v.a, nome: p[0] + (j[1] ? ', ' + j[1] : ''), sub: [p[1] ? p[1].charAt(0).toUpperCase() + p[1].slice(1) : '', v.net ? 'precisa de internet' : ''].filter(Boolean).join(' · ') || 'Voz em português' }; }));
   }
+  function escolhaDeVoz(refazer) {
+    if (!global.Android || typeof global.Android.listarVozesRadian !== 'function') return;
+    const alvo = $('voice_mudo'); const sec = alvo && alvo.closest('.settings-card'); if (!sec) return;
+    const velho = $('soVozes'); if (velho && refazer !== true && velho.dataset.ok === '1') return;
+    let lista = []; try { lista = JSON.parse(global.Android.listarVozesRadian() || '[]'); } catch (_) {}
+    if (!lista.length && (escolhaDeVoz.t = (escolhaDeVoz.t || 0) + 1) < 10) setTimeout(escolhaDeVoz, 2000); /* a voz do aparelho pode demorar a ficar pronta */
+    if (!lista.length && velho) return;
+    const vel = Number(LS.getItem('so_voz_vel')) || 1, tom = Number(LS.getItem('so_voz_tom')) || 1, ops = opcoesDeVoz(lista), poucas = lista.length <= 3;
+    const card = doc.createElement('section'); card.className = 'settings-card'; card.id = 'soVozes'; card.dataset.ok = lista.length ? '1' : '';
+    const opt = (v, t, at) => '<option value="' + v + '"' + (Math.abs(at - v) < 0.01 ? ' selected' : '') + '>' + t + '</option>';
+    let sel = ops.findIndex(o => o.a && (!poucas || Math.abs(o.tom - tom) < 0.05)); if (sel < 0) sel = Math.max(0, ops.findIndex(o => o.a));
+    card.innerHTML = '<div class="settings-card-head"><strong>Voz da bipagem</strong><span>' + (ops.length ? 'Toque em uma voz para ouvir e escolher' : 'Este celular ainda não tem voz em português') + '</span></div>' +
+      (ops.length ? '' : '<p style="margin:0;font-size:.82rem;color:#5c6f64">Toque no botão abaixo e instale o português.</p>') + '<div class="so-vl" role="radiogroup" aria-label="Voz da bipagem">' + ops.map((o, k) => '<button type="button" class="so-vz' + (k === sel ? ' on' : '') + '" role="radio" aria-checked="' + (k === sel) + '" data-k="' + k + '"><i>' + esc(o.nome.charAt(0)) + '</i><span><b>' + esc(o.nome) + '</b><small>' + esc(o.sub) + '</small></span><em>' + (k === sel ? 'Em uso' : 'Ouvir') + '</em></button>').join('') + '</div>' +
+      (ops.length ? '<label for="soVozVel">Velocidade</label><select id="soVozVel" class="pemato-field">' + opt(0.8, 'Lenta', vel) + opt(1, 'Normal', vel) + opt(1.25, 'Rápida', vel) + '</select>' : '') +
+      (ops.length && !poucas ? '<label for="soVozTom" style="display:block;margin-top:10px">Tom</label><select id="soVozTom" class="pemato-field">' + opt(0.8, 'Grave', tom) + opt(1, 'Normal', tom) + opt(1.2, 'Agudo', tom) + '</select>' : '') +
+      (typeof global.Android.abrirAjustesDeVozRadian === 'function' ? '<button type="button" id="soVozMais" class="segmented-btn" style="margin-top:12px;width:100%">Baixar mais vozes</button><p style="margin:8px 0 0;font-size:.75rem;color:#5c6f64">As vozes vêm do seu celular. Depois de baixar outras em português, elas aparecem aqui.</p>' : '');
+    if (velho) velho.replaceWith(card); else sec.after(card);
+    const aplicar = () => { const o = ops[sel]; if (!o) return; const v = Number($('soVozVel').value) || 1, t = $('soVozTom') ? Number($('soVozTom').value) : o.tom; LS.setItem('so_voz_vel', String(v)); LS.setItem('so_voz_tom', String(t)); try { global.Android.escolherVozRadian(o.n, v, t); } catch (_) {} };
+    card.querySelectorAll('.so-vz').forEach(b => { b.onclick = () => { sel = Number(b.dataset.k); card.querySelectorAll('.so-vz').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); x.querySelector('em').textContent = on ? 'Em uso' : 'Ouvir'; }); aplicar(); }; });
+    ['soVozVel', 'soVozTom'].forEach(id => { if ($(id)) $(id).onchange = aplicar; });
+    if ($('soVozMais')) $('soVozMais').onclick = () => { escolhaDeVoz.voltar = true; try { global.Android.abrirAjustesDeVozRadian(); } catch (_) {} };
+  }
+  /* Voltou dos ajustes de voz do Android: mostra as vozes que a pessoa acabou de baixar */
+  doc.addEventListener('visibilitychange', () => { if (!doc.hidden && escolhaDeVoz.voltar) { escolhaDeVoz.voltar = false; setTimeout(() => escolhaDeVoz(true), 1200); } });
   function buscaManual() {
     const campo = $('inputManual'); if (!campo) return;
     campo.placeholder = 'Digite o código ou os 4 últimos números';
@@ -610,7 +659,7 @@
       doc.querySelectorAll('#soPainel .so-ac').forEach(b => { b.onclick = async () => {
         const e = b.dataset.e, a = b.dataset.a;
         const txt = { cancelar: 'Cancelar a assinatura de ' + e + '? A cobrança para; a pessoa mantém o acesso até o fim do período já pago.', bloquear: 'Bloquear ' + e + '? Ela perde o acesso ao app na hora, mesmo se estiver pagando.', desbloquear: 'Desbloquear ' + e + '?' }[a];
-        if (!global.confirm(txt)) return;
+        if (!await perguntar({ perigo: a !== 'desbloquear', titulo: { cancelar: 'Cancelar assinatura?', bloquear: 'Bloquear pessoa?', desbloquear: 'Desbloquear pessoa?' }[a], texto: txt, nao: 'Voltar', sim: { cancelar: 'Cancelar assinatura', bloquear: 'Bloquear', desbloquear: 'Desbloquear' }[a] })) return;
         b.disabled = true; b.textContent = 'Aguarde…';
         try { if (a === 'cancelar') await api('/admin/cancelar', { email: e }); else await api('/admin/bloquear', { email: e, desbloquear: a === 'desbloquear' }); const p = $('soPainel'); if (p) p.remove(); abrirPainel(); }
         catch (er) { b.disabled = false; b.textContent = 'Não deu (' + er.message + ')'; }

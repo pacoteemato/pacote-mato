@@ -1010,15 +1010,17 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             val tts = textToSpeech ?: return "[]"
             val arr = JSONArray()
             var f = 0; var m = 0; var o = 0
-            val atual = preferenciaVoz.getString("nome", null)
-            for (v in vozesPortugues(tts)) {
+            val lista = vozesPortugues(tts)
+            val salva = preferenciaVoz.getString("nome", null)
+            val atual = (lista.firstOrNull { it.name == salva } ?: lista.firstOrNull { v -> vozBase(v.name) == (try { tts.voice?.name } catch (_: Exception) { null })?.let { vozBase(it) } })?.name
+            for (v in lista) {
                 val n = v.name
                 val rotulo = when {
                     n.contains("-afs-") || n.contains("-pta-") || n.contains("-ptb-") || n.contains("female", true) -> "Feminina " + (++f)
                     n.contains("-ptd-") || n.contains("-pte-") || n.contains("-ptc-") || n.contains("-male", true) -> "Masculina " + (++m)
                     else -> "Voz " + (++o)
-                } + if (v.locale.country == "PT") " (Portugal)" else ""
-                arr.put(JSONObject().put("n", n).put("r", rotulo).put("a", n == atual))
+                } + if (v.locale.country == "PT" || v.locale.country == "PRT") " (Portugal)" else ""
+                arr.put(JSONObject().put("n", n).put("r", rotulo).put("a", n == atual).put("net", v.isNetworkConnectionRequired))
             }
             return arr.toString()
         }
@@ -1363,11 +1365,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         /*
          * Inicia o TextToSpeech NATIVO do Android.
          */
-        textToSpeech =
-            TextToSpeech(
-                applicationContext,
-                this
-            )
+        iniciarMotorDeVoz(motorDeVozPreferido())
 
         configurarWebView()
         configurarBotaoVoltar()
@@ -1407,9 +1405,36 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
      * TEXT TO SPEECH
      * ==========================================================
      */
+    /** O motor do Google costuma ter mais vozes em português; sem ele, usa o motor padrão do aparelho (null). */
+    private fun motorDeVozPreferido(): String? = try {
+        val motor = "com.google.android.tts"
+        if (packageManager.getApplicationInfo(motor, 0).enabled) motor else null
+    } catch (_: Exception) { null }
+
+    private var motorDeVozAtual: String? = null
+
+    private fun iniciarMotorDeVoz(motor: String?) {
+        motorDeVozAtual = motor
+        textToSpeech = if (motor != null) TextToSpeech(applicationContext, this, motor) else TextToSpeech(applicationContext, this)
+    }
+
+    /** Se o motor do Google falhar ou não tiver português, volta para o motor padrão. Devolve true quando trocou. */
+    private fun voltarAoMotorPadrao(): Boolean {
+        if (motorDeVozAtual == null || isFinishing || isDestroyed) return false
+        val antigo = textToSpeech
+        runOnUiThread {
+            if (isFinishing || isDestroyed) return@runOnUiThread
+            try { antigo?.shutdown() } catch (_: Exception) {}
+            iniciarMotorDeVoz(null)
+        }
+        return true
+    }
+
     override fun onInit(status: Int) {
 
         if (status != TextToSpeech.SUCCESS) {
+
+            if (voltarAoMotorPadrao()) return
 
             ttsPronto = false
 
@@ -1450,6 +1475,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         if (!ttsPronto) {
 
+            if (voltarAoMotorPadrao()) return
+
             runOnUiThread {
                 Toast.makeText(
                     this,
@@ -1482,6 +1509,13 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         } catch (_: Exception) {
         }
         aplicarPreferenciaDeVoz(tts)
+        tts.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) {}
+            override fun onDone(utteranceId: String?) {}
+            @Deprecated("Deprecated in Java")
+            override fun onError(utteranceId: String?) { repetirComVozDoAparelho(utteranceId) }
+            override fun onError(utteranceId: String?, errorCode: Int) { repetirComVozDoAparelho(utteranceId) }
+        })
 
         /*
          * Fala que chegou antes de o motor terminar de iniciar.
@@ -1502,16 +1536,48 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     /** Voz e velocidade escolhidas pela pessoa nas Configurações (ficam salvas no aparelho). */
     private val preferenciaVoz by lazy { getSharedPreferences("radian_voz", Context.MODE_PRIVATE) }
 
+    /** "pt-br-x-afs-local" e "pt-br-x-afs-network" são a mesma pessoa falando. */
+    private fun vozBase(nome: String) = nome.lowercase(Locale.ROOT).removeSuffix("-local").removeSuffix("-network")
+
+    /** Todas as vozes em português, uma por pessoa: a que está no aparelho; se só existir pela internet, essa. */
     private fun vozesPortugues(tts: TextToSpeech): List<android.speech.tts.Voice> = try {
-        val todas = tts.voices?.filter { it.locale.language == "pt" } ?: emptyList()
-        val locais = todas.filter { !it.isNetworkConnectionRequired }
-        (if (locais.isNotEmpty()) locais else todas).sortedBy { it.name }
+        val todas = tts.voices?.filter { it.locale.language == "pt" || it.locale.language == "por" } ?: emptyList()
+        val prontas = todas.filter { it.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) != true }
+        val unicas = (if (prontas.isNotEmpty()) prontas else todas)
+            .sortedWith(compareBy({ it.isNetworkConnectionRequired }, { it.name }))
+            .distinctBy { vozBase(it.name) }
+        // "pt-BR-language" é só um atalho para uma das outras vozes
+        val semAtalho = unicas.filter { !it.name.endsWith("-language", true) }
+        (if (semAtalho.isNotEmpty()) semAtalho else unicas)
+            .sortedWith(compareBy({ it.locale.country == "PT" || it.locale.country == "PRT" }, { it.isNetworkConnectionRequired }, { it.name }))
     } catch (_: Exception) { emptyList() }
+
+    /** A última frase pedida, para repetir se a voz pela internet falhar. */
+    @Volatile private var ultimaFala: Pair<String, String>? = null
+
+    /** Sem internet, a voz que depende dela falha: repete a frase na hora com uma voz que está no aparelho. */
+    private fun repetirComVozDoAparelho(id: String?) {
+        val fala = ultimaFala ?: return
+        if (fala.first != id) return
+        runOnUiThread {
+            val tts = textToSpeech ?: return@runOnUiThread
+            try {
+                if (ultimaFala?.first != id || tts.voice?.isNetworkConnectionRequired != true) return@runOnUiThread
+                val local = vozesPortugues(tts).firstOrNull { !it.isNetworkConnectionRequired } ?: return@runOnUiThread
+                val escolhida = tts.voice
+                tts.voice = local
+                ultimaFala = null
+                tts.speak(fala.second, TextToSpeech.QUEUE_FLUSH, null, "pacote_emato_local")
+                tts.voice = escolhida
+            } catch (_: Exception) {
+            }
+        }
+    }
 
     private fun aplicarPreferenciaDeVoz(tts: TextToSpeech) {
         try {
             val nome = preferenciaVoz.getString("nome", null)
-            if (nome != null) vozesPortugues(tts).firstOrNull { it.name == nome }?.let { tts.voice = it }
+            if (nome != null) vozesPortugues(tts).let { l -> l.firstOrNull { it.name == nome } ?: l.firstOrNull { vozBase(it.name) == vozBase(nome) } }?.let { tts.voice = it }
             tts.setSpeechRate(preferenciaVoz.getFloat("velocidade", 1.0f))
             tts.setPitch(preferenciaVoz.getFloat("tom", 1.0f))
         } catch (_: Exception) {
@@ -1542,11 +1608,13 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         try {
 
+            val id = "pacote_emato_${System.nanoTime()}"
+            ultimaFala = id to frase
             tts.speak(
                 frase,
                 TextToSpeech.QUEUE_FLUSH,
                 null,
-                "pacote_emato_${System.currentTimeMillis()}"
+                id
             )
 
         } catch (e: Exception) {
