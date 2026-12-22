@@ -203,3 +203,23 @@ console.log('historico por dia ok');
   assert.equal((await chamar(n, '/backup', a, { metodo: 'DELETE' })).status, 200);
   assert.equal((await (await chamar(n, '/backup', a)).json()).existe, false, 'apagado'); }
 console.log('backup por cliente ok');
+
+// 15) excluir a conta pelo app: apaga os dados da pessoa, mantém o aparelho marcado (sem a conta) e não mexe em outra conta
+{ const n = nuvem(); const admin = await entrar(n, '900000000071', 'dono@exemplo.com', 'f1'.repeat(32));
+  const a = await entrar(n, '900000000072', 'saindo@x.com', 'f2'.repeat(32)), b = await entrar(n, '900000000073', 'fica@x.com', 'f3'.repeat(32));
+  await chamar(n, '/backup', a, { metodo: 'PUT', corpo: { dados: 'QUJDREVGR0hJSktMTU5PUA==' } }); await chamar(n, '/backup', b, { metodo: 'PUT', corpo: { dados: 'QUJDREVGR0hJSktMTU5PUA==' } });
+  await chamar(n, '/eventos', a, { metodo: 'POST', corpo: { contagens: { bipagem_ok: 3 } } });
+  await chamar(n, '/feedback', a, { metodo: 'POST', corpo: { texto: 'Gostei muito do app.' } }); await chamar(n, '/feedback', b, { metodo: 'POST', corpo: { texto: 'Queria mais vozes.' } });
+  await chamar(n, '/admin/conceder', admin, { metodo: 'POST', corpo: { email: 'saindo@x.com', dias: 30 } });
+  assert.equal((await chamar(n, '/conta/excluir', a, { metodo: 'POST', corpo: {} })).status, 400, 'precisa confirmar');
+  assert.equal((await chamar(n, '/conta/excluir', a, { metodo: 'POST', corpo: { confirmar: 'EXCLUIR' } })).status, 200);
+  const ids = Object.keys(n.docs);
+  assert.ok(!ids.includes('contas_google/900000000072') && !ids.includes('uso/900000000072') && !ids.includes('backups/900000000072'), 'conta, uso e backup apagados');
+  assert.ok(!Object.values(n.docs).some(d => d.email && d.email.stringValue === 'saindo@x.com'), 'nenhum documento com o e-mail sobrou');
+  const disp = Object.entries(n.docs).find(([k]) => k === 'dispositivos/' + 'f2'.repeat(32));
+  assert.ok(disp && disp[1].uid.stringValue === '', 'aparelho continua marcado como "já usou o teste", sem a conta');
+  assert.ok(ids.includes('contas_google/900000000073') && ids.includes('backups/900000000073'), 'a outra conta não foi mexida');
+  assert.ok(Object.values(n.docs).some(d => d.email && d.email.stringValue === 'fica@x.com' && d.motivo), 'sugestão da outra conta continua');
+  const volta = await entrar(n, '900000000072', 'saindo@x.com', 'f2'.repeat(32)); const e = await (await chamar(n, '/assinatura/estado', volta)).json();
+  assert.equal(e.teste, false, 'entrar de novo no mesmo aparelho não ganha outro teste grátis'); }
+console.log('excluir conta ok');

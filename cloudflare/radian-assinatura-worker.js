@@ -391,6 +391,22 @@ export async function tratar(req, env, f = fetch) {
       }
     }
 
+    /** Excluir a conta (pedido pelo próprio cliente no app). Segue a página "Excluir conta e dados":
+     * apaga conta, contadores de uso, backup, sugestões, avisos e benefícios ligados ao e-mail; o registro do aparelho que já usou o teste fica, sem a conta;
+     * o registro mínimo da compra na Google Play fica (lei fiscal). Bloqueio por abuso, se houver, continua. Não cancela a assinatura na Play. */
+    if (req.method === 'POST' && url.pathname === '/conta/excluir') {
+      const { confirmar } = await req.json().catch(() => ({}));
+      if (confirmar !== 'EXCLUIR') return json({ erro: 'confirmacao_faltando' }, 400, cors);
+      const doc = await lerDoc(env, 'contas_google', uid, f), email = String((doc && doc.email) || '').trim().toLowerCase();
+      const t = await tokenDeServico(env, 'https://www.googleapis.com/auth/datastore', f);
+      const apagar = async (col, id) => { const r = await f(caminhoDoc(env, col, id), { method: 'DELETE', headers: { Authorization: 'Bearer ' + t } }); if (!r.ok && r.status !== 404) throw new Error('firestore_exclusao_falhou'); };
+      const brutos = async col => { const r = await f(caminhoDoc(env, col, '').replace(/\/$/, '') + '?pageSize=1000', { headers: { Authorization: 'Bearer ' + t } }); if (!r.ok) throw new Error('firestore_lista_falhou'); return ((await r.json()).documents || []).map(d => ({ id: decodeURIComponent(String(d.name).split('/').pop()), c: d.fields || {} })); };
+      for (const col of ['contas_google', 'uso', 'backups']) await apagar(col, uid);
+      if (email) { for (const col of ['sugestoes', 'avisos']) for (const d of await brutos(col)) if (txt(d.c, 'email').toLowerCase() === email) await apagar(col, d.id); await apagar('concessoes', await sha256Hex(email)); }
+      for (const d of await brutos('dispositivos')) if (txt(d.c, 'uid') === uid) await gravarDoc(env, 'dispositivos', d.id, { uid: '', excluidoEm: Date.now() }, f); // aparelho continua marcado como "já usou o teste", sem a conta
+      return json({ ok: true }, 200, cors);
+    }
+
     /** Sugestão ou opinião do cliente: { texto }. Guardada para o administrador ler no painel (com o e-mail de quem enviou). */
     if (req.method === 'POST' && url.pathname === '/feedback') {
       const { texto } = await req.json().catch(() => ({}));

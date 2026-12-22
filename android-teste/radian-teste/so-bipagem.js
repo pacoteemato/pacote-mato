@@ -155,6 +155,7 @@
     #soSheet .so-pill{display:inline-block;padding:6px 14px;border-radius:999px;background:#eef7f1;border:1px solid #bfe0cd;color:#05803a;font:800 .8rem system-ui,Roboto,sans-serif}
     #soSheet .so-det{margin:12px 6px 18px;color:#5c6f64;font:500 .8rem/1.5 system-ui,Roboto,sans-serif}
     #soSheet button{display:block;width:100%;padding:14px;border-radius:14px;font:800 .95rem system-ui,Roboto,sans-serif;cursor:pointer}
+    #soSheet .so-excluir{display:block;width:100%;margin:12px 0 0;padding:6px;border:0;background:none;color:#8a1c14;font:600 .8rem system-ui,Roboto,sans-serif;text-decoration:underline}
     #soSheet .so-sair{border:1.5px solid #e7c4c0;background:#fff;color:#b3261e;margin-bottom:10px}
     #soSheet .so-fechar{border:0;background:#05803a;color:#fff}
     .so-chamada{display:block;color:#10241a;font:900 1.6rem/1.2 system-ui,Roboto,sans-serif;margin:2px 0 4px}
@@ -352,6 +353,15 @@
       aviso('Backup restaurado: ' + r.rotas + (r.rotas === 1 ? ' rota recuperada.' : ' rotas recuperadas.'));
       if (global.PacoteEMatoBipagemArea && global.PacoteEMatoBipagemArea.abrir) global.PacoteEMatoBipagemArea.abrir('historico');
     } catch (e) { aviso('Não consegui restaurar agora. Tente de novo com internet.'); }
+  }
+  /* Excluir a conta pelo app (exigência da Google Play). Duas confirmações; apaga no servidor e sai da conta. */
+  async function excluirConta() {
+    if (!global.confirm('Excluir sua conta do Radian?\n\nApagamos do nosso servidor: seu e-mail e identificador, datas de entrada e do teste, contadores de uso, backup do histórico e sugestões.\n\nFica guardado: o registro de que este aparelho já usou o teste grátis (sem e-mail) e o registro mínimo da compra, exigido por lei.\n\nIsso NÃO cancela a assinatura na Google Play.')) return;
+    if (!global.confirm('Tem certeza? Não dá para desfazer.')) return;
+    try { await api('/conta/excluir', { confirmar: 'EXCLUIR' }); } catch (e) { aviso('Não consegui excluir agora. Tente de novo com internet.'); return; }
+    ['so_backup_em', 'so_backup_hash', 'so_aviso_visto', 'so_acesso', 'so_admin'].forEach(k => LS.removeItem(k));
+    aviso('Conta excluída. Para cancelar a assinatura: Google Play > Pagamentos e assinaturas > Assinaturas.');
+    setTimeout(() => { try { global.sairDoApp(); } catch (_) {} }, 2500);
   }
   async function apagarBackup() {
     if (!global.confirm('Apagar o backup da nuvem? Os dados deste aparelho continuam aqui.')) return;
@@ -649,13 +659,14 @@
   function abrirConta() {
     if ($('soSheet') || !sessao()) return;
     const d = dadosConta(), m = doc.createElement('div'); m.id = 'soSheet';
-    m.innerHTML = '<div class="so-sh">' + avatar(d) + '<h3>' + esc(d.nome) + '</h3><div class="so-em">' + esc(d.email) + '</div><span class="so-pill' + (d.fim ? ' so-fim' : '') + '">' + esc(d.longo) + '</span><p class="so-det">' + esc(d.detalhe) + '</p>' + (LS.getItem('so_admin') === '1' ? '<button type="button" class="so-adm">Painel do administrador</button>' : '') + '<button type="button" class="so-sair">Sair da conta</button><button type="button" class="so-fechar">Fechar</button></div>';
+    m.innerHTML = '<div class="so-sh">' + avatar(d) + '<h3>' + esc(d.nome) + '</h3><div class="so-em">' + esc(d.email) + '</div><span class="so-pill' + (d.fim ? ' so-fim' : '') + '">' + esc(d.longo) + '</span><p class="so-det">' + esc(d.detalhe) + '</p>' + (LS.getItem('so_admin') === '1' ? '<button type="button" class="so-adm">Painel do administrador</button>' : '') + '<button type="button" class="so-sair">Sair da conta</button><button type="button" class="so-fechar">Fechar</button><button type="button" class="so-excluir">Excluir minha conta</button></div>';
     doc.body.appendChild(m); semFoto(m);
     const fechar = () => m.remove();
     m.onclick = ev => { if (ev.target === m) fechar(); };
     m.querySelector('.so-fechar').onclick = fechar;
     const ba = m.querySelector('.so-adm'); if (ba) ba.onclick = () => { fechar(); abrirPainel(); };
     m.querySelector('.so-sair').onclick = () => { fechar(); global.sairDoApp(); };
+    m.querySelector('.so-excluir').onclick = () => { fechar(); excluirConta(); };
   }
   /* Aviso do administrador para todos: aparece uma vez por aviso */
   function abrirSugestao() {
