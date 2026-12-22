@@ -1095,8 +1095,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         /** GPS nativo em segundo plano (serviço em primeiro plano). Retorna false se falta permissão de localização. */
         @JavascriptInterface
         fun iniciarGpsNativo(titulo: String?, intervaloMs: Int): Boolean {
-            // O Radian (bipagem) não usa GPS em segundo plano: o serviço foi retirado do app.
-            if (true) return false
+            // A versão da loja (bipagem) não usa GPS em segundo plano: o serviço só existe nos APKs de teste (src/debug).
+            if (!BuildConfig.DEBUG) return false
             if (androidx.core.content.ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) return false
             val i = Intent(this@MainActivity, NavegacaoService::class.java).putExtra("titulo", titulo ?: "Radian — navegando").putExtra("intervaloMs", intervaloMs.toLong().coerceIn(500L, 15000L))
             androidx.core.content.ContextCompat.startForegroundService(this@MainActivity, i)
@@ -1105,7 +1105,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         @JavascriptInterface
         fun pararGpsNativo() {
-            // sem serviço de navegação neste app
+            if (BuildConfig.DEBUG) startService(Intent(this@MainActivity, NavegacaoService::class.java).setAction(NavegacaoService.ACAO_PARAR)) // só os APKs de teste têm o serviço
         }
 
         @JavascriptInterface

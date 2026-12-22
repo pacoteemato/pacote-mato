@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Só nos APKs de TESTE (debug): GPS da navegação com a tela bloqueada (voz das manobras e aviso de saída da rota).
+     A versão da loja (release) não tem este serviço nem estas permissões (política da Play para o app só de bipagem). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <application>
+        <service
+            android:name="com.pacoteemato.app.NavegacaoService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
+    </application>
+</manifest>
