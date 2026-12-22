@@ -27,7 +27,7 @@
   function entrarLocal() { localStorage.setItem('rt_local', '1'); const st = document.getElementById('rt-gate') || document.head.appendChild($('style', { id: 'rt-gate' }, '#telaBloqueio{display:none!important}')); try { window.usuarioAtualZap = 'teste-radian'; aplicarAcessoAtivo('teste-radian', { teste: true }); } catch (e) { console.warn('entrarLocal', e); } }
   let painel, log;
   const escreve = (m) => { if (log) { log.textContent = m + '\n' + log.textContent.slice(0, 3000); } console.log('[RadianTeste]', m); };
-  function atualizarRegiao(id, e) { const el = document.getElementById('rt-prog-' + id); if (el && e.progresso != null) el.textContent = (e.progresso * 100).toFixed(0) + '% ' + (e.tipo || ''); if (e.tipo === 'concluido' || e.tipo === 'excluido') listar(); }
+  function atualizarRegiao(id, e) { const ci = document.getElementById('rt-cid-info'); if (ci && ESTADO.cidBaixando && ESTADO.cidBaixando.id === id && e.progresso != null) ci.textContent = 'Baixando ' + ESTADO.cidBaixando.nome + ' (' + ESTADO.cidBaixando.k + ' de ' + ESTADO.cidBaixando.total + '): ' + Math.round(e.progresso * 100) + '%'; const el = document.getElementById('rt-prog-' + id); if (el && e.progresso != null) el.textContent = (e.progresso * 100).toFixed(0) + '% ' + (e.tipo || ''); if (e.tipo === 'concluido' || e.tipo === 'excluido') listar(); }
   async function listar() {
     const caixa = document.getElementById('rt-regioes'); if (!caixa) return; const url = document.getElementById('rt-cat').value.trim(); localStorage.setItem('rt_catalogo', url); const vez = (listar.vez = (listar.vez || 0) + 1); caixa.innerHTML = '';
     try { ESTADO.maps.__url = url; const cat = await (async () => JSON.parse(new TextDecoder().decode(await rede.buscar(url, {}))))(); cat.regioes.forEach(r => (r.url = new URL(r.url, url).href)); ESTADO.catalogo = cat;
@@ -134,7 +134,7 @@
     const id = document.getElementById('rt-cid').value, info = document.getElementById('rt-cid-info'), cat = ESTADO.catCidades; if (!cat || !id) return;
     const arqs = cat.regioes.filter(r => r.cidade === id).sort((a, b) => ['rtiles', 'rgraph', 'rgeo2'].indexOf(a.tipo) - ['rtiles', 'rgraph', 'rgeo2'].indexOf(b.tipo));
     localStorage.setItem('rt_cidade', id);
-    try { for (const [k, r] of arqs.entries()) { const pl = await ESTADO.maps.plano(r); info.textContent = 'Baixando ' + r.nome + ' (' + (k + 1) + ' de ' + arqs.length + ', ' + pl.texto + ')…'; if (pl.bytesABaixar > 0) await ESTADO.maps.baixar(r); await usar(r); }
+    try { for (const [k, r] of arqs.entries()) { const pl = await ESTADO.maps.plano(r); info.textContent = 'Baixando ' + r.nome + ' (' + (k + 1) + ' de ' + arqs.length + ', ' + pl.texto + ')…'; ESTADO.cidBaixando = { id: r.id, nome: r.nome, k: k + 1, total: arqs.length }; try { if (pl.bytesABaixar > 0) await ESTADO.maps.baixar(r); } finally { ESTADO.cidBaixando = null; } await usar(r); }
       info.textContent = 'Pronto: mapa de ' + arqs[0].cidadeNome + ' instalado e em uso. Funciona sem internet.'; cidades();
     } catch (e) { info.textContent = 'Não terminou (' + e.message + '). Toque de novo para continuar de onde parou.'; }
   }
