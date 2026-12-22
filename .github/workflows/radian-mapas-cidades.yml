@@ -9,6 +9,8 @@ on:
       - '.github/workflows/radian-mapas-cidades.yml'
       - 'scripts/ci/cidades.txt'
       - 'scripts/gerar-catalogo-cidades.cjs'
+      - 'scripts/construir-tiles-vias.cjs'
+      - 'js/mapa/mvt-vias.js'
 
 permissions:
   contents: read

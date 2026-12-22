@@ -8,14 +8,15 @@ const zmin = +zminA || 10, zmax = +zmaxA || 15, EXT = 4096, BUF = 64;
 const buf = fs.readFileSync(entrada), g = E.abrirGrafo(new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength));
 const nN = g.lat.length, nE = g.eDe.length, t0 = Date.now();
 // 1) arestas não dirigidas únicas, classe por velocidade, nome
-const chave = new Map(), arestas = []; // {a,b,cls,nome}
-for (let e = 0; e < nE; e++) { const a = g.eDe[e], b = g.ePara[e]; if (!g.forte[a] && !g.forte[b]) continue; const k = a < b ? a * nN + b : b * nN + a; if (chave.has(k)) continue; const v = g.eLen[e] / Math.max(g.eTempo[e], 0.1), cls = v >= 15 ? 2 : v >= 8.5 ? 1 : 0; chave.set(k, arestas.length); arestas.push({ a, b, cls, nome: g.nomes[g.eNome[e]] || '' }); }
+const chave = new Map(), arestas = []; // {a,b,cls,nome,mao}  mao=1: só se anda de a para b (mão única)
+const dirigida = new Set(); for (let e = 0; e < nE; e++) dirigida.add(g.eDe[e] * nN + g.ePara[e]);
+for (let e = 0; e < nE; e++) { const a = g.eDe[e], b = g.ePara[e]; if (!g.forte[a] && !g.forte[b]) continue; const k = a < b ? a * nN + b : b * nN + a; if (chave.has(k)) continue; const v = g.eLen[e] / Math.max(g.eTempo[e], 0.1), cls = v >= 15 ? 2 : v >= 8.5 ? 1 : 0; chave.set(k, arestas.length); arestas.push({ a, b, cls, nome: g.nomes[g.eNome[e]] || '', mao: dirigida.has(b * nN + a) ? 0 : 1 }); }
 // 2) encadeia arestas de mesma rua/classe em polilinhas (nó de grau 2)
 const inc = new Map(); arestas.forEach((r, i) => { for (const n of [r.a, r.b]) { let l = inc.get(n); if (!l) inc.set(n, (l = [])); l.push(i); } });
 const usada = new Uint8Array(arestas.length), poli = [];
-const mesmo = (i, j) => arestas[i].cls === arestas[j].cls && arestas[i].nome === arestas[j].nome;
-function estender(no, ant, pts) { for (;;) { const l = inc.get(no); if (!l || l.length !== 2) return; const prox = l[0] === ant ? l[1] : l[0]; if (usada[prox] || !mesmo(prox, ant)) return; usada[prox] = 1; const r = arestas[prox], ou = r.a === no ? r.b : r.a; pts.push(ou); ant = prox; no = ou; } }
-for (let i = 0; i < arestas.length; i++) { if (usada[i]) continue; usada[i] = 1; const r = arestas[i], fim = [r.a, r.b]; estender(r.b, i, fim); const ini = []; estender(r.a, i, ini); const nos = [...ini.reverse(), ...fim]; poli.push({ nos, cls: r.cls, nome: r.nome }); }
+const mesmo = (i, j) => arestas[i].cls === arestas[j].cls && arestas[i].nome === arestas[j].nome && arestas[i].mao === arestas[j].mao;
+function estender(no, ant, pts, frente) { for (;;) { const l = inc.get(no); if (!l || l.length !== 2) return; const prox = l[0] === ant ? l[1] : l[0]; if (usada[prox] || !mesmo(prox, ant)) return; if (arestas[prox].mao && (frente ? arestas[prox].a !== no : arestas[prox].b !== no)) return; /* mão única: só junta se o sentido continua */ usada[prox] = 1; const r = arestas[prox], ou = r.a === no ? r.b : r.a; pts.push(ou); ant = prox; no = ou; } }
+for (let i = 0; i < arestas.length; i++) { if (usada[i]) continue; usada[i] = 1; const r = arestas[i], fim = [r.a, r.b]; estender(r.b, i, fim, true); const ini = []; estender(r.a, i, ini, false); const nos = [...ini.reverse(), ...fim]; poli.push({ nos, cls: r.cls, nome: r.nome, mao: r.mao }); }
 console.log('arestas', arestas.length, '→ polilinhas', poli.length, (Date.now() - t0) + ' ms');
 // 3) por zoom: projeta, simplifica, recorta por tile
 const lonLat = n => [g.lon[n] / 1e7, g.lat[n] / 1e7];
@@ -35,7 +36,7 @@ for (let z = zmin; z <= zmax; z++) {
       for (let i = 1; i < P.length; i++) { const c = clipSeg(P[i - 1][0] - ox, P[i - 1][1] - oy, P[i][0] - ox, P[i][1] - oy, -BUF, EXT + BUF); if (!c) { atual = null; continue; }
         const a = [Math.round(c[0]), Math.round(c[1])], b = [Math.round(c[2]), Math.round(c[3])];
         if (atual && atual[atual.length - 1][0] === a[0] && atual[atual.length - 1][1] === a[1]) { if (a[0] !== b[0] || a[1] !== b[1]) atual.push(b); } else { atual = [a, b]; if (a[0] !== b[0] || a[1] !== b[1]) linhas.push(atual); else atual = null; } }
-      if (!linhas.length) continue; const k = tx + ',' + ty; let l = porTile.get(k); if (!l) porTile.set(k, (l = [])); l.push({ cls: pl.cls, nome: pl.nome, linhas }); }
+      if (!linhas.length) continue; const k = tx + ',' + ty; let l = porTile.get(k); if (!l) porTile.set(k, (l = [])); l.push({ cls: pl.cls, nome: pl.nome, mao: pl.mao, linhas }); }
   }
   for (const [k, feats] of porTile) { const [x, y] = k.split(',').map(Number); tiles.push({ z, x, y, bytes: V.codificarLinhas(feats) }); }
   console.log('z' + z, porTile.size, 'tiles', (Date.now() - t0) + ' ms');

@@ -25,9 +25,9 @@
     const nomes = [], idxN = new Map(), L = B(); L.uint(15, 2); L.str(1, 'vias');
     for (const ft of feats) { const g = B(); let ox = 0, oy = 0;
       for (const ln of ft.linhas) { if (ln.length < 2) continue; g.v((1 & 7) | (1 << 3)); g.v(zz(ln[0][0] - ox)); g.v(zz(ln[0][1] - oy)); ox = ln[0][0]; oy = ln[0][1]; g.v((2 & 7) | ((ln.length - 1) << 3)); for (let i = 1; i < ln.length; i++) { g.v(zz(ln[i][0] - ox)); g.v(zz(ln[i][1] - oy)); ox = ln[i][0]; oy = ln[i][1]; } }
-      if (!g.a.length) continue; const f = B(), tg = B(); tg.v(0); tg.v(ft.cls); if (ft.nome) { let k = idxN.get(ft.nome); if (k === undefined) { k = nomes.length; nomes.push(ft.nome); idxN.set(ft.nome, k); } tg.v(1); tg.v(3 + k); }
+      if (!g.a.length) continue; const f = B(), tg = B(); tg.v(0); tg.v(ft.cls); if (ft.mao) { tg.v(2); tg.v(3); } if (ft.nome) { let k = idxN.get(ft.nome); if (k === undefined) { k = nomes.length; nomes.push(ft.nome); idxN.set(ft.nome, k); } tg.v(1); tg.v(4 + k); }
       f.bytes(2, Uint8Array.from(tg.a)); f.uint(3, 2); f.bytes(4, Uint8Array.from(g.a)); L.bytes(2, Uint8Array.from(f.a)); }
-    L.str(3, 'cls'); L.str(3, 'nome'); for (let c = 0; c < 3; c++) { const v = B(); v.uint(5, c); L.bytes(4, Uint8Array.from(v.a)); } for (const n of nomes) { const v = B(); v.str(1, n); L.bytes(4, Uint8Array.from(v.a)); } L.uint(5, EXT);
+    L.str(3, 'cls'); L.str(3, 'nome'); L.str(3, 'mao'); for (let c = 0; c < 3; c++) { const v = B(); v.uint(5, c); L.bytes(4, Uint8Array.from(v.a)); } { const v = B(); v.uint(5, 1); L.bytes(4, Uint8Array.from(v.a)); } /* valor 3 = mão única */ for (const n of nomes) { const v = B(); v.str(1, n); L.bytes(4, Uint8Array.from(v.a)); } L.uint(5, EXT);
     const T = B(); T.bytes(3, Uint8Array.from(L.a)); return Uint8Array.from(T.a);
   }
   // estilo com rótulos, para o pacote de tiles pré-gerados (.rtiles)
@@ -39,6 +39,8 @@
       layers: [{ id: 'fundo', type: 'background', paint: { 'background-color': '#f4f1ea' } },
         lin('c-local', ['==', 'cls', 0], 13, '#cfc9bd', W(1.2, 6.5, 17)), lin('c-col', ['==', 'cls', 1], 11, '#d9a85b', W(1.2, 8.5, 21)), lin('c-art', ['==', 'cls', 2], 10, '#d9873a', W(1.2, 10.5, 25)),
         lin('v-local', ['==', 'cls', 0], 13, '#ffffff', W(0.6, 5, 15)), lin('v-col', ['==', 'cls', 1], 11, '#fdd9a0', W(0.6, 7, 19)), lin('v-art', ['==', 'cls', 2], 10, '#f6a74b', W(0.6, 9, 23)),
+        // setas de mão única: '>' ao longo da via, no sentido do traçado (só nos pacotes novos, que têm 'mao')
+        { id: 'setas-mao', type: 'symbol', source: 'radian', 'source-layer': 'vias', filter: ['==', ['get', 'mao'], 1], minzoom: 15, layout: { 'symbol-placement': 'line', 'symbol-spacing': 110, 'text-field': '>', 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 15, 10, 18, 15], 'text-keep-upright': false, 'text-rotation-alignment': 'map', 'text-allow-overlap': false }, paint: { 'text-color': '#5a6b85', 'text-halo-color': '#ffffff', 'text-halo-width': 1 } },
         rot('n-art', 2, 12, 13, 'Noto Sans Bold'), rot('n-col', 1, 14, 12, 'Noto Sans Regular'), rot('n-local', 0, 15, 11, 'Noto Sans Regular')] };
   }
   // estilo MapLibre que consome radian://{z}/{x}/{y}
