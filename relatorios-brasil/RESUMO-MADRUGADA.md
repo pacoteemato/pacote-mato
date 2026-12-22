@@ -73,3 +73,10 @@ Estados grandes ficam **pesados demais para celular simples**: a Bahia inteira t
 - 49 testes automáticos no computador: **todos passaram**.
 - Teste geográfico na nuvem (33 cidades do Brasil e do mundo): **passou** depois de cada mudança.
 - 27 estados + 18 partes de SP/MG gerados e medidos na nuvem: resultados acima.
+
+## 5. Novo: "Mapa da sua cidade" (só no app de teste, Radian Teste)
+- Os mapas das **27 capitais** (ruas, mapa e endereços do OpenStreetMap, com as rotatórias) estão publicados **de graça** em https://pacoteemato.github.io/radian-mapas/ (repositório público `pacoteemato/radian-mapas`, 450 MB no total; o GitHub Pages permite até 1 GB por site e cerca de 100 GB de download por mês).
+- O site antigo (política de privacidade e exclusão de conta usados pela Play) **não foi mexido**.
+- No **Radian Teste** (app separado, não é o da loja): botão R → "Mapa da sua cidade" → escolha a cidade → "Baixar e usar". Baixa por partes, confere cada parte e já abre. Depois funciona sem internet.
+- Testado no computador: download real do site (Palmas, 3,9 MB em ~1 s), cada parte conferida, rota calculada no mapa baixado. **Não testado no celular.**
+- A versão da loja (Radian bipagem) **não tem** nada disso.
