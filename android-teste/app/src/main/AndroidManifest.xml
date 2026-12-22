@@ -2,7 +2,7 @@
 
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Internet para carregar o Pacote É Mato -->
+    <!-- Internet para carregar o Radian -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Câmera para bipagem / leitura de QR e códigos -->
@@ -77,7 +77,7 @@
 
             </intent-filter>
 
-            <!-- Permite escolher Pacote É Mato em "Abrir com". -->
+            <!-- Permite escolher Radian em "Abrir com". -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

@@ -29,7 +29,7 @@ class RotaPendenteJobService : JobService() {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(CHANNEL_ID, "Rotas pendentes", NotificationManager.IMPORTANCE_DEFAULT)
-            channel.description = "Lembrete de rota não finalizada do Pacote É Mato"
+            channel.description = "Lembrete de rota não finalizada do Radian"
             manager.createNotificationChannel(channel)
         }
         val abrir = Intent(this, MainActivity::class.java).apply {
@@ -44,7 +44,7 @@ class RotaPendenteJobService : JobService() {
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(this, CHANNEL_ID) else Notification.Builder(this)
         builder.setSmallIcon(R.drawable.ic_notification_pacote)
             .setLargeIcon(BitmapFactory.decodeResource(resources, R.mipmap.ic_launcher))
-            .setContentTitle(if (nome.isBlank()) "Pacote É Mato — rota pendente" else "Rota pendente: $nome")
+            .setContentTitle(if (nome.isBlank()) "Radian — rota pendente" else "Rota pendente: $nome")
             .setContentText(detalhe)
             .setStyle(Notification.BigTextStyle().bigText(detalhe))
             .setContentIntent(pending)

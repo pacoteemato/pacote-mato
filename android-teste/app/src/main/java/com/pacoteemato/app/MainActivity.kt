@@ -65,7 +65,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var pendingGeolocationCallback: GeolocationPermissions.Callback? = null
 
     private var pendingPdfBytes: ByteArray? = null
-    private var pendingPdfName: String = "Pacote Ã‰ Mato - Rota.pdf"
+    private var pendingPdfName: String = "Radian - Rota.pdf"
 
     private var textToSpeech: TextToSpeech? = null
     private var ttsPronto = false
@@ -344,7 +344,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     "109K: verificacao interrompida [$codigo]. Nenhuma compra foi feita."
                 }
                 android.app.AlertDialog.Builder(this@MainActivity)
-                    .setTitle("Pacote Ã‰ Mato â€” teste 109K")
+                    .setTitle("Radian â€” teste 109K")
                     .setMessage(mensagem)
                     .setPositiveButton("OK", null)
                     .show()
@@ -464,7 +464,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private fun mostrarResultadoCompraTeste109L(mensagem: String) {
         if (!modoTesteBilling109B() || isFinishing || isDestroyed) return
         android.app.AlertDialog.Builder(this)
-            .setTitle("Pacote Ã‰ Mato â€” compra de teste 109L")
+            .setTitle("Radian â€” compra de teste 109L")
             .setMessage(mensagem)
             .setPositiveButton("OK", null)
             .show()
@@ -615,7 +615,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         if (ultimoStatusDiagnostico109HD == codigo) return
         ultimoStatusDiagnostico109HD = codigo
         android.app.AlertDialog.Builder(this)
-            .setTitle("Pacote Ã‰ Mato â€” teste 109H")
+            .setTitle("Radian â€” teste 109H")
             .setMessage("109H diagnÃ³stico: $codigo")
             .setPositiveButton("OK", null)
             .show()
@@ -840,7 +840,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                                         if (ultimoStatusDiagnostico109HD != texto) {
                                             ultimoStatusDiagnostico109HD = texto
                                             val caixa = android.app.AlertDialog.Builder(this@MainActivity)
-                                                .setTitle("Pacote Ã‰ Mato â€” teste 109L")
+                                                .setTitle("Radian â€” teste 109L")
                                                 .setMessage(texto)
                                             if (texto == "109H: Firebase e oferta de 20 dias conferidos. Sem compra.") {
                                                 caixa.setPositiveButton("Comprar teste 20 dias") { _, _ ->
@@ -1007,20 +1007,18 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         /** Lista as vozes em português do aparelho, com nome fácil (Feminina 1, Masculina 1...). */
         @JavascriptInterface
         fun listarVozesRadian(): String {
-            val tts = textToSpeech ?: return "[]"
             val arr = JSONArray()
             var f = 0; var m = 0; var o = 0
-            val lista = vozesPortugues(tts)
+            val lista = vozesParaEscolher()
             val salva = preferenciaVoz.getString("nome", null)
-            val atual = (lista.firstOrNull { it.name == salva } ?: lista.firstOrNull { v -> vozBase(v.name) == (try { tts.voice?.name } catch (_: Exception) { null })?.let { vozBase(it) } })?.name
-            for (v in lista) {
-                val n = v.name
+            val atual = (lista.firstOrNull { it.first == salva } ?: lista.firstOrNull())?.first
+            for ((n, v) in lista) {
                 val rotulo = when {
-                    n.contains("-afs-") || n.contains("-pta-") || n.contains("-ptb-") || n.contains("female", true) -> "Feminina " + (++f)
-                    n.contains("-ptd-") || n.contains("-pte-") || n.contains("-ptc-") || n.contains("-male", true) -> "Masculina " + (++m)
+                    n.contains("-afs-") || n.contains("-pta-") || n.contains("-ptb-") || n.contains("female", true) || n.contains("SMTf", true) -> "Feminina " + (++f)
+                    n.contains("-ptd-") || n.contains("-pte-") || n.contains("-ptc-") || n.contains("-male", true) || n.contains("SMTm", true) -> "Masculina " + (++m)
                     else -> "Voz " + (++o)
                 } + if (v.locale.country == "PT" || v.locale.country == "PRT") " (Portugal)" else ""
-                arr.put(JSONObject().put("n", n).put("r", rotulo).put("a", n == atual).put("net", v.isNetworkConnectionRequired))
+                arr.put(JSONObject().put("n", n).put("r", rotulo).put("a", n == atual).put("p", vozPrincipal?.name == n))
             }
             return arr.toString()
         }
@@ -1028,12 +1026,11 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         @JavascriptInterface
         fun escolherVozRadian(nome: String?, velocidade: Double, tom: Double) {
             runOnUiThread {
-                val tts = textToSpeech ?: return@runOnUiThread
                 try {
                     val v = velocidade.toFloat().coerceIn(0.6f, 1.6f)
                     val t = tom.toFloat().coerceIn(0.6f, 1.4f)
                     preferenciaVoz.edit().putString("nome", nome).putFloat("velocidade", v).putFloat("tom", t).apply()
-                    aplicarPreferenciaDeVoz(tts)
+                    aplicarPreferenciaDeVoz()
                     falarNativamente("Parada 12. Atenção.")
                 } catch (_: Exception) {
                 }
@@ -1053,7 +1050,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         fun testarVoz() {
             runOnUiThread {
                 falarNativamente(
-                    "Pacote Ã‰ Mato. Teste de voz funcionando."
+                    "Radian. Teste de voz funcionando."
                 )
             }
         }
@@ -1063,6 +1060,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             runOnUiThread {
                 try {
                     textToSpeech?.stop()
+                    ttsExtra?.stop()
                 } catch (_: Exception) {
                 }
             }
@@ -1248,7 +1246,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     ?.trim()
                     ?.take(100)
                     ?.takeIf { it.isNotBlank() }
-                    ?: "Pacote Ã‰ Mato - Rota.pdf"
+                    ?: "Radian - Rota.pdf"
 
                 runOnUiThread {
                     pendingPdfBytes = bytes
@@ -1365,7 +1363,11 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         /*
          * Inicia o TextToSpeech NATIVO do Android.
          */
-        iniciarMotorDeVoz(motorDeVozPreferido())
+        textToSpeech =
+            TextToSpeech(
+                applicationContext,
+                this
+            )
 
         configurarWebView()
         configurarBotaoVoltar()
@@ -1405,36 +1407,46 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
      * TEXT TO SPEECH
      * ==========================================================
      */
-    /** O motor do Google costuma ter mais vozes em português; sem ele, usa o motor padrão do aparelho (null). */
-    private fun motorDeVozPreferido(): String? = try {
-        val motor = "com.google.android.tts"
-        if (packageManager.getApplicationInfo(motor, 0).enabled) motor else null
-    } catch (_: Exception) { null }
+    /** Vozes a mais: o motor do Google, quando o aparelho tem e ele não é o padrão. A voz principal continua vindo do motor padrão. */
+    private var ttsExtra: TextToSpeech? = null
+    @Volatile private var ttsExtraPronto = false
+    private val motorGoogle = "com.google.android.tts"
+    private val marcaExtra = "google:"
 
-    private var motorDeVozAtual: String? = null
-
-    private fun iniciarMotorDeVoz(motor: String?) {
-        motorDeVozAtual = motor
-        textToSpeech = if (motor != null) TextToSpeech(applicationContext, this, motor) else TextToSpeech(applicationContext, this)
-    }
-
-    /** Se o motor do Google falhar ou não tiver português, volta para o motor padrão. Devolve true quando trocou. */
-    private fun voltarAoMotorPadrao(): Boolean {
-        if (motorDeVozAtual == null || isFinishing || isDestroyed) return false
-        val antigo = textToSpeech
-        runOnUiThread {
-            if (isFinishing || isDestroyed) return@runOnUiThread
-            try { antigo?.shutdown() } catch (_: Exception) {}
-            iniciarMotorDeVoz(null)
+    private fun iniciarVozesExtras() {
+        if (ttsExtra != null || isFinishing || isDestroyed) return
+        try {
+            if (textToSpeech?.defaultEngine == motorGoogle || !packageManager.getApplicationInfo(motorGoogle, 0).enabled) return
+            ttsExtra = TextToSpeech(applicationContext, { status -> runOnUiThread {
+                val extra = ttsExtra
+                if (status == TextToSpeech.SUCCESS && extra != null) try {
+                    if (extra.setLanguage(Locale("pt", "BR")) >= TextToSpeech.LANG_AVAILABLE) {
+                        extra.setAudioAttributes(atributosDeVoz())
+                        extra.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                            override fun onStart(utteranceId: String?) {}
+                            override fun onDone(utteranceId: String?) {}
+                            @Deprecated("Deprecated in Java")
+                            override fun onError(utteranceId: String?) { repetirComVozPrincipal(utteranceId) }
+                            override fun onError(utteranceId: String?, errorCode: Int) { repetirComVozPrincipal(utteranceId) }
+                        })
+                        ttsExtraPronto = true
+                        aplicarPreferenciaDeVoz()
+                    }
+                } catch (_: Exception) {
+                }
+            } }, motorGoogle)
+        } catch (_: Exception) {
         }
-        return true
     }
+
+    private fun atributosDeVoz() = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+        .build()
 
     override fun onInit(status: Int) {
 
         if (status != TextToSpeech.SUCCESS) {
-
-            if (voltarAoMotorPadrao()) return
 
             ttsPronto = false
 
@@ -1475,8 +1487,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         if (!ttsPronto) {
 
-            if (voltarAoMotorPadrao()) return
-
             runOnUiThread {
                 Toast.makeText(
                     this,
@@ -1488,12 +1498,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             return
         }
 
-        tts.setAudioAttributes(
-            AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                .build()
-        )
+        tts.setAudioAttributes(atributosDeVoz())
 
         tts.setSpeechRate(1.0f)
         tts.setPitch(1.0f)
@@ -1508,14 +1513,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             if (escolhida != null) tts.voice = escolhida
         } catch (_: Exception) {
         }
-        aplicarPreferenciaDeVoz(tts)
-        tts.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
-            override fun onStart(utteranceId: String?) {}
-            override fun onDone(utteranceId: String?) {}
-            @Deprecated("Deprecated in Java")
-            override fun onError(utteranceId: String?) { repetirComVozDoAparelho(utteranceId) }
-            override fun onError(utteranceId: String?, errorCode: Int) { repetirComVozDoAparelho(utteranceId) }
-        })
+        vozPrincipal = try { tts.voice } catch (_: Exception) { null }
+        aplicarPreferenciaDeVoz()
+        iniciarVozesExtras()
 
         /*
          * Fala que chegou antes de o motor terminar de iniciar.
@@ -1539,48 +1539,57 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     /** "pt-br-x-afs-local" e "pt-br-x-afs-network" são a mesma pessoa falando. */
     private fun vozBase(nome: String) = nome.lowercase(Locale.ROOT).removeSuffix("-local").removeSuffix("-network")
 
-    /** Todas as vozes em português, uma por pessoa: a que está no aparelho; se só existir pela internet, essa. */
+    /** A voz que o app sempre usou; é a primeira da lista e a que vale para quem nunca escolheu outra. */
+    private var vozPrincipal: android.speech.tts.Voice? = null
+
+    /** Vozes em português que já funcionam neste aparelho, sem baixar nada e sem internet; uma por pessoa. */
     private fun vozesPortugues(tts: TextToSpeech): List<android.speech.tts.Voice> = try {
-        val todas = tts.voices?.filter { it.locale.language == "pt" || it.locale.language == "por" } ?: emptyList()
-        val prontas = todas.filter { it.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) != true }
-        val unicas = (if (prontas.isNotEmpty()) prontas else todas)
-            .sortedWith(compareBy({ it.isNetworkConnectionRequired }, { it.name }))
-            .distinctBy { vozBase(it.name) }
+        val prontas = (tts.voices ?: emptySet()).filter {
+            (it.locale.language == "pt" || it.locale.language == "por") && !it.isNetworkConnectionRequired &&
+                it.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) != true
+        }.sortedBy { it.name }.distinctBy { vozBase(it.name) }
         // "pt-BR-language" é só um atalho para uma das outras vozes
-        val semAtalho = unicas.filter { !it.name.endsWith("-language", true) }
-        (if (semAtalho.isNotEmpty()) semAtalho else unicas)
-            .sortedWith(compareBy({ it.locale.country == "PT" || it.locale.country == "PRT" }, { it.isNetworkConnectionRequired }, { it.name }))
+        prontas.filter { !it.name.endsWith("-language", true) }.ifEmpty { prontas }
+            .sortedWith(compareBy({ it.locale.country == "PT" || it.locale.country == "PRT" }, { it.name }))
     } catch (_: Exception) { emptyList() }
 
-    /** A última frase pedida, para repetir se a voz pela internet falhar. */
+    /** Voz principal primeiro, depois as outras do aparelho e as do motor do Google (nome com "google:"). */
+    private fun vozesParaEscolher(): List<Pair<String, android.speech.tts.Voice>> {
+        val tts = textToSpeech ?: return emptyList()
+        if (!ttsPronto) return emptyList()
+        val principal = vozPrincipal
+        val lista = ArrayList<Pair<String, android.speech.tts.Voice>>()
+        if (principal != null) lista.add(principal.name to principal)
+        vozesPortugues(tts).filter { principal == null || vozBase(it.name) != vozBase(principal.name) }.forEach { lista.add(it.name to it) }
+        val extra = ttsExtra
+        if (extra != null && ttsExtraPronto) vozesPortugues(extra).forEach { lista.add((marcaExtra + it.name) to it) }
+        return lista
+    }
+
+    /** A última frase dita por uma voz do motor do Google, para repetir se ela falhar. */
     @Volatile private var ultimaFala: Pair<String, String>? = null
 
-    /** Sem internet, a voz que depende dela falha: repete a frase na hora com uma voz que está no aparelho. */
-    private fun repetirComVozDoAparelho(id: String?) {
+    private fun repetirComVozPrincipal(id: String?) {
         val fala = ultimaFala ?: return
         if (fala.first != id) return
+        ultimaFala = null
         runOnUiThread {
-            val tts = textToSpeech ?: return@runOnUiThread
-            try {
-                if (ultimaFala?.first != id || tts.voice?.isNetworkConnectionRequired != true) return@runOnUiThread
-                val local = vozesPortugues(tts).firstOrNull { !it.isNetworkConnectionRequired } ?: return@runOnUiThread
-                val escolhida = tts.voice
-                tts.voice = local
-                ultimaFala = null
-                tts.speak(fala.second, TextToSpeech.QUEUE_FLUSH, null, "pacote_emato_local")
-                tts.voice = escolhida
-            } catch (_: Exception) {
-            }
+            try { textToSpeech?.speak(fala.second, TextToSpeech.QUEUE_FLUSH, null, "pacote_emato_principal") } catch (_: Exception) {}
         }
     }
 
-    private fun aplicarPreferenciaDeVoz(tts: TextToSpeech) {
-        try {
-            val nome = preferenciaVoz.getString("nome", null)
-            if (nome != null) vozesPortugues(tts).let { l -> l.firstOrNull { it.name == nome } ?: l.firstOrNull { vozBase(it.name) == vozBase(nome) } }?.let { tts.voice = it }
-            tts.setSpeechRate(preferenciaVoz.getFloat("velocidade", 1.0f))
-            tts.setPitch(preferenciaVoz.getFloat("tom", 1.0f))
-        } catch (_: Exception) {
+    private fun aplicarPreferenciaDeVoz() {
+        val nome = preferenciaVoz.getString("nome", null)
+        for (tts in listOfNotNull(textToSpeech, ttsExtra.takeIf { ttsExtraPronto })) {
+            try {
+                val doExtra = tts === ttsExtra
+                val escolhida = vozesParaEscolher().firstOrNull { it.first == nome && it.first.startsWith(marcaExtra) == doExtra }?.second
+                    ?: if (doExtra) null else vozPrincipal
+                if (escolhida != null) tts.voice = escolhida
+                tts.setSpeechRate(preferenciaVoz.getFloat("velocidade", 1.0f))
+                tts.setPitch(preferenciaVoz.getFloat("tom", 1.0f))
+            } catch (_: Exception) {
+            }
         }
     }
 
@@ -1609,7 +1618,13 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         try {
 
             val id = "pacote_emato_${System.nanoTime()}"
-            ultimaFala = id to frase
+            val extra = ttsExtra.takeIf { ttsExtraPronto && preferenciaVoz.getString("nome", null)?.startsWith(marcaExtra) == true }
+            ultimaFala = if (extra != null) id to frase else null
+            if (extra != null) {
+                tts.stop()
+                if (extra.speak(frase, TextToSpeech.QUEUE_FLUSH, null, id) == TextToSpeech.SUCCESS) return
+                ultimaFala = null
+            } else if (ttsExtraPronto) ttsExtra?.stop()
             tts.speak(
                 frase,
                 TextToSpeech.QUEUE_FLUSH,
@@ -2115,7 +2130,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     };
 
                     console.log(
-                        'Pacote Ã‰ Mato: voz nativa Android instalada'
+                        'Radian: voz nativa Android instalada'
                     );
 
                 } catch (e) {
@@ -2575,6 +2590,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         try {
             textToSpeech?.stop()
             textToSpeech?.shutdown()
+            ttsExtraPronto = false
+            ttsExtra?.shutdown()
+            ttsExtra = null
         } catch (_: Exception) {
         }
 
