@@ -4336,6 +4336,36 @@ document.getElementById('cardRetomarRota').style.display = 'none';
       };
     }
 
+    /* Parada múltipla "profissional": depois da chave exata (rua + número), junta chaves que só diferem por erro de digitação ou abreviação.
+     * Só junta quando o NÚMERO é igual e o tipo de via combina; ruas realmente diferentes continuam separadas (ver tests/endereco-pdf-multipla.test.cjs). */
+    const TITULOS_RUA_PDF = new Set(['doutor','doutora','dr','dra','professor','professora','prof','coronel','cel','capitao','tenente','sargento','general','marechal','presidente','governador','senador','deputado','vereador','engenheiro','padre','frei','dom','dona','comendador','conselheiro','desembargador','ministro','almirante','brigadeiro','major','visconde','barao','monsenhor','irma','madre','pastor']);
+    function damerauPdf(a, b, max) {
+      if (Math.abs(a.length - b.length) > max) return max + 1; let p2 = null, p1 = Array.from({ length: b.length + 1 }, (_, j) => j);
+      for (let i = 1; i <= a.length; i++) { const c = [i]; let min = i; for (let j = 1; j <= b.length; j++) { let v = Math.min(p1[j] + 1, c[j - 1] + 1, p1[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, p2[j - 2] + 1); c[j] = v; if (v < min) min = v; } if (min > max) return max + 1; p2 = p1; p1 = c; }
+      return p1[b.length];
+    }
+    function ruasParecidasPdf(a, b) {
+      if (a.tipo !== b.tipo && a.tipo !== 'via' && b.tipo !== 'via') return false; // Rua x Avenida: ruas diferentes
+      const A = a.tokens.filter(t => !TITULOS_RUA_PDF.has(t)), B = b.tokens.filter(t => !TITULOS_RUA_PDF.has(t)); if (!A.length || !B.length) return false;
+      const sA = A.join(''), sB = B.join(''); if (sA === sB) return true;
+      if (/\d/.test(sA) || /\d/.test(sB)) return false; // "Rua 10" x "Rua 12": número no nome nunca é erro de digitação
+      const L = Math.min(sA.length, sB.length), tol = L >= 12 ? 2 : L >= 7 ? 1 : 0; if (tol && damerauPdf(sA, sB, tol) <= tol) return true;
+      // nome do meio faltando: "Joao Silva" x "Joao Pedro Silva" (mesma primeira e última palavra, no máximo 1 palavra a mais)
+      const [c, l] = A.length <= B.length ? [A, B] : [B, A]; if (c.length < 2 || l.length - c.length > 1) return false;
+      const igual = (x, y) => x === y || (x.length === 1 && y[0] === x) || (y.length === 1 && x[0] === y);
+      if (!igual(c[0], l[0]) || !igual(c[c.length - 1], l[l.length - 1])) return false;
+      let j = 0; for (const t of c) { while (j < l.length && !igual(t, l[j])) j++; if (j >= l.length) return false; j++; } return true;
+    }
+    function unificarChavesSemelhantesPdf(registros) {
+      const info = new Map(); // endKey → { tipo, numero, tokens }
+      for (const r of registros || []) { if (!r || !r.endKey || info.has(r.endKey) || String(r.endKey).startsWith('sem_numero')) continue;
+        const f = decomporEnderecoFisicoPdfV71(r.enderecoExibicao || r.linhaEndereco || ''); if (f && f.numero && f.tokensRua && f.tokensRua.length) info.set(r.endKey, { tipo: f.tipo, numero: f.numero, tokens: f.tokensRua }); }
+      const chaves = [...info.keys()], pai = new Map(chaves.map(k => [k, k])), raiz = k => { while (pai.get(k) !== k) { pai.set(k, pai.get(pai.get(k))); k = pai.get(k); } return k; };
+      const porNumero = new Map(); for (const k of chaves) { const n = info.get(k).numero; (porNumero.get(n) || porNumero.set(n, []).get(n)).push(k); }
+      for (const ks of porNumero.values()) for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) if (raiz(ks[i]) !== raiz(ks[j]) && ruasParecidasPdf(info.get(ks[i]), info.get(ks[j]))) pai.set(raiz(ks[j]), raiz(ks[i]));
+      let juntou = 0; for (const r of registros || []) { if (r && info.has(r.endKey)) { const k = raiz(r.endKey); if (k !== r.endKey) { r.endKey = k; juntou++; } } }
+      return juntou;
+    }
     function decomporEnderecoFisicoPdfV71(valor) {
       const original = limparTextoEnderecoPdfV71(valor);
       if (!original || original.length < 4) return null;
@@ -4369,7 +4399,7 @@ document.getElementById('cardRetomarRota').style.display = 'none';
         if (!temNomeAntes) continue;
         const marcadorForte =
           /^\s*[,\-]/.test(depois) ||
-          /^(?:ap|apt|apto|apartamento|bl|bloco|torre|sala|cj|conj|conjunto|andar|loja|casa|unid|unidade|fundos?|portaria|recep[cç][aã]o|condom[ií]nio|pr[eé]dio|edif[ií]cio)\b/i.test(prox) ||
+          /^(?:ap|apt|apto|apartamento|bl|bloco|torre|sala|cj|conj|conjunto|andar|loja|casa|unid|unidade|fundos?|portaria|recep[cç][aã]o|condom[ií]nio|cond|res|resid|residencial|ed|edif|pr[eé]dio|edif[ií]cio|lote|lt|quadra|qd|km|box|galp[aã]o|vila|jardim|jd|bairro|centro)\b/i.test(prox) ||
           /^(?:S[aã]o\s+Paulo|Osasco|Guarulhos|Santo\s+Andr[eé]|S[aã]o\s+Bernardo|$)/i.test(prox);
         if (!marcadorForte && /^[A-Za-zÀ-ÿ]/.test(prox)) continue;
         escolhido = { valor: m[1], indice: m.index, fim: m.index + m[0].length };
@@ -4425,7 +4455,7 @@ document.getElementById('cardRetomarRota').style.display = 'none';
       const tokensRua = tokensRuaBrutos.map((t, i, a) => (i > 0 && i < a.length - 1 && /^[a-z]/.test(t)) ? t[0] : t);
       if (!tokensRua.length) return null;
 
-      const numero = String(escolhido.valor || '').toLowerCase().replace(/[^0-9a-z]/g, '');
+      const numero = String(escolhido.valor || '').toLowerCase().replace(/[^0-9a-z]/g, '').replace(/^0+(?=\d)/, ''); // "0077" = 77
       if (!numero) return null;
       const cauda = corpo.slice(escolhido.fim).replace(/^\s*[,;\-]\s*/, '').trim();
       const unidade = extrairUnidadeEnderecoPdfV81(cauda);
@@ -6965,6 +6995,9 @@ document.getElementById('cardRetomarRota').style.display = 'none';
           donoCodigo.get(String(codigo || '').toUpperCase()) === indiceRegistro
         )
       })).filter(registro => registro.codigos.length > 0);
+
+      // Segunda passada: mesmo número e rua QUASE igual = mesma parada física (letra trocada, título faltando, nome do meio faltando).
+      unificarChavesSemelhantesPdf(registros);
 
       // Compatibilidade legada com a REGRA DEFINITIVA: primeiro agrupa por
       // logradouro+número e só então atribui o índice físico sequencial.

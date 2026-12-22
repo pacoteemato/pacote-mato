@@ -16,3 +16,34 @@ for (const v of ['Rua Joaquim A. de Souza, 77', 'R. Joaquim A de Souza, 77']) as
 const dif = ['Rua das Palmeiras, 1520', 'Rua das Palmeiras, 1521', 'Rua das Palmeiras, 152', 'Avenida das Palmeiras, 1520', 'Rua Joaquim Alves de Souza, 77', 'Rua Joaquim Alves de Lima, 77', 'Rua 25 de Marco, 10', 'Rua 24 de Maio, 10'];
 assert.equal(new Set(dif.map(k)).size, dif.length, 'endereços diferentes continuam separados');
 console.log('PASSOU: parada múltipla junta apartamento antes do número, "1.520" e nome abreviado; ruas diferentes continuam separadas.');
+{ // segunda passada: mesmo número + rua quase igual (letra trocada, título faltando, nome do meio faltando) = mesma parada
+  const extra = ['ruasParecidasPdf', 'damerauPdf', 'unificarChavesSemelhantesPdf'].map(pegar).join('\n'), tit = '';
+  const U = new Function(consts + '\n' + code + tit + '\n' + extra + '\nreturn unificarChavesSemelhantesPdf;')();
+  const grupos = lista => { const regs = lista.map((e, i) => ({ endKey: k(e) || ('x' + i), enderecoExibicao: e })); U(regs); return new Set(regs.map(r => r.endKey)).size; };
+  const juntam = [
+    ['Rua Doutor Joaquim Souza, 77', 'Rua Joaquim Souza, 77'],            // título faltando
+    ['Rua Dr. Joaquim Souza, 77', 'R. Joaquim Souza, 77'],
+    ['Rua Joaquim Pedro Souza, 77', 'Rua Joaquim Souza, 77'],             // nome do meio faltando
+    ['Rua Itapemirim, 450', 'Rua Itapimirim, 450'],                       // letra trocada
+    ['Rua Maria Antonieta, 12', 'Rua Maria Antonietta, 12'],
+    ['Avenida Sapopemba, 9000', 'Av Sapopemba, 9.000'],
+    ['Rua Professora Ana Maria, 30, casa 2', 'Rua Ana Maria, 30'],
+    ['Rua Joaquim Souza, 0077', 'Rua Joaquim Souza, 77'],                // zero na frente
+    ['Rua Joaquim Souza, 77 Cond. Flores Bl 2', 'Rua Joaquim Souza, 77'], // condomínio abreviado depois do número
+    ['R Joaquim Souza n° 77', 'RUA JOAQUIM SOUZA, Nº 77'],
+    ['Rua Joaquim Souza, 77, Apartamento 101, Torre 2', 'Rua Joaquim Souza - 77'],
+    ['Rua Joaquim Sousa, 77', 'Rua Joaquim Souza, 77'],
+  ];
+  for (const par of juntam) assert.equal(grupos(par), 1, 'devia juntar: ' + par.join(' | '));
+  const separam = [
+    ['Rua Joaquim Souza, 77', 'Rua Joaquim Souza, 78'],                   // número diferente
+    ['Rua Itapemirim, 450', 'Avenida Itapemirim, 450'],                   // tipo diferente
+    ['Rua 10, 5', 'Rua 12, 5'],                                           // rua com número no nome
+    ['Rua Silva, 20', 'Rua Joaquim Silva, 20'],                           // nome curto demais para afirmar
+    ['Rua Ana, 8', 'Rua Ani, 8'],                                         // nome curto: 1 letra muda tudo
+    ['Rua Joaquim Souza, 77', 'Rua Pedro Souza, 77'],                     // primeiro nome diferente
+    ['Rua das Flores, 10', 'Rua das Rosas, 10'],
+  ];
+  for (const par of separam) assert.equal(grupos(par), 2, 'não devia juntar: ' + par.join(' | '));
+  console.log('PASSOU: segunda passada junta ruas quase iguais com o mesmo número e mantém separadas as diferentes.');
+}
