@@ -80,3 +80,10 @@ Estados grandes ficam **pesados demais para celular simples**: a Bahia inteira t
 - No **Radian Teste** (app separado, não é o da loja): botão R → "Mapa da sua cidade" → escolha a cidade → "Baixar e usar". Baixa por partes, confere cada parte e já abre. Depois funciona sem internet.
 - Testado no computador: download real do site (Palmas, 3,9 MB em ~1 s), cada parte conferida, rota calculada no mapa baixado. **Não testado no celular.**
 - A versão da loja (Radian bipagem) **não tem** nada disso.
+
+## 6. Novo: pino que aprende (só no app de teste)
+- Quando você **para** perto de uma entrega (GPS bom, parado uns 20 s, na rua do endereço), o celular guarda onde parou e **em que sentido você vinha** (a pista).
+- 1 entrega = ponto **provisório** (ainda não muda nada). 2 entregas no mesmo lugar (até 25 m) = ponto **confirmado**: nas próximas rotas o app usa esse ponto e coloca a parada **na pista em que você chega** (avenida de pista dupla).
+- Fica **só no seu celular** (sem servidor, sem custo). No botão R → "Pontos aprendidos": ver quantos, compartilhar o arquivo (backup) e apagar todos.
+- Testado no computador (50 testes, incluindo a avenida de pista dupla). **Não testado no celular.**
+- A seta da curva desenhada no mapa **já existia** no app de teste.
