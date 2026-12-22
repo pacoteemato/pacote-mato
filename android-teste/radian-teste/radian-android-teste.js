@@ -122,10 +122,14 @@
       const porCid = new Map(); for (const r of cat.regioes) { const a = porCid.get(r.cidade) || []; a.push(r); porCid.set(r.cidade, a); }
       const ins = new Set((await ESTADO.maps.instalados()).filter(e => e.completo).map(e => e.id));
       const opc = [...porCid.entries()].map(([id, rs]) => ({ id, nome: rs[0].cidadeNome, uf: rs[0].uf, mb: rs.reduce((t, r) => t + r.bytes, 0), tem: rs.every(r => ins.has(r.id)) })).sort((a, b) => a.uf.localeCompare(b.uf) || a.nome.localeCompare(b.nome));
-      const atual = localStorage.getItem('rt_cidade') || '';
+      // sem cidade escolhida: sugere a do GPS (a cidade cuja área contém o ponto, ou a mais perto)
+      let atual = localStorage.getItem('rt_cidade') || ''; if (!atual) { const g = await posicaoAtual(); if (g) { atual = cidadeDoPonto(cat, g.lat, g.lon) || ''; if (atual) info.textContent = 'Sugerimos a cidade mais perto de você (pelo GPS).'; } }
       sel.innerHTML = opc.map(o => '<option value="' + o.id + '"' + (o.id === atual ? ' selected' : '') + '>' + o.uf + ' · ' + o.nome + ' (' + fmt(o.mb) + ')' + (o.tem ? ' ✓ baixado' : '') + '</option>').join('');
     } catch (e) { sel.innerHTML = '<option>Sem internet para ver as cidades</option>'; info.textContent = 'Sem internet agora (' + e.message + '). As cidades já baixadas continuam funcionando.'; }
   }
+  function cidadeDoPonto(cat, la, lo) { let melhor = null, bd = Infinity; for (const r of cat.regioes) { const [s, w, n, e] = r.bbox; if (la >= s && la <= n && lo >= w && lo <= e) return r.cidade; const d = Math.hypot(la - (s + n) / 2, (lo - (w + e) / 2) * Math.cos(la * Math.PI / 180)); if (d < bd) { bd = d; melhor = r.cidade; } } return bd < 3 ? melhor : null; } // até ~300 km
+  function posicaoAtual() { const u = ESTADO.ultimoGps; if (u && Number.isFinite(u.lat) && Number.isFinite(u.lon)) return Promise.resolve({ lat: u.lat, lon: u.lon });
+    return new Promise(res => { if (!navigator.geolocation) return res(null); const t = setTimeout(() => res(null), 6000); navigator.geolocation.getCurrentPosition(p => { clearTimeout(t); res({ lat: p.coords.latitude, lon: p.coords.longitude }); }, () => { clearTimeout(t); res(null); }, { maximumAge: 600000, timeout: 5000 }); }); }
   async function baixarCidade() {
     const id = document.getElementById('rt-cid').value, info = document.getElementById('rt-cid-info'), cat = ESTADO.catCidades; if (!cat || !id) return;
     const arqs = cat.regioes.filter(r => r.cidade === id).sort((a, b) => ['rtiles', 'rgraph', 'rgeo2'].indexOf(a.tipo) - ['rtiles', 'rgraph', 'rgeo2'].indexOf(b.tipo));
