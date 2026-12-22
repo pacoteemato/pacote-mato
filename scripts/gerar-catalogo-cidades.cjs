@@ -8,9 +8,9 @@ const UF = { poa: 'RS', floripa: 'SC', curitiba: 'PR', vitoria: 'ES', sp: 'SP', 
 const TIPO = { rgraph: 'ruas e rotas', rtiles: 'mapa', rgeo2: 'endereços' };
 const sha256 = async u => crypto.createHash('sha256').update(u).digest('hex'), versao = new Date().toISOString().slice(0, 10);
 (async () => { const regioes = [];
-  for (const linha of fs.readFileSync(lista, 'utf8').split(/\r?\n/)) { const [, id, nome, bb] = linha.split('|'); if (!id) continue; const [s, w, n, e] = bb.trim().split(/\s+/).map(Number);
+  for (const linha of fs.readFileSync(lista, 'utf8').split(/\r?\n/)) { const [, id, nome, bb, , , ufLinha] = linha.split('|'); if (!id) continue; const [s, w, n, e] = bb.trim().split(/\s+/).map(Number);
     for (const ext of Object.keys(TIPO)) { const arq = id + '.' + ext, f = path.join(dir, arq); if (!fs.existsSync(f)) { console.log('  falta ' + arq); continue; } const d = fs.readFileSync(f);
-      const m = await M.manifesto({ id: id + '-' + ext, nome: nome + ' — ' + TIPO[ext], uf: UF[id] || '', versao, bbox: [s, w, n, e], arquivo: arq, url: './' + arq, dados: new Uint8Array(d.buffer, d.byteOffset, d.length), bloco: 1048576, sha256 });
+      const m = await M.manifesto({ id: id + '-' + ext, nome: nome + ' — ' + TIPO[ext], uf: UF[id] || ufLinha || '', versao, bbox: [s, w, n, e], arquivo: arq, url: './' + arq, dados: new Uint8Array(d.buffer, d.byteOffset, d.length), bloco: 1048576, sha256 });
       m.cidade = id; m.cidadeNome = nome; m.tipo = ext; regioes.push(m); } }
   fs.writeFileSync(path.join(dir, 'catalogo.json'), JSON.stringify({ versao, atribuicao: '© contribuidores do OpenStreetMap (ODbL)', regioes }));
   console.log('catalogo.json: ' + regioes.length + ' arquivos de ' + new Set(regioes.map(r => r.cidade)).size + ' cidades'); })();
