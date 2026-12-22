@@ -4421,7 +4421,7 @@ document.getElementById('cardRetomarRota').style.display = 'none';
         .filter(t => !['da','de','do','das','dos','e'].includes(t))
         .map(expandirTokenRuaPdfV71)
         .filter(Boolean);
-      // nome abreviado no meio ("Zacarias A. de Melo" = "Zacarias Alves de Melo"): no meio vale só a inicial; 1ª e última palavra inteiras
+      // nome abreviado no meio ("Joaquim A. de Souza" = "Joaquim Alves de Souza"): no meio vale só a inicial; 1ª e última palavra inteiras
       const tokensRua = tokensRuaBrutos.map((t, i, a) => (i > 0 && i < a.length - 1 && /^[a-z]/.test(t)) ? t[0] : t);
       if (!tokensRua.length) return null;
 

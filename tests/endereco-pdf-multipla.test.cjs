@@ -9,10 +9,10 @@ nomes.forEach(add);
 const consts=[...src.matchAll(/\n    const ([A-Z_][A-Z0-9_]*PDF\w*|[A-Z_]*V71\w*|[A-Z_]*V81\w*) = [^\n]*/g)].map(m=>m[0]).join('\n');
 const f=new Function(consts+'\n'+code+'\nreturn decomporEnderecoFisicoPdfV71;')();
 const k = t => { const r = f(t); return r && r.chaveBase; };
-// casos reais da rota do dono (19/12): entregas 10 e 11, e 7 e outra
-for (const v of ['Rua Ibitirama, apartamento 18, 2130', 'Rua Ibitirama 2130 Apartamento 18', 'Rua Ibitirama, 2.130', 'Rua Ibitirama, 2130 - Apto 18', 'Rua Ibitirama Apartamento 18, 2130']) assert.equal(k(v), k('Rua Ibitirama, 2130'), v);
-for (const v of ['Rua Zacarias A. de Melo, 108', 'R. Zacarias A de Melo, 108']) assert.equal(k(v), k('Rua Zacarias Alves de Melo, 108'), v);
+// formas parecidas com as de uma rota real (endereços inventados)
+for (const v of ['Rua das Palmeiras, apartamento 18, 1520', 'Rua das Palmeiras 1520 Apartamento 18', 'Rua das Palmeiras, 1.520', 'Rua das Palmeiras, 1520 - Apto 18', 'Rua das Palmeiras Apartamento 18, 1520']) assert.equal(k(v), k('Rua das Palmeiras, 1520'), v);
+for (const v of ['Rua Joaquim A. de Souza, 77', 'R. Joaquim A de Souza, 77']) assert.equal(k(v), k('Rua Joaquim Alves de Souza, 77'), v);
 // não pode juntar o que é diferente
-const dif = ['Rua Ibitirama, 2130', 'Rua Ibitirama, 2131', 'Rua Ibitirama, 213', 'Avenida Ibitirama, 2130', 'Rua Zacarias Alves de Melo, 108', 'Rua Zacarias Alves de Souza, 108', 'Rua 25 de Marco, 10', 'Rua 24 de Maio, 10'];
+const dif = ['Rua das Palmeiras, 1520', 'Rua das Palmeiras, 1521', 'Rua das Palmeiras, 152', 'Avenida das Palmeiras, 1520', 'Rua Joaquim Alves de Souza, 77', 'Rua Joaquim Alves de Lima, 77', 'Rua 25 de Marco, 10', 'Rua 24 de Maio, 10'];
 assert.equal(new Set(dif.map(k)).size, dif.length, 'endereços diferentes continuam separados');
-console.log('PASSOU: parada múltipla junta apartamento antes do número, "2.130" e nome abreviado; ruas diferentes continuam separadas.');
+console.log('PASSOU: parada múltipla junta apartamento antes do número, "1.520" e nome abreviado; ruas diferentes continuam separadas.');

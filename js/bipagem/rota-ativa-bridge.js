@@ -57,7 +57,7 @@
       .replace(/[^a-z0-9]+/g, ' ').trim().split(' ')
       .filter(t => t && !['da','de','do','das','dos','e'].includes(t))
       .map(t => PALAVRAS[t] || t);
-    // nome abreviado no meio ("Zacarias A. de Melo" = "Zacarias Alves de Melo"): no meio do nome vale só a inicial; a 1ª e a última palavra ficam inteiras
+    // nome abreviado no meio ("Joaquim A. de Souza" = "Joaquim Alves de Souza"): no meio do nome vale só a inicial; a 1ª e a última palavra ficam inteiras
     const TIPO = /^(rua|avenida|travessa|alameda|praca|rodovia|estrada|largo|vila|viela|beco|via|jardim)$/;
     const ini = TIPO.test(rua[0] || '') ? 1 : 0, nomeRua = rua.slice(ini);
     const ruaChave = [...rua.slice(0, ini), ...nomeRua.map((t, i) => (i > 0 && i < nomeRua.length - 1 && /^[a-z]/.test(t)) ? t[0] : t)].join(' ');
