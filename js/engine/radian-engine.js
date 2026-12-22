@@ -351,10 +351,12 @@
   /* Otimização com matriz esparsa: custos desconhecidos são ESTIMADOS (haversine calibrado pelos pares conhecidos), a solução é
    * otimizada, e só os arcos realmente usados (e ainda desconhecidos) são calculados de verdade. Repete até todos os arcos
    * da solução serem exatos (máx. 6 rodadas). Resultado final: custo EXATO da sequência na malha. */
-  /* Quantas vizinhas cada parada mede na matriz. Até 400 paradas: TODAS (matriz completa). Medido em 3 cidades com 100 paradas:
-   * com 12 vizinhas a rota saía 3,6% (SP), 4,2% (Curitiba) e 14,6% (Recife) mais demorada que a melhor; a matriz completa de 300 paradas leva ~1,2 s no PC. */
-  const MATRIZ_COMPLETA_ATE = 400;
-  function vizinhasMatriz(nPontos) { return nPontos - 1 <= MATRIZ_COMPLETA_ATE ? nPontos : 12; }
+  /* Quantas vizinhas cada parada mede na matriz (as demais distâncias são estimadas e conferidas depois). Medido:
+   * - 3 recortes (SP, Recife, Curitiba), 300 paradas: 12 vizinhas → 292/213/263 min; 40 → 266/184/247 min; todas → 263/182/247 min.
+   * - São Paulo inteira, 300 paradas em 11 km: 12 → 707 min (cálculo 10 s no PC); 40 → 664 min (16 s); todas → 192 s só a matriz (lento demais).
+   * Até 60 paradas mede todas; acima, 40. */
+  const MATRIZ_COMPLETA_ATE = 60, VIZINHAS = 40;
+  function vizinhasMatriz(nPontos) { return nPontos - 1 <= MATRIZ_COMPLETA_ATE ? nPontos : VIZINHAS; }
   const PROIBIDO = 1e7; // segundos: ~115 dias, maior que qualquer rota real
   function otimizarEsparso(motor, pontos, mx, opc) {
     const n = mx.n, o = opc || {}; const t0 = Date.now(); const razoes = [];
