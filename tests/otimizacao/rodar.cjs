@@ -17,7 +17,7 @@ for (const [id, nome, cLa, cLo] of CIDADES) {
     for (let t = 0; t < 200000 && pts.length < n + 1; t++) { const la = cLa + (rnd() - .5) * .034, lo = cLo + (rnd() - .5) * .034; if (motor.snap(la, lo, 40)) pts.push({ lat: la, lon: lo }); }
     if (pts.length < n + 1) { console.log(nome, n, 'não achou pontos suficientes'); continue; }
     pico = 0; const t0 = performance.now();
-    const mx = motor.matrizEsparsa(pts, 12), t1 = performance.now();
+    const mx = motor.matrizEsparsa(pts, E.vizinhasMatriz(pts.length)), t1 = performance.now();
     const r = E.otimizarComRestricoes(motor, pts, mx, { temFim: false, limiteMs: P.limiteMs, ilsMs: P.ilsMs }), t2 = performance.now();
     const seq = [0, ...r.ordem]; let km = 0, min = 0, falhas = 0, manobras = 0;
     for (let i = 1; i < seq.length; i++) { const a = pts[seq[i - 1]], b = pts[seq[i]], leg = motor.rota(a.lat, a.lon, b.lat, b.lon); if (!leg) { falhas++; continue; } km += leg.metros / 1000; min += leg.tempoS / 60; manobras += M.gerar(leg, { destino: 'parada ' + i }).length; }

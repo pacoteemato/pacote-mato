@@ -12,7 +12,7 @@ r.otimizacao = [];
 for (const n of [100, 300]) { let s = 7 + n; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, pts = [];
   for (let k = 0; k < 200000 && pts.length < n + 1; k++) { const la = +cLa + (rnd() - .5) * .06, lo = +cLo + (rnd() - .5) * .06; if (motor.snap(la, lo, 40)) pts.push({ lat: la, lon: lo }); }
   if (pts.length < n + 1) { r.otimizacao.push({ paradas: n, erro: 'poucos pontos na rua (' + pts.length + ')' }); continue; }
-  const t0 = performance.now(), mx = motor.matrizEsparsa(pts, 12), t1 = performance.now(), o = E.otimizarComRestricoes(motor, pts, mx, { temFim: false, limiteMs: 3000, ilsMs: 3000 }), t2 = performance.now();
+  const t0 = performance.now(), mx = motor.matrizEsparsa(pts, E.vizinhasMatriz(pts.length)), t1 = performance.now(), o = E.otimizarComRestricoes(motor, pts, mx, { temFim: false, limiteMs: 3000, ilsMs: 3000 }), t2 = performance.now();
   const seq = [0, ...o.ordem]; let km = 0, falhas = 0; for (let i = 1; i < seq.length; i++) { const l = motor.rota(pts[seq[i - 1]].lat, pts[seq[i - 1]].lon, pts[seq[i]].lat, pts[seq[i]].lon); if (!l) falhas++; else km += l.metros / 1000; }
   r.otimizacao.push({ paradas: n, matriz_s: +((t1 - t0) / 1000).toFixed(2), otimizar_s: +((t2 - t1) / 1000).toFixed(2), total_s: +((performance.now() - t0) / 1000).toFixed(2), km: +km.toFixed(1), semCaminho: falhas }); }
 r.memPicoMB = Math.max(pico, mb()); console.log(JSON.stringify(r, null, 1));
