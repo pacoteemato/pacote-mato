@@ -1,0 +1,50 @@
+# SP e MG não cabem num pacote só (memória): gera cada um dividido em 9 partes (grade 3x3). Gratuito.
+# Só roda com [estados-grandes] na mensagem do commit. NÃO publica nada: guarda pacotes e resumos como artefato.
+name: Radian - estados grandes
+
+on:
+  push:
+    branches: [android/migracao-nativa]
+    paths:
+      - '.github/workflows/radian-estados-grandes.yml'
+      - 'scripts/ci/gerar-lote.sh'
+      - 'scripts/ci/estados-grandes.txt'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: radian-estados-grandes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lote:
+    name: ${{ matrix.macro }}
+    if: contains(github.event.head_commit.message, '[estados-grandes]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { macro: sudeste, pbf: sudeste, pbf2: southeast }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Gerar os estados de ${{ matrix.macro }}
+        env:
+          LISTA: scripts/ci/estados-grandes.txt
+        run: bash scripts/ci/gerar-lote.sh "${{ matrix.macro }}" "https://download.geofabrik.de/south-america/brazil/${{ matrix.pbf }}-latest.osm.pbf" "https://download.openstreetmap.fr/extracts/south-america/brazil/${{ matrix.pbf2 }}.osm.pbf"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: estados-grandes-${{ matrix.macro }}
+          path: |
+            relatorios/
+            dados/*.rgraph
+            dados/*.rtiles
+            dados/*.rgeo2
+          if-no-files-found: ignore
+          retention-days: 14
