@@ -100,3 +100,7 @@ Estados grandes ficam **pesados demais para celular simples**: a Bahia inteira t
 | Escolher a cidade | manual | **sugere a cidade pelo GPS** |
 
 Como a otimização foi medida: mesmas paradas, ruas reais, tempo de percurso calculado pelas ruas. A matriz agora mede as 40 paradas mais próximas de cada uma (antes 12) e todas até 60 paradas.
+| **Voz com a tela bloqueada no app de teste** | tinha sido tirada junto com o GPS em segundo plano (17/12) | **voltou só no app de teste**; a versão da loja continua sem esse serviço (conferido no .aab) |
+| Emulador Android na nuvem | 6 de 9 | **9 de 9** (abre sem internet, GPS, voz com tela bloqueada, aviso de saída da rota) |
+
+Também preparados para você: `PEDIDO-IBGE-LICENCA-CNEFE.md` (texto pronto para pedir a licença ao IBGE) e `previa-nome-radian.html` (3 opções do nome RADIAN animado, para você escolher).
