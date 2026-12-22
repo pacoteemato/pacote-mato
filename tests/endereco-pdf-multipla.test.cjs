@@ -20,6 +20,11 @@ console.log('PASSOU: parada múltipla junta apartamento antes do número, "1.520
   const U = new Function(consts + '\n' + code + tit + '\n' + extra + '\nreturn unificarChavesSemelhantesPdf;')();
   const grupos = lista => { const regs = lista.map((e, i) => ({ endKey: k(e) || ('x' + i), enderecoExibicao: e })); U(regs); return new Set(regs.map(r => r.endKey)).size; };
   const juntam = [
+    ['Rua das Palmeiras Apt 18 B, 1520', 'Rua das Palmeiras, 1520, Condominio Vila Nova'], // letra solta depois do apartamento
+    ['Rua Maria Lima Ap.14 Bloco A, 235, Condominio Sol', 'Rua Maria Lima, 235'],
+    ['Rua Casa do Ator, 100', 'Rua Casa do Ator, 100, Casa 2'],
+    ['R Joaquim A de Souza, 77, Ap 22 bloco carlos 2', 'Rua Joaquim Alves de Souza, 77, Apartamento 11 bloco Sc1'],
+    ['Rua das Flores, 540', 'Rua das Flores, 540, 101A'],
     ['Rua Joaquim Alves de Souza, 77', 'Rua Joaquim A. de Souza, 77'],    // nome abreviado
     ['R. Joaquim A de Souza, 77', 'Rua Joaquim Alves de Souza, 77'],
     ['Rua Doutor Joaquim Souza, 77', 'Rua Joaquim Souza, 77'],            // título faltando
@@ -38,6 +43,8 @@ console.log('PASSOU: parada múltipla junta apartamento antes do número, "1.520
   ];
   for (const par of juntam) assert.equal(grupos(par), 1, 'devia juntar: ' + par.join(' | '));
   const separam = [
+    ['Rua Casa do Ator, 100', 'Rua do Ator, 100'],
+    ['Rua das Flores, 173', 'Rua das Flores, 173A'],
     ['Rua Joaquim Pedro Souza, 77', 'Rua Joaquim Paulo Souza, 77'],       // nome do meio diferente
     ['Rua Fernando Souza, 9', 'Rua Fernanda Souza, 9'],
     ['Rua Mario Souza, 9', 'Rua Maria Souza, 9'],

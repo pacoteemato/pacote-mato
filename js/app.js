@@ -4452,7 +4452,8 @@ document.getElementById('cardRetomarRota').style.display = 'none';
       const tipo = normalizarTipoViaPdfV71(tipoMatch?.[1] || 'via');
       // complemento ANTES do número ("Rua X, Apartamento 18, 2130") não faz parte do nome da rua
       const ruaBruta = (tipoMatch ? antesNumero.slice(tipoMatch[0].length).trim() : antesNumero)
-        .replace(/(^|[\s,;\-])(?:ap|apt|apto|apartamento|bl|bloco|torre|sala|cj|conj|conjunto|andar|loja|casa|unid|unidade|fundos?|edif[ií]cio|pr[eé]dio)\b\.?\s*(?:n[º°o.]?\s*)?[A-Za-z]?\d*[A-Za-z]?\b/gi, '$1 ').replace(/[\s,;\-]+$/, '').trim();
+        // corta do complemento em diante ("Palmeiras Apt 18 B" → "Palmeiras"); exige nome antes, para não estragar "Rua Casa do Ator"
+        .replace(/([A-Za-zÀ-ÿ0-9]{2,})[\s,;\-]+(?:(?:ap|apt|apto|apart|apartamento|bl|bloco|torre|sala|cj|conj|conjunto|andar|loja|casa|cs|unid|unidade)\b\.?\s*(?:n[º°o.]?\s*)?(?:[A-Za-z]?\d|[A-Za-z]\b)|(?:fundos?|cond|condom[ií]nio|residencial|edif|edif[ií]cio|pr[eé]dio)\b).*$/i, '$1').replace(/[\s,;\-]+$/, '').trim();
       const tokensRuaBrutos = removerAcentosPdfV71(ruaBruta)
         .toLowerCase()
         .replace(/[^a-z0-9 ]+/g, ' ')

@@ -44,7 +44,7 @@
     let endereco = semAcento(p?.logradouro || p?.enderecoFonte || p?.enderecoOriginal).replace(/\bn\s*[º°]\.?|\b(no|num|numero)\b\.?(?=\s*\d)|\bn\.(?=\s*\d)|[º°]/g, ' ');
     endereco = endereco.replace(/\b(\d{1,3})\.(\d{3})\b/g, '$1$2'); // "2.130" = 2130 (ponto de milhar)
     // complemento (apartamento, bloco, casa, sala...) sai ANTES de achar o número: "Rua X 2130 Apartamento 18" é o 2130, não o 18
-    endereco = endereco.replace(/(^|[\s,;\-])(ap|apt|apto|apartamento|bl|bloco|cs|casa|sl|sala|lj|loja|torre|andar|cobertura|kitnet)\b\.?\s*(n\s*)?[a-z]?\d*[a-z]?\b/g, '$1 ').replace(/\b(fundos|frente|sobreloja|terreo)\b/g, ' ');
+    endereco = endereco.replace(/(^|[\s,;\-])(ap|apt|apto|apartamento|bl|bloco|cs|casa|sl|sala|lj|loja|torre|andar|cobertura|kitnet)\b\.?\s*(n\s*)?[a-z]?\d*[a-z]?\b(\s+[a-z](?=\s*(?:[,;\-]|$)))?/g, '$1 ').replace(/\b(fundos|frente|sobreloja|terreo)\b/g, ' ');
     const aposVirgula = endereco.match(/,\s*(\d+[a-z]?)\b/);
     const bruto = semAcento(p?.numero).replace(/[^a-z0-9]/g, '') || (aposVirgula || [])[1] || (endereco.match(/\s(\d+[a-z]?)\s*(?:$|[,\-])/) || [])[1] || '';
     const numero = bruto.replace(/^0+(?=\d)/, '');
