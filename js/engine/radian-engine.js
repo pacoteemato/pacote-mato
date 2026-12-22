@@ -128,7 +128,7 @@
     }
 
     /* Parada na RUA mais próxima (segmento), não no nó mais próximo: em avenida de pista dupla o nó mais próximo pode ser da outra pista
-     * (trechos longos sem nós). Em via de mão única a parada fica no fim do trecho (chega-se por ela); em mão dupla, na ponta mais próxima.
+     * (trechos longos sem nós). A parada fica na ponta mais próxima do trecho escolhido (as duas pontas são da mesma pista).
      * Só usa nós da componente principal; se nada servir, cai no snap antigo. */
     let usarSnapAresta = true, maiorTrecho = -1; // trechos longos começam longe do ponto: a busca precisa alcançar o nó de início deles
     const alcanceTrecho = () => { if (maiorTrecho < 0) { let m = 0; for (let e = 0; e < nE; e++) if (eLen[e] > m) m = eLen[e]; maiorTrecho = Math.min(1500, m); } return maiorTrecho; };
@@ -140,8 +140,8 @@
           const ax = (lon[i] - lo) * kx, ay = (lat[i] - la) * ky, bx = (lon[j] - lo) * kx, by = (lat[j] - la) * ky, vx = bx - ax, vy = by - ay, L2 = vx * vx + vy * vy; let t = L2 > 0 ? -(ax * vx + ay * vy) / L2 : 0; t = Math.max(0, Math.min(1, t));
           const d = Math.hypot(ax + t * vx, ay + t * vy); if (d <= lim && (!melhor || d < melhor.d - 0.01)) melhor = { d, e, t }; } } }
       if (!melhor) return snap(la, lo, raioM);
-      const e = melhor.e, i = eDe[e], j = ePara[e]; let duplo = false; for (let q = iniOut[j]; q < iniOut[j + 1]; q++) if (ePara[out[q]] === i) { duplo = true; break; }
-      let no = duplo ? (melhor.t < 0.5 ? i : j) : j; if (!forte[no]) no = forte[i] ? i : (forte[j] ? j : -1);
+      // ponta mais próxima do trecho escolhido: as duas pontas são da MESMA via (mesma pista), e a parada nunca fica longe do ponto
+      const e = melhor.e, i = eDe[e], j = ePara[e]; let no = melhor.t < 0.5 ? i : j; if (!forte[no]) no = forte[i] ? i : (forte[j] ? j : -1);
       if (no < 0) return snap(la, lo, raioM);
       return { no, distanciaM: haversine(la, lo, lat[no], lon[no]), aresta: e, distRuaM: melhor.d };
     }
