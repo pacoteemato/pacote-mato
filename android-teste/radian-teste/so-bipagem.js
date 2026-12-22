@@ -176,12 +176,14 @@
     #soConf.so-perigo .so-sim{border-color:#e7c4c0;color:#b3261e}
     @keyframes so-cf{from{opacity:0}}@keyframes so-cs{from{transform:translateY(40px)}}@media (prefers-reduced-motion:reduce){#soConf,#soConf .so-cx{animation:none}}
     #soVozMais,#soBkSalvar,#soBkRest,#soBkApagar,#soSugAbrir{border:1.5px solid #bfe0cd;background:#fff;color:#05803a;border-radius:14px;padding:12px;font:800 .88rem system-ui,Roboto,sans-serif}#soBkApagar{border-color:#e7c4c0;color:#b3261e}
-    #soVozes .so-vl{display:flex;flex-direction:column;gap:8px;margin:0 0 12px}
-    #soVozes .so-vz{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:10px 12px;border:1.5px solid #dbe8e0;border-radius:14px;background:#fff;color:#10241a;text-align:left;font-family:system-ui,Roboto,sans-serif;cursor:pointer}
-    #soVozes .so-vz i{flex:none;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#eef7f1;color:#05803a;font:900 1rem system-ui,Roboto,sans-serif}
-    #soVozes .so-vz span{flex:1;min-width:0}#soVozes .so-vz b{display:block;font:800 .92rem/1.25 system-ui,Roboto,sans-serif}#soVozes .so-vz small{color:#5c6f64;font:500 .76rem/1.3 system-ui,Roboto,sans-serif}
-    #soVozes .so-vz em{flex:none;font:800 .74rem system-ui,Roboto,sans-serif;color:#05803a}
-    #soVozes .so-vz.on{border-color:#05803a;background:#eef7f1}#soVozes .so-vz.on i{background:#05803a;color:#fff}
+    #soVozes .so-vg{margin:14px 2px 8px;color:#5c6f64;font:700 .78rem system-ui,Roboto,sans-serif}
+    #soVozes .so-vl{border:1px solid #dbe8e0;border-radius:16px;overflow:hidden;background:#fff}#soVozes [role=radiogroup]{margin-bottom:16px}
+    #soVozes .so-vz{border-radius:0!important;display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:12px 14px;border:0;border-top:1px solid #edf3ef;background:#fff;color:#10241a;text-align:left;font-family:system-ui,Roboto,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+    #soVozes .so-vz:first-child{border-top:0}#soVozes .so-vz:active{background:#f4f9f6}
+    #soVozes .so-vz i{flex:none;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#eef7f1;color:#05803a}#soVozes .so-vz i svg{width:18px;height:18px;fill:currentColor}
+    #soVozes .so-vz span{flex:1;min-width:0}#soVozes .so-vz b{display:block;font:700 .95rem/1.25 system-ui,Roboto,sans-serif}#soVozes .so-vz small{color:#5c6f64;font:500 .76rem/1.35 system-ui,Roboto,sans-serif}
+    #soVozes .so-vz em{flex:none;width:22px;height:22px;box-sizing:border-box;border-radius:50%;border:2px solid #b9cbc0}
+    #soVozes .so-vz.on{background:#f1f9f4}#soVozes .so-vz.on i{background:#05803a;color:#fff}#soVozes .so-vz.on em{border:7px solid #05803a}
     .so-chamada{display:block;color:#10241a;font:900 1.6rem/1.2 system-ui,Roboto,sans-serif;margin:2px 0 4px}
     .so-pts{display:flex;justify-content:center;gap:9px;margin:6px auto 14px}.so-pts i{width:12px;height:12px;border-radius:50%;background:#05803a;animation:so-pt 1s ease-in-out infinite}.so-pts i:nth-child(2){animation-delay:.15s}.so-pts i:nth-child(3){animation-delay:.3s}@keyframes so-pt{0%,80%,100%{transform:scale(.5);opacity:.35}40%{transform:scale(1);opacity:1}}
     #soSino{position:fixed;top:max(14px,env(safe-area-inset-top));left:64px;z-index:1000;width:42px;height:42px;border-radius:50%;border:0;background:#f1f6f3;color:#10241a;display:none;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
@@ -423,17 +425,15 @@
     card.innerHTML = '<div class="settings-card-head"><strong>Sua opinião</strong><span>Conte o que podemos melhorar no Radian</span></div><button type="button" id="soSugAbrir" class="segmented-btn" style="width:100%">Enviar sugestão</button>';
     (($('soVozes') || sec)).after(card); $('soSugAbrir').onclick = abrirSugestao;
   }
-  /* Nomes amigáveis para as vozes do aparelho (Feminina 1 -> Ana, Masculina 1 -> Bruno...) */
-  const NOMES_F = ['Ana', 'Bia', 'Carla', 'Duda', 'Elisa', 'Fátima'], NOMES_M = ['Bruno', 'Caio', 'Davi', 'Enzo', 'Felipe', 'Gabriel'];
-  function nomeDaVoz(r) {
-    const m = /^(Feminina|Masculina) (\d+)(.*)$/.exec(String(r || '')); if (!m) return String(r || '');
-    const lista = m[1] === 'Feminina' ? NOMES_F : NOMES_M, i = Number(m[2]) - 1;
-    return (lista[i] || m[1] + ' ' + m[2]) + ' · voz ' + (m[1] === 'Feminina' ? 'feminina' : 'masculina') + m[3];
-  }
-  /* Opções mostradas: as vozes do aparelho; se ele tiver poucas (até 3), cada uma ganha também um jeito mais grave e um mais agudo. */
+  /* Nome próprio de cada opção de voz; o tom e a origem ficam na linha de baixo */
+  const NOMES_VOZ = { Feminina: ['Helena', 'Clarice', 'Lívia', 'Marina', 'Beatriz', 'Aurora', 'Sofia', 'Cecília', 'Isadora'], Masculina: ['Ricardo', 'Augusto', 'Heitor', 'Otávio', 'Vicente', 'André', 'Leonardo', 'Murilo', 'Rafael'] };
+  /* Opções mostradas: as vozes do aparelho; se ele tiver poucas (até 3), cada uma ganha também um tom grave e um agudo. */
   function opcoesDeVoz(lista) {
-    const jeitos = lista.length <= 3 ? [[1, ''], [0.8, 'mais grave'], [1.2, 'mais aguda']] : [[1, '']];
-    return lista.flatMap(v => jeitos.map(j => { const p = nomeDaVoz(v.r).split(' · '); return { n: v.n, tom: j[0], a: !!v.a, nome: p[0] + (j[1] ? ', ' + j[1] : ''), sub: [p[1] ? p[1].charAt(0).toUpperCase() + p[1].slice(1) : '', v.net ? 'precisa de internet' : ''].filter(Boolean).join(' · ') || 'Voz em português' }; }));
+    const tons = lista.length <= 3 ? [[1, 'Tom natural'], [0.8, 'Tom grave'], [1.2, 'Tom agudo']] : [[1, '']], usados = {};
+    return lista.flatMap(v => tons.map(t => {
+      const grupo = (/^(Feminina|Masculina)/.exec(String(v.r || '')) || [])[1] || 'Outra', k = usados[grupo] = (usados[grupo] || 0) + 1;
+      return { n: v.n, tom: t[0], a: !!v.a, grupo, nome: (NOMES_VOZ[grupo] || [])[k - 1] || 'Voz ' + k, sub: [t[1], /Portugal/.test(v.r) ? 'Português de Portugal' : 'Português do Brasil', v.net ? 'Precisa de internet' : ''].filter(Boolean).join(' · ') };
+    }));
   }
   function escolhaDeVoz(refazer) {
     if (!global.Android || typeof global.Android.listarVozesRadian !== 'function') return;
@@ -446,14 +446,15 @@
     const card = doc.createElement('section'); card.className = 'settings-card'; card.id = 'soVozes'; card.dataset.ok = lista.length ? '1' : '';
     const opt = (v, t, at) => '<option value="' + v + '"' + (Math.abs(at - v) < 0.01 ? ' selected' : '') + '>' + t + '</option>';
     let sel = ops.findIndex(o => o.a && (!poucas || Math.abs(o.tom - tom) < 0.05)); if (sel < 0) sel = Math.max(0, ops.findIndex(o => o.a));
-    card.innerHTML = '<div class="settings-card-head"><strong>Voz da bipagem</strong><span>' + (ops.length ? 'Toque em uma voz para ouvir e escolher' : 'Este celular ainda não tem voz em português') + '</span></div>' +
-      (ops.length ? '' : '<p style="margin:0;font-size:.82rem;color:#5c6f64">Toque no botão abaixo e instale o português.</p>') + '<div class="so-vl" role="radiogroup" aria-label="Voz da bipagem">' + ops.map((o, k) => '<button type="button" class="so-vz' + (k === sel ? ' on' : '') + '" role="radio" aria-checked="' + (k === sel) + '" data-k="' + k + '"><i>' + esc(o.nome.charAt(0)) + '</i><span><b>' + esc(o.nome) + '</b><small>' + esc(o.sub) + '</small></span><em>' + (k === sel ? 'Em uso' : 'Ouvir') + '</em></button>').join('') + '</div>' +
+    card.innerHTML = '<div class="settings-card-head"><strong>Voz da bipagem</strong><span>' + (ops.length ? 'Toque para ouvir. A voz marcada é a que o app usa.' : 'Este celular ainda não tem voz em português') + '</span></div>' +
+      (ops.length ? '' : '<p style="margin:0;font-size:.82rem;color:#5c6f64">Toque no botão abaixo e instale o português.</p>') +
+      '<div role="radiogroup" aria-label="Voz da bipagem">' + [['Feminina', 'Vozes femininas'], ['Masculina', 'Vozes masculinas'], ['Outra', 'Outras vozes']].map(g => { const l = ops.map((o, k) => o.grupo !== g[0] ? '' : '<button type="button" class="so-vz' + (k === sel ? ' on' : '') + '" role="radio" aria-checked="' + (k === sel) + '" data-k="' + k + '"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></i><span><b>' + esc(o.nome) + '</b><small>' + esc(o.sub) + '</small></span><em aria-hidden="true"></em></button>').join(''); return l && '<h4 class="so-vg">' + g[1] + '</h4><div class="so-vl">' + l + '</div>'; }).join('') + '</div>' +
       (ops.length ? '<label for="soVozVel">Velocidade</label><select id="soVozVel" class="pemato-field">' + opt(0.8, 'Lenta', vel) + opt(1, 'Normal', vel) + opt(1.25, 'Rápida', vel) + '</select>' : '') +
       (ops.length && !poucas ? '<label for="soVozTom" style="display:block;margin-top:10px">Tom</label><select id="soVozTom" class="pemato-field">' + opt(0.8, 'Grave', tom) + opt(1, 'Normal', tom) + opt(1.2, 'Agudo', tom) + '</select>' : '') +
       (typeof global.Android.abrirAjustesDeVozRadian === 'function' ? '<button type="button" id="soVozMais" class="segmented-btn" style="margin-top:12px;width:100%">Baixar mais vozes</button><p style="margin:8px 0 0;font-size:.75rem;color:#5c6f64">As vozes vêm do seu celular. Depois de baixar outras em português, elas aparecem aqui.</p>' : '');
     if (velho) velho.replaceWith(card); else sec.after(card);
     const aplicar = () => { const o = ops[sel]; if (!o) return; const v = Number($('soVozVel').value) || 1, t = $('soVozTom') ? Number($('soVozTom').value) : o.tom; LS.setItem('so_voz_vel', String(v)); LS.setItem('so_voz_tom', String(t)); try { global.Android.escolherVozRadian(o.n, v, t); } catch (_) {} };
-    card.querySelectorAll('.so-vz').forEach(b => { b.onclick = () => { sel = Number(b.dataset.k); card.querySelectorAll('.so-vz').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); x.querySelector('em').textContent = on ? 'Em uso' : 'Ouvir'; }); aplicar(); }; });
+    card.querySelectorAll('.so-vz').forEach(b => { b.onclick = () => { sel = Number(b.dataset.k); card.querySelectorAll('.so-vz').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); }); aplicar(); }; });
     ['soVozVel', 'soVozTom'].forEach(id => { if ($(id)) $(id).onchange = aplicar; });
     if ($('soVozMais')) $('soVozMais').onclick = () => { escolhaDeVoz.voltar = true; try { global.Android.abrirAjustesDeVozRadian(); } catch (_) {} };
   }
