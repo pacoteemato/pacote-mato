@@ -1628,6 +1628,8 @@
     falar('Todas as paradas foram tratadas. Revise os resultados antes de finalizar a rota.','route:complete');
   }
 
+  /* Dá para recalcular sozinho? Com o serviço online OU com o mapa da cidade aberto no celular (motor offline: sem internet e sem custo). */
+  function podeRecalcular(){ try { return !!(global.PacoteEMatoServicoRota?.endpoint?.('route') || global.RadianMotorLocal?.pronto?.()); } catch(_) { return false; } }
   async function recalcular(motivo) {
     if(recalculando||!rota||!ultimaPosicao||!global.PacoteEMatoServicoRota) return false;
     atualizarPendentes();
@@ -1794,7 +1796,7 @@
       if(nearestOperacional&&nearestOperacional.distance>limite) eventosForaRota++; else eventosForaRota=0;
       if(global.appState?.navegacao) global.appState.navegacao.foraDaRota=eventosForaRota>=3;
       if($('navGpsStatus')) $('navGpsStatus').textContent=eventosForaRota>=3?'Fora da rota planejada':`GPS ativo${ultimaPosicao.accuracy?` · precisão ${Math.round(ultimaPosicao.accuracy)} m`:''}`;
-      if(eventosForaRota>=3&&Date.now()-ultimoRecalculo>60000&&global.PacoteEMatoServicoRota?.endpoint?.('route')) recalcular('desvio');
+      if(eventosForaRota>=3&&Date.now()-ultimoRecalculo>(global.PacoteEMatoServicoRota?.endpoint?.('route')?60000:15000)&&podeRecalcular()) recalcular('desvio'); // motor no celular: sem custo, pode recalcular mais cedo
     } else {
       eventosForaRota=0;
       if(global.appState?.navegacao) global.appState.navegacao.foraDaRota=false;
@@ -1908,12 +1910,12 @@
       if($('navDeliveryNote'))$('navDeliveryNote').value=''; if($('navExtrasPanel'))$('navExtrasPanel').style.display='none'; ultimoIdNota='';
       animarCardParada('left');
       atualizarPainel(); desenharRota(); global.PacoteEMatoHistorico?.renderizar?.(); global.PacoteEMatoAppShell?.atualizarInicio?.();
-      if(ordemPendente.length){if(global.PacoteEMatoServicoRota?.endpoint?.('route'))await recalcular('proxima');else {atualizarFontesPontos();desenharRota();}}
+      if(ordemPendente.length){if(podeRecalcular())await recalcular('proxima');else {atualizarFontesPontos();desenharRota();}}
       else if(destinoFinalDaRota()){
         rota.status='ativa'; rota.conclusaoPendente=false;
         await global.PacoteEMatoRotaStore.salvarRota(rota,{ativa:true});
         atualizarPainel();
-        if(global.PacoteEMatoServicoRota?.endpoint?.('route')&&ultimaPosicao) await recalcular('ponto_final');
+        if(podeRecalcular()&&ultimaPosicao) await recalcular('ponto_final');
         else {atualizarFontesPontos();desenharRota();}
         global.notificar?.('Entregas concluídas. Agora siga até o ponto final da rota.');
         falar('Entregas concluídas. Siga até o ponto final da rota.','route:final-destination');
@@ -2137,7 +2139,7 @@
       await global.PacoteEMatoRotaStore.salvarRota(rota,{ativa:true});
       await global.PacoteEMatoSessao?.persistirAgora?.({motivo:'desfazer_status_parada',paradaSelecionadaId:alvo.id,proximaParadaId:alvo.id,navegacaoAtiva:true});
       atualizarPainel(); desenharRota();
-      if(global.PacoteEMatoServicoRota?.endpoint?.('route')&&ultimaPosicao) await recalcular('desfazer');
+      if(podeRecalcular()&&ultimaPosicao) await recalcular('desfazer');
       else {atualizarFontesPontos();desenharRota();}
     }finally{processandoStatus=false;}
   }
