@@ -315,6 +315,17 @@
       emitir('pemato:geo:update', { paradaId: parada.id, local: true });
       return parada.statusGeocodificacao;
     }
+    // Pino aprendido NESTE aparelho (2+ entregas no mesmo lugar): onde você realmente para. Guarda também o sentido de chegada (pista).
+    try {
+      const pin = global.RadianAprendizadoPonto?.controlador?.pinoLocal?.(parada);
+      if (pin && pin.status === 'confirmado') {
+        aplicarResultado(parada, { status: 'ok', resultado: { lat: pin.lat, lon: pin.lon, confidence: 1, streetConfidence: 1, formatted: parada.enderecoOriginal || '' } }, 'local');
+        parada.precisaoGeocodificacao = 'pino_aprendido'; parada.fonteCoordenada = 'pino_aprendido'; parada.nivelConfianca = 'alta'; parada.rumoChegada = Number.isFinite(pin.rumo) ? pin.rumo : null; parada.pinoEntregas = pin.n;
+        emitir('pemato:geo:update', { paradaId: parada.id, local: true });
+        return parada.statusGeocodificacao;
+      }
+      if (pin) parada.pinoProvisorio = { lat: pin.lat, lon: pin.lon, n: pin.n }; // 1 entrega só: ainda não decide o ponto
+    } catch (_) { /* o pino local nunca pode impedir a geocodificação normal */ }
     // Ponto confirmado por vários entregadores (base compartilhada, 2+ aparelhos concordando): vale mais que qualquer estimativa.
     try {
       const comp = global.RadianAprendizadoPonto?.controlador?.pontoCompartilhado?.(parada);

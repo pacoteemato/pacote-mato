@@ -1756,7 +1756,7 @@
     ultimaPosicaoBruta={...nova};
     ultimaPosicao=nova; // posição bruta: decisões operacionais, desvio e recálculo.
     // aprendizado do ponto de entrega pelo GPS (inerte sem PEMATO_PONTOS_URL; nunca atrapalha a navegação)
-    try{global.RadianAprendizadoPonto?.controlador?.amostra?.({lat:nova.lat,lon:nova.lon,at:nova.at,accuracy:nova.accuracy,velocidade:Number.isFinite(velocidadeGps)&&velocidadeGps>=0?velocidadeGps:null},paradasPorOrdem());}catch(_){}
+    try{global.RadianAprendizadoPonto?.controlador?.amostra?.({lat:nova.lat,lon:nova.lon,at:nova.at,accuracy:nova.accuracy,rumo:Number.isFinite(nova.heading)?nova.heading:null,velocidade:Number.isFinite(velocidadeGps)&&velocidadeGps>=0?velocidadeGps:null},paradasPorOrdem());}catch(_){}
     if(global.appState?.navegacao){global.appState.navegacao.ultimaPosicao=ultimaPosicao;global.appState.navegacao.ultimaAtualizacaoEm=timestamp;}
 
     if (rota && posicaoAnterior && coordenadaValida(posicaoAnterior.lat,posicaoAnterior.lon)) {

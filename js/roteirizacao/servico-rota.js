@@ -523,7 +523,7 @@
         // Caminho assíncrono (Web Worker): a interface não trava durante matriz/otimização/traçado.
         if (typeof MOTOR.calcular === 'function') {
           progresso('Calculando a sequência', 'Ordenando as paradas no seu aparelho (Radian Engine)…');
-          const restr = restricoesDosGrupos(grupos); const nomeRua = p => String((p && (p.rua || p.street || p.logradouro)) || '').trim(), ptsComRua = pts.map((q, i) => (i >= 1 && i <= reps.length && nomeRua(grupos[i - 1].representante)) ? Object.assign({}, q, { nome: nomeRua(grupos[i - 1].representante) }) : q);
+          const restr = restricoesDosGrupos(grupos); const nomeRua = p => String((p && (p.rua || p.street || p.logradouro)) || '').trim(), ptsComRua = pts.map((q, i) => { if (!(i >= 1 && i <= reps.length)) return q; const rep = grupos[i - 1].representante, extra = {}; if (nomeRua(rep)) extra.nome = nomeRua(rep); if (Number.isFinite(rep && rep.rumoChegada)) extra.rumo = rep.rumoChegada; return Object.keys(extra).length ? Object.assign({}, q, extra) : q; }); // rumo = pista em que você chega (pino aprendido)
           const rw = await MOTOR.calcular(ptsComRua, !!fimC, t => progresso(t === 'tracando' ? 'Calculando o percurso' : 'Calculando a sequência', t === 'tracando' ? 'Traçando o caminho pelas ruas no aparelho…' : 'Ordenando as paradas no seu aparelho (Radian Engine)…'), restr);
           if (rw && rw.cobre) {
             const ordemGrupos = rw.ordem.map(i => grupos[i - 1]);

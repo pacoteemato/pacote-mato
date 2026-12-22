@@ -13,16 +13,16 @@
 
   /** Detector de parada. `amostra({lat,lon,at(ms),accuracy,velocidade})` devolve {lat,lon,inicio,fim,n} UMA vez por parada, ou null. */
   function criarDetector(opc) {
-    const c = Object.assign({}, CFG, opc); let pts = [], emitido = false;
+    const c = Object.assign({}, CFG, opc); let pts = [], emitido = false, rumoChegada = null;
     return { amostra(a) {
       if (!a || !Number.isFinite(a.lat) || !Number.isFinite(a.lon) || !Number.isFinite(a.at)) return null;
       if ((a.accuracy || 0) > c.maxPrecisaoM) return null;                       // GPS ruim: não decide nada
-      if (Number.isFinite(a.velocidade) && a.velocidade > c.maxVelocidadeMs) { pts = [a]; emitido = false; return null; } // andando
+      if (Number.isFinite(a.velocidade) && a.velocidade > c.maxVelocidadeMs) { pts = [a]; emitido = false; if (Number.isFinite(a.rumo) && a.rumo >= 0) rumoChegada = a.rumo; return null; } // andando: guarda o sentido em que vinha
       if (pts.length) { const ref = { lat: mediana(pts.map(p => p.lat)), lon: mediana(pts.map(p => p.lon)) }; if (dist(ref, a) > c.raioParadaM) { pts = [a]; emitido = false; return null; } }
       pts.push(a); if (pts.length > 200) pts.shift();
-      if (!emitido && (a.at - pts[0].at) / 1000 >= c.minSegundos && pts.length >= 3) { emitido = true; return { lat: mediana(pts.map(p => p.lat)), lon: mediana(pts.map(p => p.lon)), inicio: pts[0].at, fim: a.at, n: pts.length }; }
+      if (!emitido && (a.at - pts[0].at) / 1000 >= c.minSegundos && pts.length >= 3) { emitido = true; return { lat: mediana(pts.map(p => p.lat)), lon: mediana(pts.map(p => p.lon)), inicio: pts[0].at, fim: a.at, n: pts.length, rumo: rumoChegada, accuracy: mediana(pts.map(p => p.accuracy || 0)) }; }
       return null;
-    }, reiniciar() { pts = []; emitido = false; } };
+    }, reiniciar() { pts = []; emitido = false; rumoChegada = null; } };
   }
 
   /** Chave rua|número|CEP de uma parada (a mesma do Worker) e a rua do endereço. null se faltar rua, número ou CEP. */
@@ -79,18 +79,22 @@
   /** Liga tudo. `dep`: {url, G, C, armazem, fetchFn, avaliarRua(lat,lon,nome)→{qualidade}, agora(), permitido()→boolean (escolha do entregador; false = não guarda nem envia nada)}. Sem `url`, devolve um controlador que não faz nada. */
   function iniciar(dep) {
     const nada = { ativo: false, amostra() {}, pontoCompartilhado() { return null; }, async atualizarBase() { return 0; }, async enviar() { return { enviados: 0 }; } };
-    if (!dep || !dep.url || !dep.G || !dep.C || !dep.armazem) return nada;
-    const agora = dep.agora || Date.now, fetchFn = dep.fetchFn || (root && root.fetch && root.fetch.bind(root)), url = String(dep.url).replace(/\/$/, '');
+    if (!dep || !dep.G || !dep.C || !dep.armazem || (!dep.url && !dep.local)) return nada;
+    const agora = dep.agora || Date.now, url = String(dep.url || '').replace(/\/$/, ''), fetchFn = url ? (dep.fetchFn || (root && root.fetch && root.fetch.bind(root))) : null, local = dep.local || null; // sem url: só aprende no aparelho
     const base = criarBase(dep.armazem), fila = criarFila(dep.armazem), det = criarDetector(dep.detector), id = idAnonimo(dep.armazem);
     const chaveDe = p => chaveDaParada(dep.G, dep.C, p), permitido = () => { try { return typeof dep.permitido === 'function' ? dep.permitido() !== false : true; } catch (_) { return true; } }; let ocupado = false;
     async function tratar(ev, paradas) {
       const a = associarParada(ev, paradas, chaveDe); if (!a) return 'sem_parada';
       if (dep.exigirRua !== false) { if (typeof dep.avaliarRua !== 'function') return 'sem_motor'; let r = null; try { r = await dep.avaliarRua(ev.lat, ev.lon, a.rua); } catch (_) {} if (!r || r.qualidade !== 'alta') return 'rua_nao_confere'; }
+      if (local) { try { local.registrar(a.chave, { lat: ev.lat, lon: ev.lon, rumo: ev.rumo, accuracy: ev.accuracy, at: ev.fim }); } catch (_) {} } // pino aprendido no próprio aparelho
+      if (!url) return 'guardado_local';
       const ja = base.obter(a.chave); if (ja && dist({ lat: ja.lat, lon: ja.lon }, ev) <= CFG.igualM) return 'ja_conhecido';
       fila.adicionar(a.chave, Math.round(ev.lat * 1e6) / 1e6, Math.round(ev.lon * 1e6) / 1e6, agora()); return 'guardado';
     }
     return {
-      ativo: true, base, fila, permitido,
+      ativo: true, base, fila, permitido, local,
+      /** Pino aprendido NESTE aparelho para a parada (null se não houver). */
+      pinoLocal(parada) { if (!local) return null; const k = chaveDe(parada); return k ? local.obter(k.chave) : null; },
       amostra(pos, paradas) { if (!permitido()) { det.reiniciar(); return null; } const ev = det.amostra(pos); if (ev) return tratar(ev, paradas).catch(() => 'erro'); return null; },
       pontoCompartilhado(parada) { const k = chaveDe(parada); if (!k) return null; const b = base.obter(k.chave); return b && b.n >= CFG.minAparelhosUso ? { lat: b.lat, lon: b.lon, n: b.n } : null; },
       async atualizarBase() { if (!fetchFn) return 0; let total = 0; for (let i = 0; i < CFG.maxPaginas; i++) { let r; try { r = await (await fetchFn(url + '/pontos/delta?desde=' + base.desde() + '&limite=1000')).json(); } catch (_) { break; } total += base.aplicar(r); if (!r || r.completo !== false) break; } return total; },

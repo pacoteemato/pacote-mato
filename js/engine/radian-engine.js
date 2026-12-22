@@ -132,13 +132,16 @@
      * Só usa nós da componente principal; se nada servir, cai no snap antigo. */
     let usarSnapAresta = true, maiorTrecho = -1; // trechos longos começam longe do ponto: a busca precisa alcançar o nó de início deles
     const alcanceTrecho = () => { if (maiorTrecho < 0) { let m = 0; for (let e = 0; e < nE; e++) if (eLen[e] > m) m = eLen[e]; maiorTrecho = Math.min(1500, m); } return maiorTrecho; };
-    function snapParada(la, lo, raioM) {
-      if (!usarSnapAresta) return snap(la, lo, raioM);
+    function snapParada(la, lo, raioM, rumo) {
+      if (!usarSnapAresta) return snap(la, lo, raioM); const comRumo = Number.isFinite(rumo) && rumo >= 0;
       const lim = raioM || 150, cy = Math.floor(la / CEL), cx = Math.floor(lo / CEL), anel = Math.ceil((lim + alcanceTrecho()) / 200) + 1, kx = 111320 * Math.cos(la * Math.PI / 180), ky = 110540; let melhor = null;
       for (let dy = -anel; dy <= anel; dy++) for (let dx = -anel; dx <= anel; dx++) { const qc = achaCelula((cy + dy) * 1000003 + (cx + dx)); if (qc < 0) continue;
         for (let p = inicios[qc]; p < inicios[qc + 1]; p++) { const i = itens[p]; const di = haversine(la, lo, lat[i], lon[i]); if (di > lim + maiorTrecho) continue; for (let q = iniOut[i]; q < iniOut[i + 1]; q++) { const e = out[q], j = ePara[e]; if (di - eLen[e] > lim) continue;
           const ax = (lon[i] - lo) * kx, ay = (lat[i] - la) * ky, bx = (lon[j] - lo) * kx, by = (lat[j] - la) * ky, vx = bx - ax, vy = by - ay, L2 = vx * vx + vy * vy; let t = L2 > 0 ? -(ax * vx + ay * vy) / L2 : 0; t = Math.max(0, Math.min(1, t));
-          const d = Math.hypot(ax + t * vx, ay + t * vy); if (d <= lim && (!melhor || d < melhor.d - 0.01)) melhor = { d, e, t }; } } }
+          const d = Math.hypot(ax + t * vx, ay + t * vy); if (d > lim) continue;
+          // rumo aprendido (sentido em que o entregador chega): prefere a via nesse sentido; contramão só se não houver outra perto
+          let custo = d; if (comRumo) { const brg = (Math.atan2(vx, vy) * 180 / Math.PI + 360) % 360, dif = Math.abs(((brg - rumo + 540) % 360) - 180); if (dif > 70) custo += 1000; }
+          if (!melhor || custo < melhor.c - 0.01) melhor = { d, e, t, c: custo }; } } }
       if (!melhor) return snap(la, lo, raioM);
       // ponta mais próxima do trecho escolhido: as duas pontas são da MESMA via (mesma pista), e a parada nunca fica longe do ponto
       const e = melhor.e, i = eDe[e], j = ePara[e]; let no = melhor.t < 0.5 ? i : j; if (!forte[no]) no = forte[i] ? i : (forte[j] ? j : -1);
@@ -229,8 +232,8 @@
     }
     function caminho(eFinal) { const ns = []; let e = eFinal; const arestas = []; while (e !== -1) { arestas.push(e); e = P[e]; } arestas.reverse(); arestas.forEach((x, i) => { if (i === 0) ns.push(eDe[x]); ns.push(ePara[x]); }); return { nos: ns, arestas }; }
 
-    function rota(la1, lo1, la2, lo2) {
-      const a = snapParada(la1, lo1), b = snapParada(la2, lo2); if (!a || !b) return null;
+    function rota(la1, lo1, la2, lo2, rumo1, rumo2) {
+      const a = snapParada(la1, lo1, undefined, rumo1), b = snapParada(la2, lo2, undefined, rumo2); if (!a || !b) return null;
       if (a.no === b.no) return { tempoS: 0, metros: 0, pontos: [[lon[a.no], lat[a.no]]], ruas: [] };
       const ef = varrerA(a.no, b.no); if (ef === undefined) return null;
       const c = caminho(ef), ruas = []; c.arestas.forEach(x => { const n = nomes[eNome[x]]; if (n && ruas[ruas.length - 1] !== n) ruas.push(n); });
@@ -241,7 +244,7 @@
     // Matriz de tempo/distância reais entre pontos (assimétrica). inalcançável = Infinity.
     function matriz(pontos) {
       const n = pontos.length, tempo = new Float64Array(n * n).fill(Infinity), metros = new Float64Array(n * n).fill(Infinity), nos = [];
-      for (const p of pontos) { const s = snapParada(p.lat, p.lon); nos.push(s ? s.no : -1); }
+      for (const p of pontos) { const s = snapParada(p.lat, p.lon, undefined, p.rumo); nos.push(s ? s.no : -1); }
       const porNo = new Map(); nos.forEach((v, i) => { if (v >= 0) { const a = porNo.get(v); if (a) a.push(i); else porNo.set(v, [i]); } });
       for (let i = 0; i < n; i++) {
         if (nos[i] < 0) continue; tempo[i * n + i] = 0; metros[i * n + i] = 0;
@@ -254,7 +257,7 @@
     }
     // Matriz ESPARSA: cada parada só mede as k vizinhas mais próximas (e para cedo). O resto fica "desconhecido".
     function matrizEsparsa(pontos, k, maxS, linhas) { // linhas (opcional): só calcula essas origens (usado para dividir entre Workers)
-      const n = pontos.length, tempo = new Float64Array(n * n).fill(Infinity), metros = new Float64Array(n * n).fill(Infinity), conhecido = new Uint8Array(n * n), nos = pontos.map(p => { const sn = snapParada(p.lat, p.lon); return sn ? sn.no : -1; });
+      const n = pontos.length, tempo = new Float64Array(n * n).fill(Infinity), metros = new Float64Array(n * n).fill(Infinity), conhecido = new Uint8Array(n * n), nos = pontos.map(p => { const sn = snapParada(p.lat, p.lon, undefined, p.rumo); return sn ? sn.no : -1; });
       const L = linhas || Array.from({ length: n }, (_, i) => i);
       for (const i of L) {
         if (nos[i] < 0) continue; tempo[i * n + i] = 0; metros[i * n + i] = 0; conhecido[i * n + i] = 1;
