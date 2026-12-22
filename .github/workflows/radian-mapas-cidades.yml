@@ -1,0 +1,80 @@
+# Gera os mapas das 27 capitais (ruas, mapa e endereços do OpenStreetMap) e o catálogo para o app baixar ("Baixar a minha cidade").
+# Só roda com [mapas] na mensagem do commit. Gratuito. NÃO publica: deixa um artefato "mapas-cidades" que o dono publica no repositório de mapas.
+name: Radian - mapas das cidades
+
+on:
+  push:
+    branches: [android/migracao-nativa]
+    paths:
+      - '.github/workflows/radian-mapas-cidades.yml'
+      - 'scripts/ci/cidades.txt'
+      - 'scripts/gerar-catalogo-cidades.cjs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: radian-mapas-cidades-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lote:
+    name: ${{ matrix.macro }}
+    if: contains(github.event.head_commit.message, '[mapas]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { macro: sul, pbf: sul, pbf2: south }
+          - { macro: sudeste, pbf: sudeste, pbf2: southeast }
+          - { macro: nordeste, pbf: nordeste, pbf2: northeast }
+          - { macro: norte, pbf: norte, pbf2: north }
+          - { macro: centro-oeste, pbf: centro-oeste, pbf2: central-west }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Gerar as cidades de ${{ matrix.macro }}
+        env:
+          LISTA: scripts/ci/cidades.txt
+        run: bash scripts/ci/gerar-lote.sh "${{ matrix.macro }}" "https://download.geofabrik.de/south-america/brazil/${{ matrix.pbf }}-latest.osm.pbf" "https://download.openstreetmap.fr/extracts/south-america/brazil/${{ matrix.pbf2 }}.osm.pbf"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: cidades-${{ matrix.macro }}
+          path: |
+            relatorios/
+            dados/*.rgraph
+            dados/*.rtiles
+            dados/*.rgeo2
+          if-no-files-found: ignore
+          retention-days: 7
+  catalogo:
+    name: Catálogo
+    needs: lote
+    if: always() && contains(github.event.head_commit.message, '[mapas]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: cidades-*
+          path: lotes
+      - name: Juntar os arquivos e gerar o catálogo
+        run: |
+          mkdir -p mapas
+          find lotes -path '*/dados/*' \( -name '*.rgraph' -o -name '*.rtiles' -o -name '*.rgeo2' \) -exec cp {} mapas/ \;
+          node scripts/gerar-catalogo-cidades.cjs mapas scripts/ci/cidades.txt
+          ls -l mapas | tee mapas/arquivos.txt; du -sh mapas
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mapas-cidades
+          path: mapas/
+          retention-days: 7
