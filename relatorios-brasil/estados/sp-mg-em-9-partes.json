@@ -1,0 +1,182 @@
+[
+ {
+  "id": "mg1",
+  "falhas": "-",
+  "gz": 71.7,
+  "rtiles": 72.4,
+  "memApp": 483,
+  "memMalha": 4380,
+  "opt300": "4.04s/0",
+  "ate100": "69.5%"
+ },
+ {
+  "id": "mg2",
+  "falhas": "-",
+  "gz": 131.1,
+  "rtiles": 84.8,
+  "memApp": 768,
+  "memMalha": 7748,
+  "opt300": "4.12s/0",
+  "ate100": "86.1%"
+ },
+ {
+  "id": "mg3",
+  "falhas": "-",
+  "gz": 124.6,
+  "rtiles": 75.4,
+  "memApp": 744,
+  "memMalha": 7663,
+  "opt300": "3.96s/0",
+  "ate100": "84.2%"
+ },
+ {
+  "id": "mg4",
+  "falhas": "-",
+  "gz": 27.8,
+  "rtiles": 20.3,
+  "memApp": 247,
+  "memMalha": 2091,
+  "opt300": "4.07s/0",
+  "ate100": "85.6%"
+ },
+ {
+  "id": "mg5",
+  "falhas": "-",
+  "gz": 57.4,
+  "rtiles": 42.1,
+  "memApp": 438,
+  "memMalha": 3290,
+  "opt300": "3.95s/0",
+  "ate100": "86.5%"
+ },
+ {
+  "id": "mg6",
+  "falhas": "-",
+  "gz": 92,
+  "rtiles": 44.2,
+  "memApp": 609,
+  "memMalha": 5516,
+  "opt300": "3.96s/0",
+  "ate100": "69.8%"
+ },
+ {
+  "id": "mg7",
+  "falhas": "-",
+  "gz": 0.2,
+  "rtiles": 0.1,
+  "memApp": 50,
+  "memMalha": 80,
+  "opt300": "undefineds/undefined",
+  "ate100": null
+ },
+ {
+  "id": "mg8",
+  "falhas": "-",
+  "gz": 15.3,
+  "rtiles": 12.1,
+  "memApp": 163,
+  "memMalha": 1291,
+  "opt300": "undefineds/undefined",
+  "ate100": null
+ },
+ {
+  "id": "mg9",
+  "falhas": "-",
+  "gz": 24,
+  "rtiles": 14.6,
+  "memApp": 228,
+  "memMalha": 1956,
+  "opt300": "3.96s/0",
+  "ate100": "58.5%"
+ },
+ {
+  "id": "sp1",
+  "falhas": "-",
+  "gz": 0,
+  "rtiles": 0,
+  "memApp": 46,
+  "memMalha": 48,
+  "opt300": "undefineds/undefined",
+  "ate100": null
+ },
+ {
+  "id": "sp2",
+  "falhas": "-",
+  "gz": 22.4,
+  "rtiles": 15.9,
+  "memApp": 193,
+  "memMalha": 1843,
+  "opt300": "3.92s/0",
+  "ate100": "76.8%"
+ },
+ {
+  "id": "sp3",
+  "falhas": "-",
+  "gz": 39.1,
+  "rtiles": 38.2,
+  "memApp": 281,
+  "memMalha": 2108,
+  "opt300": "undefineds/undefined",
+  "ate100": "90.6%"
+ },
+ {
+  "id": "sp4",
+  "falhas": "-",
+  "gz": 11,
+  "rtiles": 11.2,
+  "memApp": 144,
+  "memMalha": 993,
+  "opt300": "3.93s/0",
+  "ate100": "78.1%"
+ },
+ {
+  "id": "sp5",
+  "falhas": "-",
+  "gz": 46.7,
+  "rtiles": 46,
+  "memApp": 379,
+  "memMalha": 3132,
+  "opt300": "3.97s/0",
+  "ate100": "79.7%"
+ },
+ {
+  "id": "sp6",
+  "falhas": "-",
+  "gz": 86.7,
+  "rtiles": 59.8,
+  "memApp": 564,
+  "memMalha": 5687,
+  "opt300": "3.94s/0",
+  "ate100": "85.0%"
+ },
+ {
+  "id": "sp7",
+  "falhas": "-",
+  "gz": 9.8,
+  "rtiles": 10.5,
+  "memApp": 126,
+  "memMalha": 911,
+  "opt300": "3.93s/0",
+  "ate100": "87.8%"
+ },
+ {
+  "id": "sp8",
+  "falhas": "-",
+  "gz": 37.1,
+  "rtiles": 35.8,
+  "memApp": 294,
+  "memMalha": 2210,
+  "opt300": "3.96s/0",
+  "ate100": "74.3%"
+ },
+ {
+  "id": "sp9",
+  "falhas": "-",
+  "gz": 52.2,
+  "rtiles": 34.3,
+  "memApp": 420,
+  "memMalha": 3264,
+  "opt300": "3.94s/0",
+  "ate100": "88.8%"
+ }
+]
