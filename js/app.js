@@ -4340,7 +4340,8 @@ document.getElementById('cardRetomarRota').style.display = 'none';
       const original = limparTextoEnderecoPdfV71(valor);
       if (!original || original.length < 4) return null;
 
-      const texto = original.replace(/\s+/g, ' ').trim();
+      // "2.130" = 2130 (ponto de milhar no número do imóvel)
+      const texto = original.replace(/\s+/g, ' ').trim().replace(/\b(\d{1,3})\.(\d{3})\b/g, '$1$2');
       const viaRegex = /(Rua|R\.?|Avenida|Av\.?|Alameda|Al\.?|Travessa|Tv\.?|Estrada|Est\.?|Rodovia|Rod\.?|Pra[cç]a|P[cç]\.?|Pca\.?|Largo|Lg\.?|Viela|Passagem|Comunidade|Beco|Servid[aã]o|Marginal|Ladeira|Via|Rodoanel|Acesso|Condom[ií]nio|Residencial|S[ií]tio|Fazenda|Ch[aá]cara)(?=\s)/i;
       const via = texto.match(viaRegex);
       const genericoSemTipo = !via &&
@@ -4409,8 +4410,10 @@ document.getElementById('cardRetomarRota').style.display = 'none';
       if (!/[A-Za-zÀ-ÿ]/.test(antesNumero)) return null;
       const tipoMatch = antesNumero.match(/^\s*(Rua|R\.?|Avenida|Av\.?|Alameda|Al\.?|Travessa|Tv\.?|Estrada|Est\.?|Rodovia|Rod\.?|Pra[cç]a|P[cç]\.?|Pca\.?|Largo|Lg\.?|Viela|Passagem|Comunidade|Beco|Servid[aã]o|Marginal|Ladeira|Via|Rodoanel|Acesso|Condom[ií]nio|Residencial|S[ií]tio|Fazenda|Ch[aá]cara)\s+/i);
       const tipo = normalizarTipoViaPdfV71(tipoMatch?.[1] || 'via');
-      const ruaBruta = tipoMatch ? antesNumero.slice(tipoMatch[0].length).trim() : antesNumero;
-      const tokensRua = removerAcentosPdfV71(ruaBruta)
+      // complemento ANTES do número ("Rua X, Apartamento 18, 2130") não faz parte do nome da rua
+      const ruaBruta = (tipoMatch ? antesNumero.slice(tipoMatch[0].length).trim() : antesNumero)
+        .replace(/(^|[\s,;\-])(?:ap|apt|apto|apartamento|bl|bloco|torre|sala|cj|conj|conjunto|andar|loja|casa|unid|unidade|fundos?|edif[ií]cio|pr[eé]dio)\b\.?\s*(?:n[º°o.]?\s*)?[A-Za-z]?\d*[A-Za-z]?\b/gi, '$1 ').replace(/[\s,;\-]+$/, '').trim();
+      const tokensRuaBrutos = removerAcentosPdfV71(ruaBruta)
         .toLowerCase()
         .replace(/[^a-z0-9 ]+/g, ' ')
         .split(/\s+/)
@@ -4418,6 +4421,8 @@ document.getElementById('cardRetomarRota').style.display = 'none';
         .filter(t => !['da','de','do','das','dos','e'].includes(t))
         .map(expandirTokenRuaPdfV71)
         .filter(Boolean);
+      // nome abreviado no meio ("Zacarias A. de Melo" = "Zacarias Alves de Melo"): no meio vale só a inicial; 1ª e última palavra inteiras
+      const tokensRua = tokensRuaBrutos.map((t, i, a) => (i > 0 && i < a.length - 1 && /^[a-z]/.test(t)) ? t[0] : t);
       if (!tokensRua.length) return null;
 
       const numero = String(escolhido.valor || '').toLowerCase().replace(/[^0-9a-z]/g, '');

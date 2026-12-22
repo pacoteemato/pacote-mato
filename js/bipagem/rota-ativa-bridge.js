@@ -41,7 +41,10 @@
   const semAcento = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
   function chaveFisicaBipagem(p) {
-    const endereco = semAcento(p?.logradouro || p?.enderecoFonte || p?.enderecoOriginal).replace(/\bn\s*[º°]\.?|\b(no|num|numero)\b\.?(?=\s*\d)|\bn\.(?=\s*\d)|[º°]/g, ' ');
+    let endereco = semAcento(p?.logradouro || p?.enderecoFonte || p?.enderecoOriginal).replace(/\bn\s*[º°]\.?|\b(no|num|numero)\b\.?(?=\s*\d)|\bn\.(?=\s*\d)|[º°]/g, ' ');
+    endereco = endereco.replace(/\b(\d{1,3})\.(\d{3})\b/g, '$1$2'); // "2.130" = 2130 (ponto de milhar)
+    // complemento (apartamento, bloco, casa, sala...) sai ANTES de achar o número: "Rua X 2130 Apartamento 18" é o 2130, não o 18
+    endereco = endereco.replace(/(^|[\s,;\-])(ap|apt|apto|apartamento|bl|bloco|cs|casa|sl|sala|lj|loja|torre|andar|cobertura|kitnet)\b\.?\s*(n\s*)?[a-z]?\d*[a-z]?\b/g, '$1 ').replace(/\b(fundos|frente|sobreloja|terreo)\b/g, ' ');
     const aposVirgula = endereco.match(/,\s*(\d+[a-z]?)\b/);
     const bruto = semAcento(p?.numero).replace(/[^a-z0-9]/g, '') || (aposVirgula || [])[1] || (endereco.match(/\s(\d+[a-z]?)\s*(?:$|[,\-])/) || [])[1] || '';
     const numero = bruto.replace(/^0+(?=\d)/, '');
@@ -53,9 +56,13 @@
       .replace(/\b(ap|apto|apartamento|casa|bloco|sala|loja|suite|fundos|frente)\b.*$/, '')
       .replace(/[^a-z0-9]+/g, ' ').trim().split(' ')
       .filter(t => t && !['da','de','do','das','dos','e'].includes(t))
-      .map(t => PALAVRAS[t] || t).join(' ');
+      .map(t => PALAVRAS[t] || t);
+    // nome abreviado no meio ("Zacarias A. de Melo" = "Zacarias Alves de Melo"): no meio do nome vale só a inicial; a 1ª e a última palavra ficam inteiras
+    const TIPO = /^(rua|avenida|travessa|alameda|praca|rodovia|estrada|largo|vila|viela|beco|via|jardim)$/;
+    const ini = TIPO.test(rua[0] || '') ? 1 : 0, nomeRua = rua.slice(ini);
+    const ruaChave = [...rua.slice(0, ini), ...nomeRua.map((t, i) => (i > 0 && i < nomeRua.length - 1 && /^[a-z]/.test(t)) ? t[0] : t)].join(' ');
     const cidade = semAcento(p?.cidade).replace(/[^a-z0-9]+/g, '');
-    return rua ? `${rua}_${numero}${cidade ? '_' + cidade : ''}` : `parada_${String(p?.id || '')}`;
+    return ruaChave ? `${ruaChave}_${numero}${cidade ? '_' + cidade : ''}` : `parada_${String(p?.id || '')}`;
   }
 
   function nomeFisicoBipagem(p) {

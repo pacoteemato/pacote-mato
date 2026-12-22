@@ -21,6 +21,7 @@
     /* nada de rolar a tela: só libera enquanto o teclado está aberto no campo do código */
     html:has(body.so-trava:not(.so-digitando)),body.so-trava:not(.so-digitando){overflow:hidden!important;overscroll-behavior:none}
     body.so-trava:not(.so-digitando){height:100dvh!important}
+    #inputManual.so-busca-topo{display:block;width:100%;box-sizing:border-box;margin:0 0 10px!important;padding:12px 14px!important;font-size:.95rem!important;border-radius:14px!important}
     body.so-trava #bipagemScannerView,body.so-trava #elCameraViewport,body.so-trava #reader{touch-action:none}
     body:not(.so-cam) #soLogo{display:none}
     /* tela de boas-vindas antes de carregar a rota */
@@ -412,6 +413,8 @@
   function buscaManual() {
     const campo = $('inputManual'); if (!campo) return;
     campo.placeholder = 'Digite o código ou os 4 últimos números';
+    // fica no TOPO da tela de bipagem (acima dos contadores): o teclado do celular não cobre o campo
+    const area = $('areaExecucao'); if (area && area.firstElementChild !== campo) { area.insertBefore(campo, area.firstChild); campo.classList.add('so-busca-topo'); }
     campo.setAttribute('inputmode', 'text');
     campo.addEventListener('focus', () => doc.body.classList.add('so-digitando'));
     campo.addEventListener('blur', () => { doc.body.classList.remove('so-digitando'); setTimeout(() => { global.scrollTo(0, 0); ajustar(); }, 250); });
