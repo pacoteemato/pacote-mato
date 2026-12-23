@@ -176,6 +176,8 @@
     #soConf.so-perigo .so-sim{border-color:#e7c4c0;color:#b3261e}
     @keyframes so-cf{from{opacity:0}}@keyframes so-cs{from{transform:translateY(40px)}}@media (prefers-reduced-motion:reduce){#soConf,#soConf .so-cx{animation:none}}
     #soBkSalvar,#soBkRest,#soBkApagar,#soSugAbrir{border:1.5px solid #bfe0cd;background:#fff;color:#05803a;border-radius:14px;padding:12px;font:800 .88rem system-ui,Roboto,sans-serif}#soBkApagar{border-color:#e7c4c0;color:#b3261e}
+    #soCfg{display:grid;gap:14px;margin-top:14px;padding-bottom:40px}#soCfg .settings-card{margin:0;padding:18px;border:1px solid #dcebe4;border-radius:22px;background:#fff;min-width:0}
+    #soCfg .settings-card-head strong{font-size:1rem;color:#10241a}#soCfg .settings-card-head span{font-size:.82rem;color:#475569}#soCfg label{font-size:.82rem;color:#475569}#soCfg .segmented-btn{min-height:48px;font-size:.92rem;font-weight:700}
     #soVozes .so-vg{margin:14px 2px 8px;color:#5c6f64;font:700 .78rem system-ui,Roboto,sans-serif}
     #soVozes .so-vl{border:1px solid #dbe8e0;border-radius:16px;overflow:hidden;background:#fff}#soVozes [role=radiogroup]{margin-bottom:16px}
     #soVozes .so-vz{border-radius:0!important;display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:12px 14px;border:0;border-top:1px solid #edf3ef;background:#fff;color:#10241a;text-align:left;font-family:system-ui,Roboto,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -411,19 +413,27 @@
     const el = $('soBkInfo'); if (!el) return; const em = Number(LS.getItem('so_backup_em') || 0);
     el.textContent = em ? 'Último backup: ' + new Date(em).toLocaleString('pt-BR') : 'Ainda não há backup nesta conta.';
   }
+  /* Os cartões ficam na tela que o menu lateral abre em "Configurações" (#bipagemConfigView); #moduloConfiguracoes não abre nesta versão. */
+  function areaConfig() {
+    let area = $('soCfg'); if (area) return area;
+    const vista = $('bipagemConfigView'); if (!vista) return null;
+    vista.querySelector('.bipagem-config-note')?.remove();
+    area = doc.createElement('div'); area.id = 'soCfg'; vista.appendChild(area);
+    return area;
+  }
   function cartaoBackup() {
-    const alvo = $('voice_mudo'); const sec = alvo && alvo.closest('.settings-card'); if (!sec || $('soBkCard')) return;
+    const area = areaConfig(); if (!area || $('soBkCard')) return;
     const card = doc.createElement('section'); card.className = 'settings-card'; card.id = 'soBkCard';
     card.innerHTML = '<div class="settings-card-head"><strong>Backup na nuvem</strong><span>Guarda seu histórico na sua conta Google do Radian. Útil se trocar de celular.</span></div><div id="soBkInfo" style="font-size:.82rem;color:#5b6b61;margin:0 0 10px"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="soBkSalvar" class="segmented-btn" style="flex:1">Salvar agora</button><button type="button" id="soBkRest" class="segmented-btn" style="flex:1">Restaurar</button></div><button type="button" id="soBkApagar" class="segmented-btn" style="width:100%;margin-top:8px">Apagar backup da nuvem</button>';
-    sec.after(card); $('soBkSalvar').onclick = async () => { await fazerBackup(false); desenharBackup(); }; $('soBkRest').onclick = restaurarBackup; $('soBkApagar').onclick = apagarBackup; desenharBackup();
+    area.prepend(card); $('soBkSalvar').onclick = async () => { await fazerBackup(false); desenharBackup(); }; $('soBkRest').onclick = restaurarBackup; $('soBkApagar').onclick = apagarBackup; desenharBackup();
   }
   /* Backup automático: no máximo 1 vez por dia, quando o app abre */
   function backupAutomatico() { const em = Number(LS.getItem('so_backup_em') || 0); if (Date.now() - em > 24 * 3600 * 1000) setTimeout(() => fazerBackup(true), 20000); }
   function cartaoSugestao() {
-    const alvo = $('voice_mudo'); const sec = alvo && alvo.closest('.settings-card'); if (!sec || $('soSugCard')) return;
+    const area = areaConfig(); if (!area || $('soSugCard')) return;
     const card = doc.createElement('section'); card.className = 'settings-card'; card.id = 'soSugCard';
     card.innerHTML = '<div class="settings-card-head"><strong>Sua opinião</strong><span>Conte o que podemos melhorar no Radian</span></div><button type="button" id="soSugAbrir" class="segmented-btn" style="width:100%">Enviar sugestão</button>';
-    (($('soVozes') || sec)).after(card); $('soSugAbrir').onclick = abrirSugestao;
+    const bk = $('soBkCard'); if (bk) bk.after(card); else area.prepend(card); $('soSugAbrir').onclick = abrirSugestao;
   }
   /* Nome próprio de cada opção de voz; o tom e a origem ficam na linha de baixo */
   const NOMES_VOZ = { Feminina: ['Helena', 'Clarice', 'Lívia', 'Marina', 'Beatriz', 'Aurora', 'Sofia', 'Cecília', 'Isadora'], Masculina: ['Ricardo', 'Augusto', 'Heitor', 'Otávio', 'Vicente', 'André', 'Leonardo', 'Murilo', 'Rafael'] };
@@ -437,7 +447,7 @@
   }
   function escolhaDeVoz() {
     if (!global.Android || typeof global.Android.listarVozesRadian !== 'function') return;
-    const alvo = $('voice_mudo'); const sec = alvo && alvo.closest('.settings-card'); if (!sec) return;
+    const area = areaConfig(); if (!area) return;
     const velho = $('soVozes');
     let lista = []; try { lista = JSON.parse(global.Android.listarVozesRadian() || '[]'); } catch (_) {}
     if (!lista.length) { if ((escolhaDeVoz.t = (escolhaDeVoz.t || 0) + 1) < 10) setTimeout(escolhaDeVoz, 2000); return; } /* a voz do aparelho pode demorar a ficar pronta */
@@ -450,7 +460,7 @@
       '<div role="radiogroup" aria-label="Voz da bipagem">' + [['Principal', 'Voz principal'], ['Feminina', 'Vozes femininas'], ['Masculina', 'Vozes masculinas'], ['Outra', 'Outras vozes']].map(g => { const l = ops.map((o, k) => o.grupo !== g[0] ? '' : '<button type="button" class="so-vz' + (k === sel ? ' on' : '') + '" role="radio" aria-checked="' + (k === sel) + '" data-k="' + k + '"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></i><span><b>' + esc(o.nome) + '</b><small>' + esc(o.sub) + '</small></span><em aria-hidden="true"></em></button>').join(''); return l && '<h4 class="so-vg">' + g[1] + '</h4><div class="so-vl">' + l + '</div>'; }).join('') + '</div>' +
       (ops.length ? '<label for="soVozVel">Velocidade</label><select id="soVozVel" class="pemato-field">' + opt(0.8, 'Lenta', vel) + opt(1, 'Normal', vel) + opt(1.25, 'Rápida', vel) + '</select>' : '') +
       (ops.length && !poucas ? '<label for="soVozTom" style="display:block;margin-top:10px">Tom</label><select id="soVozTom" class="pemato-field">' + opt(0.8, 'Grave', tom) + opt(1, 'Normal', tom) + opt(1.2, 'Agudo', tom) + '</select>' : '');
-    if (velho) velho.replaceWith(card); else sec.after(card);
+    if (velho) velho.replaceWith(card); else area.prepend(card);
     const aplicar = () => { const o = ops[sel]; if (!o) return; const v = Number($('soVozVel').value) || 1, t = $('soVozTom') ? Number($('soVozTom').value) : o.tom; LS.setItem('so_voz_vel', String(v)); LS.setItem('so_voz_tom', String(t)); try { global.Android.escolherVozRadian(o.n, v, t); } catch (_) {} };
     card.querySelectorAll('.so-vz').forEach(b => { b.onclick = () => { sel = Number(b.dataset.k); card.querySelectorAll('.so-vz').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); }); aplicar(); }; });
     ['soVozVel', 'soVozTom'].forEach(id => { if ($(id)) $(id).onchange = aplicar; });
