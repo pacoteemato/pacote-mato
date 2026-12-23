@@ -472,8 +472,18 @@
     // o campo fica abaixo da câmera; com o teclado aberto a tela sobe para ele continuar à vista
     const subir = () => { if (doc.activeElement === campo) campo.scrollIntoView({ block: 'center' }); };
     campo.addEventListener('focus', () => { doc.body.classList.add('so-digitando'); [60, 350, 700].forEach(t => setTimeout(subir, t)); });
-    (global.visualViewport || global).addEventListener('resize', subir);
-    campo.addEventListener('blur', () => { doc.body.classList.remove('so-digitando'); setTimeout(() => { global.scrollTo(0, 0); ajustar(); }, 250); });
+    // Enter (ou "Ir" do teclado): fecha o teclado e a tela volta ao normal sozinha, sem precisar tocar nela
+    const fechar = () => setTimeout(() => campo.blur(), 0);
+    campo.addEventListener('keydown', e => { if (e.key === 'Enter' || e.keyCode === 13) fechar(); });
+    // teclado fechado pelo botão voltar do celular: o campo continua com foco, então solta quando a tela volta à altura toda
+    const altura = () => (global.visualViewport ? global.visualViewport.height : global.innerHeight); let cheia = 0, abriu = false;
+    campo.addEventListener('focus', () => { cheia = altura(); abriu = false; });
+    (global.visualViewport || global).addEventListener('resize', () => {
+      if (doc.activeElement !== campo) return;
+      const h = altura(); if (h < cheia - 120) abriu = true; else if (abriu && h > cheia - 60) { campo.blur(); return; }
+      subir();
+    });
+    campo.addEventListener('blur', () => { doc.body.classList.remove('so-digitando'); [0, 250, 600].forEach(t => setTimeout(() => { if (doc.activeElement === campo) return; global.scrollTo(0, 0); ajustar(); }, t)); });
     campo.addEventListener('change', e => {
       const v = campo.value.trim().toUpperCase().replace(/\s+/g, '');
       if (!v || /^BR\d{12}[A-Z0-9]$/.test(v) || v.length < 4) return; // código inteiro: segue o fluxo normal do app

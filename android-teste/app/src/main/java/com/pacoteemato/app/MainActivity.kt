@@ -2014,62 +2014,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                         return true;
                     };
 
-                    /*
-                     * Fala da parada apÃ³s bipagem.
-                     */
-                    window.falarParada = function(
-                        num,
-                        ehDuplo,
-                        stopOutro
-                    ) {
-
-                        var preferencia =
-                            localStorage.getItem('voz_preferida') ||
-                            'navegacao_feminina';
-
-                        if (preferencia === 'mudo') {
-                            return;
-                        }
-
-                        var lang =
-                            localStorage.getItem('idioma_preferido') ||
-                            'pt';
-
-                        var frase =
-                            String(num);
-
-                        if (ehDuplo) {
-
-                            var outra =
-                                stopOutro
-                                    ? String(stopOutro).replace('P', '')
-                                    : '';
-
-                            if (lang === 'en') {
-
-                                frase +=
-                                    '. Attention. Same address as stop ' +
-                                    outra +
-                                    '.';
-
-                            } else if (lang === 'es') {
-
-                                frase +=
-                                    '. AtenciÃ³n. Misma direcciÃ³n que la parada ' +
-                                    outra +
-                                    '.';
-
-                            } else {
-
-                                frase +=
-                                    '. AtenÃ§Ã£o. Mesmo endereÃ§o da parada ' +
-                                    outra +
-                                    '.';
-                            }
-                        }
-
-                        Android.falar(frase);
-                    };
+                    /* A fala da parada fica só no js/app.js (falarParada): ele sabe quando a parada é múltipla e fala "Atenção". Não trocar aqui. */
 
                     /*
                      * MantÃ©m o botÃ£o de voz do site funcionando.
