@@ -31,6 +31,8 @@ const funcoes = [...new Set([...fonte.matchAll(/@JavascriptInterface\s+(?:@\w+(?
     confere('Parada múltipla fala "Atenção" no app da loja', m.frase === '7. Atenção.' && n.frase === '8. Atenção.', m.frase + ' / ' + n.frase);
     confere('Parada simples fala só o número', s.frase === '9', s.frase);
     const vozes = await pagina('Android.listarVozesRadian()'); confere('Nenhuma voz de Portugal', !/Portugal|pt-pt/i.test(vozes));
+    const lista = await pagina('[...document.querySelectorAll("#soVozes .so-vz")].map(b => b.querySelector("b").textContent + " = " + b.querySelector("small").textContent).join(" ; ")');
+    confere('Lista de vozes na tela: curta e com nome certo', lista === 'Helena = Voz feminina ; Ricardo = Voz masculina ; Clarice = Voz feminina' || lista === 'Helena = Voz feminina ; Clarice = Voz feminina ; Ricardo = Voz masculina', lista);
   }
   fs.writeFileSync('relatorios/loja.png', execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64 << 20 }));
   const log = adb('logcat', '-d'); fs.writeFileSync('relatorios/logcat.txt', log);

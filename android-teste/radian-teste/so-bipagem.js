@@ -438,15 +438,19 @@
     card.innerHTML = '<div class="settings-card-head"><strong>Sua opinião</strong><span>Conte o que podemos melhorar no Radian</span></div><button type="button" id="soSugAbrir" class="segmented-btn" style="width:100%">Enviar sugestão</button>';
     const bk = $('soBkCard'); if (bk) bk.after(card); else area.prepend(card); $('soSugAbrir').onclick = abrirSugestao;
   }
-  /* Nome próprio de cada opção de voz; o tom e a origem ficam na linha de baixo */
-  const NOMES_VOZ = { Feminina: ['Helena', 'Clarice', 'Lívia', 'Marina', 'Beatriz', 'Aurora', 'Sofia', 'Cecília', 'Isadora'], Masculina: ['Ricardo', 'Augusto', 'Heitor', 'Otávio', 'Vicente', 'André', 'Leonardo', 'Murilo', 'Rafael'] };
-  /* A voz principal (a que o app sempre usou) vem primeiro. Se o aparelho tiver poucas vozes (até 3), cada uma ganha também um tom grave e um agudo. */
+  /* Lista curta: uma linha por voz de verdade, no máximo 2 de mulher e 2 de homem. O nome segue o som da voz (mulher ou homem). */
+  const NOMES_VOZ = { Feminina: ['Helena', 'Clarice', 'Marina'], Masculina: ['Ricardo', 'Augusto', 'Heitor'] };
   function opcoesDeVoz(lista) {
-    const tons = lista.length <= 3 ? [[1, 'Tom natural'], [0.8, 'Tom grave'], [1.2, 'Tom agudo']] : [[1, '']], usados = {};
-    return lista.slice().sort((x, y) => (y.p ? 1 : 0) - (x.p ? 1 : 0)).flatMap(v => tons.map(t => {
-      const genero = (/^(Feminina|Masculina)/.exec(String(v.r || '')) || [])[1] || 'Outra', k = usados[genero] = (usados[genero] || 0) + 1, principal = !!v.p && t[0] === 1;
-      return { n: v.n, tom: t[0], a: !!v.a, principal, grupo: principal ? 'Principal' : genero, nome: (NOMES_VOZ[genero] || [])[k - 1] || (principal ? 'Voz padrão' : 'Voz ' + k), sub: [principal ? '' : t[1], 'Português do Brasil'].filter(Boolean).join(' · ') };
-    }));
+    const genero = v => (/^(Feminina|Masculina)/.exec(String(v.r || '')) || [])[1] || 'Outra', cabem = { Feminina: 2, Masculina: 2, Outra: 0 };
+    if (!lista.some(v => genero(v) !== 'Outra')) cabem.Outra = 2; // aparelho que não diz se a voz é de homem ou de mulher
+    const ordem = lista.slice().sort((x, y) => (y.p ? 1 : 0) - (x.p ? 1 : 0)), fica = new Set(ordem.filter(v => v.p || v.a)); // a principal e a que está em uso sempre aparecem
+    fica.forEach(v => { cabem[genero(v)]--; });
+    ordem.forEach(v => { if (!fica.has(v) && cabem[genero(v)] > 0) { cabem[genero(v)]--; fica.add(v); } });
+    const usados = {};
+    return ordem.filter(v => fica.has(v)).map(v => {
+      const g = genero(v), k = usados[g] = (usados[g] || 0) + 1, principal = !!v.p;
+      return { n: v.n, a: !!v.a, principal, grupo: principal ? 'Principal' : g, nome: (NOMES_VOZ[g] || [])[k - 1] || (principal ? 'Voz padrão' : 'Voz ' + k), sub: g === 'Outra' ? 'Português do Brasil' : 'Voz ' + g.toLowerCase() };
+    });
   }
   function escolhaDeVoz() {
     if (!global.Android || typeof global.Android.listarVozesRadian !== 'function') return;
@@ -455,16 +459,16 @@
     let lista = []; try { lista = JSON.parse(global.Android.listarVozesRadian() || '[]'); } catch (_) {}
     if (!lista.length) { if ((escolhaDeVoz.t = (escolhaDeVoz.t || 0) + 1) < 10) setTimeout(escolhaDeVoz, 2000); return; } /* a voz do aparelho pode demorar a ficar pronta */
     if (velho && velho.dataset.q === String(lista.length)) return; /* só refaz se apareceram vozes novas */
-    const vel = Number(LS.getItem('so_voz_vel')) || 1, tom = Number(LS.getItem('so_voz_tom')) || 1, ops = opcoesDeVoz(lista), poucas = lista.length <= 3;
+    const vel = Number(LS.getItem('so_voz_vel')) || 1, tom = Number(LS.getItem('so_voz_tom')) || 1, ops = opcoesDeVoz(lista);
     const card = doc.createElement('section'); card.className = 'settings-card'; card.id = 'soVozes'; card.dataset.q = String(lista.length);
     const opt = (v, t, at) => '<option value="' + v + '"' + (Math.abs(at - v) < 0.01 ? ' selected' : '') + '>' + t + '</option>';
-    let sel = ops.findIndex(o => o.a && (!poucas || Math.abs(o.tom - tom) < 0.05)); if (sel < 0) sel = Math.max(0, ops.findIndex(o => o.a));
+    let sel = Math.max(0, ops.findIndex(o => o.a));
     card.innerHTML = '<div class="settings-card-head"><strong>Voz da bipagem</strong><span>Toque para ouvir. A voz marcada é a que o app usa.</span></div>' +
       '<div role="radiogroup" aria-label="Voz da bipagem">' + [['Principal', 'Voz principal'], ['Feminina', 'Vozes femininas'], ['Masculina', 'Vozes masculinas'], ['Outra', 'Outras vozes']].map(g => { const l = ops.map((o, k) => o.grupo !== g[0] ? '' : '<button type="button" class="so-vz' + (k === sel ? ' on' : '') + '" role="radio" aria-checked="' + (k === sel) + '" data-k="' + k + '"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></i><span><b>' + esc(o.nome) + '</b><small>' + esc(o.sub) + '</small></span><em aria-hidden="true"></em></button>').join(''); return l && '<h4 class="so-vg">' + g[1] + '</h4><div class="so-vl">' + l + '</div>'; }).join('') + '</div>' +
       (ops.length ? '<label for="soVozVel">Velocidade</label><select id="soVozVel" class="pemato-field">' + opt(0.8, 'Lenta', vel) + opt(1, 'Normal', vel) + opt(1.25, 'Rápida', vel) + '</select>' : '') +
-      (ops.length && !poucas ? '<label for="soVozTom" style="display:block;margin-top:10px">Tom</label><select id="soVozTom" class="pemato-field">' + opt(0.8, 'Grave', tom) + opt(1, 'Normal', tom) + opt(1.2, 'Agudo', tom) + '</select>' : '');
+      (ops.length ? '<label for="soVozTom" style="display:block;margin-top:10px">Tom</label><select id="soVozTom" class="pemato-field">' + opt(0.8, 'Grave', tom) + opt(1, 'Normal', tom) + opt(1.2, 'Agudo', tom) + '</select>' : '');
     if (velho) velho.replaceWith(card); else area.prepend(card);
-    const aplicar = () => { const o = ops[sel]; if (!o) return; const v = Number($('soVozVel').value) || 1, t = $('soVozTom') ? Number($('soVozTom').value) : o.tom; LS.setItem('so_voz_vel', String(v)); LS.setItem('so_voz_tom', String(t)); try { global.Android.escolherVozRadian(o.n, v, t); } catch (_) {} };
+    const aplicar = () => { const o = ops[sel]; if (!o) return; const v = Number($('soVozVel').value) || 1, t = Number($('soVozTom').value) || 1; LS.setItem('so_voz_vel', String(v)); LS.setItem('so_voz_tom', String(t)); try { global.Android.escolherVozRadian(o.n, v, t); } catch (_) {} };
     card.querySelectorAll('.so-vz').forEach(b => { b.onclick = () => { sel = Number(b.dataset.k); card.querySelectorAll('.so-vz').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); }); aplicar(); }; });
     ['soVozVel', 'soVozTom'].forEach(id => { if ($(id)) $(id).onchange = aplicar; });
   }

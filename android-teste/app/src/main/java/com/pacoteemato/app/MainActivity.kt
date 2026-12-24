@@ -1014,8 +1014,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             val atual = (lista.firstOrNull { it.first == salva } ?: lista.firstOrNull())?.first
             for ((n, v) in lista) {
                 val rotulo = when {
-                    n.contains("-afs-") || n.contains("-pta-") || n.contains("-ptb-") || n.contains("female", true) || n.contains("SMTf", true) -> "Feminina " + (++f)
-                    n.contains("-ptd-") || n.contains("-pte-") || n.contains("-ptc-") || n.contains("-male", true) || n.contains("SMTm", true) -> "Masculina " + (++m)
+                    n.contains("-afs-") || n.contains("-pte-") || n.contains("female", true) || n.contains("SMTf", true) -> "Feminina " + (++f)
+                    n.contains("-ptd-") || n.contains("-male", true) || n.contains("SMTm", true) -> "Masculina " + (++m)
                     else -> "Voz " + (++o)
                 }
                 arr.put(JSONObject().put("n", n).put("r", rotulo).put("a", n == atual).put("p", vozPrincipal?.name == n))
@@ -1516,13 +1516,13 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tts.setSpeechRate(1.0f)
         tts.setPitch(1.0f)
 
-        // Voz feminina (a mesma do Google Maps/Waze): no motor do Google ela é a "afs"; as masculinas são "ptd" e "pte".
+        // Voz feminina (a mesma do Google Maps/Waze): no motor do Google "afs" e "pte" são de mulher; só a "ptd" é de homem.
         try {
             val todas = tts.voices?.filter { vozDoBrasil(it) && (it.locale.language == "pt" || it.locale.language == "por") } ?: emptyList()
             val locais = todas.filter { !it.isNetworkConnectionRequired }
             val escolhida = (locais + todas).firstOrNull { it.name.contains("-afs-") }
                 ?: (locais + todas).firstOrNull { it.name.contains("-pta-") }
-                ?: (locais + todas).firstOrNull { !it.name.contains("-ptd-") && !it.name.contains("-pte-") }
+                ?: (locais + todas).firstOrNull { !it.name.contains("-ptd-") }
             if (escolhida != null) tts.voice = escolhida
         } catch (_: Exception) {
         }
