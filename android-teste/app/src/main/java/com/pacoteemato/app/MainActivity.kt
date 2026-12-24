@@ -1017,7 +1017,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     n.contains("-afs-") || n.contains("-pta-") || n.contains("-ptb-") || n.contains("female", true) || n.contains("SMTf", true) -> "Feminina " + (++f)
                     n.contains("-ptd-") || n.contains("-pte-") || n.contains("-ptc-") || n.contains("-male", true) || n.contains("SMTm", true) -> "Masculina " + (++m)
                     else -> "Voz " + (++o)
-                } + if (v.locale.country == "PT" || v.locale.country == "PRT") " (Portugal)" else ""
+                }
                 arr.put(JSONObject().put("n", n).put("r", rotulo).put("a", n == atual).put("p", vozPrincipal?.name == n))
             }
             return arr.toString()
@@ -1065,6 +1065,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 }
             }
         }
+
+        @JavascriptInterface
+        fun versaoDoApp(): String = BuildConfig.VERSION_NAME
 
         @JavascriptInterface
         fun vozDisponivel(): Boolean {
@@ -1500,12 +1503,22 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         tts.setAudioAttributes(atributosDeVoz())
 
+        // Só para o teste no emulador (desligado no celular): registra cada pedaço que a voz realmente falou.
+        if (android.util.Log.isLoggable("RADIAN_VOZ", android.util.Log.DEBUG)) tts.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+            override fun onStart(id: String?) { android.util.Log.d("RADIAN_VOZ", "comecou " + id) }
+            override fun onDone(id: String?) { android.util.Log.d("RADIAN_VOZ", "terminou " + id) }
+            @Deprecated("Deprecated in Java")
+            override fun onError(id: String?) { android.util.Log.d("RADIAN_VOZ", "erro " + id) }
+            override fun onStop(id: String?, cortada: Boolean) { android.util.Log.d("RADIAN_VOZ", "cortada " + id) }
+            override fun onRangeStart(id: String?, inicio: Int, fim: Int, quadro: Int) { android.util.Log.d("RADIAN_VOZ", "pedaco " + inicio + "-" + fim + " " + id) }
+        })
+
         tts.setSpeechRate(1.0f)
         tts.setPitch(1.0f)
 
         // Voz feminina (a mesma do Google Maps/Waze): no motor do Google ela é a "afs"; as masculinas são "ptd" e "pte".
         try {
-            val todas = tts.voices?.filter { it.locale.language == "pt" && it.locale.country == "BR" } ?: emptyList()
+            val todas = tts.voices?.filter { vozDoBrasil(it) && (it.locale.language == "pt" || it.locale.language == "por") } ?: emptyList()
             val locais = todas.filter { !it.isNetworkConnectionRequired }
             val escolhida = (locais + todas).firstOrNull { it.name.contains("-afs-") }
                 ?: (locais + todas).firstOrNull { it.name.contains("-pta-") }
@@ -1542,15 +1555,21 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     /** A voz que o app sempre usou; é a primeira da lista e a que vale para quem nunca escolheu outra. */
     private var vozPrincipal: android.speech.tts.Voice? = null
 
-    /** Vozes em português que já funcionam neste aparelho, sem baixar nada e sem internet; uma por pessoa. */
+    /** Só voz do Brasil: alguns motores escrevem o país como "BR", outros como "BRA". */
+    private fun vozDoBrasil(v: android.speech.tts.Voice): Boolean {
+        val pais = v.locale.country.uppercase(Locale.ROOT)
+        return pais == "BR" || pais == "BRA" || (pais.isEmpty() && Regex("(pt|por)[-_]br", RegexOption.IGNORE_CASE).containsMatchIn(v.name))
+    }
+
+    /** Vozes brasileiras que já funcionam neste aparelho, sem baixar nada e sem internet; uma por pessoa. */
     private fun vozesPortugues(tts: TextToSpeech): List<android.speech.tts.Voice> = try {
         val prontas = (tts.voices ?: emptySet()).filter {
-            (it.locale.language == "pt" || it.locale.language == "por") && !it.isNetworkConnectionRequired &&
+            (it.locale.language == "pt" || it.locale.language == "por") && vozDoBrasil(it) && !it.isNetworkConnectionRequired &&
                 it.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) != true
         }.sortedBy { it.name }.distinctBy { vozBase(it.name) }
         // "pt-BR-language" é só um atalho para uma das outras vozes
         prontas.filter { !it.name.endsWith("-language", true) }.ifEmpty { prontas }
-            .sortedWith(compareBy({ it.locale.country == "PT" || it.locale.country == "PRT" }, { it.name }))
+            .sortedBy { it.name }
     } catch (_: Exception) { emptyList() }
 
     /** Voz principal primeiro, depois as outras do aparelho e as do motor do Google (nome com "google:"). */
@@ -1579,7 +1598,21 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun aplicarPreferenciaDeVoz() {
-        val nome = preferenciaVoz.getString("nome", null)
+        var nome = preferenciaVoz.getString("nome", null)
+        // quem tinha escolhido uma voz de Portugal volta para a voz principal
+        val salva = nome
+        if (salva != null) try {
+            val doExtra = salva.startsWith(marcaExtra)
+            val voz = (if (doExtra) ttsExtra else textToSpeech)?.voices?.firstOrNull { it.name == salva.removePrefix(marcaExtra) }
+            if (voz != null && !vozDoBrasil(voz)) { preferenciaVoz.edit().remove("nome").apply(); nome = null }
+        } catch (_: Exception) {
+        }
+        // a voz principal do aparelho não é brasileira, mas o motor do Google tem uma que é: usa essa
+        val principal = vozPrincipal
+        if (nome == null && ttsExtraPronto && principal != null && !vozDoBrasil(principal)) {
+            nome = vozesParaEscolher().firstOrNull { it.first.startsWith(marcaExtra) }?.first
+            if (nome != null) preferenciaVoz.edit().putString("nome", nome).apply()
+        }
         for (tts in listOfNotNull(textToSpeech, ttsExtra.takeIf { ttsExtraPronto })) {
             try {
                 val doExtra = tts === ttsExtra
@@ -1618,6 +1651,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         try {
 
             val id = "pacote_emato_${System.nanoTime()}"
+            if (android.util.Log.isLoggable("RADIAN_VOZ", android.util.Log.DEBUG)) android.util.Log.d("RADIAN_VOZ", "frase [" + frase + "] voz " + tts.voice?.name + " " + id)
             val extra = ttsExtra.takeIf { ttsExtraPronto && preferenciaVoz.getString("nome", null)?.startsWith(marcaExtra) == true }
             ultimaFala = if (extra != null) id to frase else null
             if (extra != null) {

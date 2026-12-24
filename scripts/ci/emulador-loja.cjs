@@ -14,7 +14,7 @@ async function pagina(expr) {
 const fonte = fs.readdirSync('android-teste/app/src/main/java/com/pacoteemato/app').filter(n => n.endsWith('.kt')).map(n => fs.readFileSync('android-teste/app/src/main/java/com/pacoteemato/app/' + n, 'utf8')).join('\n');
 const funcoes = [...new Set([...fonte.matchAll(/@JavascriptInterface\s+(?:@\w+(?:\([^)]*\))?\s+)*fun\s+(\w+)/g)].map(m => m[1]))];
 (async () => {
-  fs.mkdirSync('relatorios', { recursive: true }); adb('install', '-r', apk); sh('logcat -c'); sh('am start -n ' + P + '/com.pacoteemato.app.MainActivity');
+  fs.mkdirSync('relatorios', { recursive: true }); adb('install', '-r', apk); sh('setprop log.tag.RADIAN_VOZ DEBUG'); sh('logcat -c'); sh('am start -n ' + P + '/com.pacoteemato.app.MainActivity');
   let pronta = false; for (let i = 0; i < 40 && !pronta; i++) { await espera(3000); try { adb('forward', 'tcp:9222', 'localabstract:webview_devtools_remote_' + sh('pidof ' + P).trim()); pronta = await pagina('document.readyState') === 'complete'; } catch (_) {} }
   confere('App da loja abre e a página carrega', pronta); await espera(8000);
   if (pronta) {
@@ -22,6 +22,15 @@ const funcoes = [...new Set([...fonte.matchAll(/@JavascriptInterface\s+(?:@\w+(?
     confere('Funções do Android visíveis para a tela (' + (funcoes.length - falta.length) + ' de ' + funcoes.length + ')', !falta.length && funcoes.length > 10, falta.join(', '));
     confere('Tela de entrada montada', await pagina('!!document.getElementById("soEntrar")'));
     confere('Leitor de PDF carrega', await pagina('typeof pdfjsLib === "object" && typeof processarCodigo === "function"'));
+  }
+  if (pronta) { // bipa de verdade no app da loja (rota inventada) e confere a frase que sai do Android
+    const bipe = async c => { await pagina('processarCodigo(' + JSON.stringify(c) + '); 1'); await espera(9000); const l = adb('logcat', '-d', '-s', 'RADIAN_VOZ:D').split('\n').filter(x => /frase \[/.test(x)).pop() || ''; const id = (/(pacote_emato_\d+)/.exec(l) || [])[1]; const p = id ? adb('logcat', '-d', '-s', 'RADIAN_VOZ:D').split('\n').filter(x => x.includes(id)).map(x => x.replace(/^.*RADIAN_VOZ: /, '')) : []; console.log('  ' + (p.join(' | ') || 'nada falado')); return { frase: (/frase \[(.*?)\]/.exec(l) || [])[1] || '', p }; };
+    console.log('vozes:', await pagina('Android.listarVozesRadian()'), '| versão:', await pagina('Android.versaoDoApp()'));
+    await pagina(`(() => { const A = 'BR111111111111A', B = 'BR222222222222B', C = 'BR333333333333C'; mapaRotas = { 'rua inventada|10': [A, B], 'rua exemplo|20': [C] }; entregasOriginaisPorEndereco = { 'rua inventada|10': [7, 8], 'rua exemplo|20': [9] }; entregaOriginalPorPacote = { [A]: 7, [B]: 8, [C]: 9 }; stopCorrespondente = { [A]: 1, [B]: 1, [C]: 2 }; nomeExibicao = { 'rua inventada|10': 'Rua Inventada, 10', 'rua exemplo|20': 'Rua Exemplo, 20' }; todosPacotes = new Set([A, B, C, 'BR444444444444D']); pacotesBipados = new Set(); return 1; })()`);
+    const m = await bipe('BR111111111111A'), n = await bipe('BR222222222222B'), s = await bipe('BR333333333333C');
+    confere('Parada múltipla fala "Atenção" no app da loja', m.frase === '7. Atenção.' && n.frase === '8. Atenção.', m.frase + ' / ' + n.frase);
+    confere('Parada simples fala só o número', s.frase === '9', s.frase);
+    const vozes = await pagina('Android.listarVozesRadian()'); confere('Nenhuma voz de Portugal', !/Portugal|pt-pt/i.test(vozes));
   }
   fs.writeFileSync('relatorios/loja.png', execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64 << 20 }));
   const log = adb('logcat', '-d'); fs.writeFileSync('relatorios/logcat.txt', log);

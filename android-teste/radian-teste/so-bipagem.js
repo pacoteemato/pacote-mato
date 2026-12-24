@@ -419,6 +419,9 @@
     const vista = $('bipagemConfigView'); if (!vista) return null;
     vista.querySelector('.bipagem-config-note')?.remove();
     area = doc.createElement('div'); area.id = 'soCfg'; vista.appendChild(area);
+    /* número da versão no fim da tela, para saber se o celular já atualizou */
+    let versao = ''; try { versao = global.Android?.versaoDoApp?.() || ''; } catch (_) {}
+    if (versao) { const p = doc.createElement('p'); p.id = 'soVersao'; p.textContent = 'Radian · versão ' + versao; p.style.cssText = 'text-align:center;color:#5c6f64;font:600 .82rem system-ui,Roboto,sans-serif;margin:4px 0 0'; area.appendChild(p); }
     return area;
   }
   function cartaoBackup() {
@@ -442,7 +445,7 @@
     const tons = lista.length <= 3 ? [[1, 'Tom natural'], [0.8, 'Tom grave'], [1.2, 'Tom agudo']] : [[1, '']], usados = {};
     return lista.slice().sort((x, y) => (y.p ? 1 : 0) - (x.p ? 1 : 0)).flatMap(v => tons.map(t => {
       const genero = (/^(Feminina|Masculina)/.exec(String(v.r || '')) || [])[1] || 'Outra', k = usados[genero] = (usados[genero] || 0) + 1, principal = !!v.p && t[0] === 1;
-      return { n: v.n, tom: t[0], a: !!v.a, principal, grupo: principal ? 'Principal' : genero, nome: (NOMES_VOZ[genero] || [])[k - 1] || (principal ? 'Voz padrão' : 'Voz ' + k), sub: [principal ? '' : t[1], /Portugal/.test(v.r) ? 'Português de Portugal' : 'Português do Brasil'].filter(Boolean).join(' · ') };
+      return { n: v.n, tom: t[0], a: !!v.a, principal, grupo: principal ? 'Principal' : genero, nome: (NOMES_VOZ[genero] || [])[k - 1] || (principal ? 'Voz padrão' : 'Voz ' + k), sub: [principal ? '' : t[1], 'Português do Brasil'].filter(Boolean).join(' · ') };
     }));
   }
   function escolhaDeVoz() {
