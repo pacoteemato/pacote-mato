@@ -50,17 +50,33 @@
     #cardResult.so-multi .route-focus-title{font-size:.78rem!important;line-height:1!important;font-weight:900!important;letter-spacing:.04em!important;color:#10241a!important}
     #cardResult.so-multi #progressoParadaContador{font-size:.95rem!important;font-weight:900!important;line-height:1!important}
     #soEspera{height:128px;margin-bottom:8px;border:1.5px dashed #bfe0cd;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#05803a;font:800 .9rem system-ui,Roboto,sans-serif;background:#f6fbf8}
+    /* leitura no sol e com luva: número escuro, botões altos, letra maior */
+    #cardResult:not(.error-state) .stop-number{color:#05803a!important}
+    #cardResult .stop-address,#cardResult .stop-package-id{color:#10241a!important}
+    #elMetricsBoard .metric-val,#elMetricsBoard .metric-val *{color:#05803a!important}#elMetricsBoard .metric-cell:first-child .metric-val,#elMetricsBoard .metric-cell:first-child .metric-val *{color:#10241a!important}
+    #cardResult #progressoParadaContador{color:#05803a!important}#cardResult .route-focus-title,#cardResult #progressoParadaTexto{color:#40524a!important}
+    body.so-cam .cam-overlay-btn{transform:none!important;min-width:48px!important;min-height:48px!important}
+    #sidebar .sidebar-close{width:48px!important;min-width:48px!important;height:48px!important;font-size:28px!important;color:#10241a!important}
+    #sidebar .sidebar-support{display:none!important}
+    #soSemCod{display:block;width:100%;margin:0 0 10px;padding:12px 14px;border:1.5px solid #f3dfb3;border-radius:14px;background:#fff7e6;color:#6b4d0c;font:700 .85rem/1.4 system-ui,Roboto,sans-serif;text-align:left}
+    #soEntrar .so-pe{margin:14px 0 0;text-align:center;font:600 .85rem/1.5 system-ui,Roboto,sans-serif;color:#5c6f64}
+    #soEntrar .so-pe button{min-height:44px;padding:8px 10px;border:0;background:none;color:#05803a;font:700 .88rem system-ui,Roboto,sans-serif;text-decoration:underline}
+    #soPolit{position:fixed;inset:0;z-index:2147483080;display:flex;flex-direction:column;background:#fff;color:#10241a;font-family:system-ui,Roboto,sans-serif}
+    #soPolit header{flex:none;display:flex;align-items:center;justify-content:space-between;padding:max(10px,env(safe-area-inset-top)) 12px 10px 18px;border-bottom:1px solid #dcebe2;font:800 1rem system-ui,Roboto,sans-serif}
+    #soPolit header button{width:48px;height:48px;border:0;border-radius:50%;background:#f1f6f3;color:#10241a;font-size:26px}
+    #soPolit article{flex:1;overflow-y:auto;padding:14px 18px 40px;font:500 .92rem/1.55 system-ui,Roboto,sans-serif}#soPolit h1{font-size:1.2rem}#soPolit h2{font-size:1.02rem;color:#05803a;margin:18px 0 6px}#soPolit p,#soPolit ul{margin:0 0 10px}#soPolit ul{padding-left:20px}
+    #soCfg .so-lk{display:block;width:100%;min-height:48px;margin-top:10px;border:1.5px solid #bfe0cd;border-radius:14px;background:#fff;color:#05803a;font:800 .88rem system-ui,Roboto,sans-serif}
     #soEspera small{color:#5c6f64;font-weight:600;font-size:.74rem}
     /* contadores iguais */
     #elMetricsBoard{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:0!important;padding:10px 0!important}
     #elMetricsBoard .metric-cell{display:flex!important;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4px 6px!important;min-width:0}
     #elMetricsBoard .metric-cell+.metric-cell{border-left:1px solid #e1eee6}
     #elMetricsBoard .metric-val{font-size:1.45rem!important;line-height:1.15!important;white-space:nowrap}
-    #elMetricsBoard .metric-lbl{font-size:.62rem!important;letter-spacing:.04em;margin-top:2px!important;white-space:nowrap}
+    #elMetricsBoard .metric-lbl{font-size:.75rem!important;letter-spacing:0;color:#40524a!important;margin-top:2px!important;white-space:nowrap}
     /* barra de ações: discreta, só texto pequeno com ícone */
     #toolbarRotaAtiva{display:flex!important;justify-content:space-between;align-items:center;gap:8px!important;margin:0 0 6px!important;padding:0 2px}
     #toolbarRotaAtiva[style*="display: none"],#toolbarRotaAtiva[style*="display:none"]{display:none!important}
-    #toolbarRotaAtiva .toolbar-rota-btn{display:inline-flex;align-items:center;gap:5px;min-height:34px!important;height:34px;width:auto!important;flex:none;padding:0 10px!important;border:0!important;border-radius:10px!important;background:transparent!important;box-shadow:none!important;color:#5c6f64!important;font:600 .76rem system-ui,Roboto,sans-serif!important;white-space:nowrap}
+    #toolbarRotaAtiva .toolbar-rota-btn{display:inline-flex;align-items:center;gap:5px;min-height:48px!important;height:48px;width:auto!important;flex:none;padding:0 10px!important;border:0!important;border-radius:10px!important;background:transparent!important;box-shadow:none!important;color:#40524a!important;font:700 .85rem system-ui,Roboto,sans-serif!important;white-space:nowrap}
     #toolbarRotaAtiva .toolbar-rota-btn:active{background:#eef5f0!important}
     #toolbarRotaAtiva .toolbar-rota-btn svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
     body.so-cam #elCameraViewport{height:var(--so-h,320px)!important;margin-bottom:8px!important;overflow:hidden;position:relative}
@@ -187,6 +203,7 @@
     #soVozes .so-vz em{flex:none;width:22px;height:22px;box-sizing:border-box;border-radius:50%;border:2px solid #b9cbc0}
     #soVozes .so-vz.on{background:#f1f9f4}#soVozes .so-vz.on i{background:#05803a;color:#fff}#soVozes .so-vz.on em{border:7px solid #05803a}
     .so-chamada{display:block;color:#10241a;font:900 1.6rem/1.2 system-ui,Roboto,sans-serif;margin:2px 0 4px}
+    .so-depois{display:block;margin:4px 0 0;color:#40524a;font:600 .95rem/1.4 system-ui,Roboto,sans-serif}
     .so-pts{display:flex;justify-content:center;gap:9px;margin:6px auto 14px}.so-pts i{width:12px;height:12px;border-radius:50%;background:#05803a;animation:so-pt 1s ease-in-out infinite}.so-pts i:nth-child(2){animation-delay:.15s}.so-pts i:nth-child(3){animation-delay:.3s}@keyframes so-pt{0%,80%,100%{transform:scale(.5);opacity:.35}40%{transform:scale(1);opacity:1}}
     #soSino{position:fixed;top:max(14px,env(safe-area-inset-top));left:64px;z-index:1000;width:42px;height:42px;border-radius:50%;border:0;background:#f1f6f3;color:#10241a;display:none;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
     #soSino svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
@@ -243,8 +260,30 @@
       };
       nav.appendChild(b);
     });
+    const aj = modelo.cloneNode(true); aj.removeAttribute('data-pemato-nav'); aj.classList.remove('active'); aj.id = 'soMenuZap';
+    aj.querySelector('strong').textContent = 'Ajuda pelo WhatsApp'; aj.querySelector('small').textContent = 'Fale com o suporte'; aj.querySelector('path').setAttribute('d', 'M4 20l1.3-4A8 8 0 1 1 8 18.7L4 20zM9 9.5c0 3 2.5 5.5 5.500 5.500');
+    aj.onclick = () => { if ($('sidebar').classList.contains('active')) global.toggleSidebar?.(); abrirZap(); };
+    nav.appendChild(aj);
     nav.querySelector('[data-so=scanner]').classList.add('active');
   }
+  /* Botão Voltar do Android: fecha o que está aberto por cima, depois volta para a bipagem e só então pergunta se quer sair.
+     Devolve 'sair' (fecha o app) ou 'ok' (já resolvido aqui). */
+  global.radianVoltar = function () {
+    const vis = id => { const e = $(id); return e && getComputedStyle(e).display !== 'none' ? e : null; };
+    let e;
+    if ((e = $('soConf'))) { e.fim(false); return 'ok'; }
+    if ((e = $('soPolit'))) { e.remove(); return 'ok'; }
+    if ((e = $('soBoas'))) { const b = $('soSugFechar') || $('soBoasOk'); if (b) b.click(); else e.remove(); return 'ok'; }
+    if ((e = $('soPainel')) || (e = $('soSheet'))) { e.remove(); return 'ok'; }
+    if (vis('soEntrar') || vis('splashScreenPs2')) return 'sair';
+    if ((e = vis('pdfLoadingScreen'))) { if (e.classList.contains('error')) e.querySelector('button.pdf-loading-back')?.click(); return 'ok'; } // lendo o PDF: espera terminar
+    if (vis('modalVisualizarRota')) { global.fecharModalRota(); return 'ok'; }
+    if (vis('modalResumoFinalRota')) { global.fecharResumoFinalRota(); return 'ok'; }
+    if ($('sidebar')?.classList.contains('active')) { global.toggleSidebar?.(); return 'ok'; }
+    if (!vis('bipagemScannerView')) { doc.querySelector('#sidebar [data-so=scanner]')?.click(); return 'ok'; }
+    perguntar({ titulo: 'Sair do Radian?', texto: 'Sua rota fica guardada. É só abrir o app para continuar.', nao: 'Continuar no app', sim: 'Sair' }).then(ok => { if (ok && nativo('fecharRadian')) global.Android.fecharRadian(); });
+    return 'ok';
+  };
 
   /* Câmera fixa */
   const cam = () => doc.body.dataset.pematoModule === 'bipagem' && $('bipagemScannerView')?.offsetParent !== null && $('areaExecucao')?.style.display !== 'none';
@@ -263,6 +302,7 @@
   /* variáveis globais do app (algumas são let, então não ficam em window) */
   const _g = nome => { try { switch (nome) {
     case 'mapaRotas': return typeof mapaRotas === 'undefined' ? undefined : mapaRotas;
+    case 'entregasOriginaisPorEndereco': return typeof entregasOriginaisPorEndereco === 'undefined' ? undefined : entregasOriginaisPorEndereco;
     case 'nomeExibicao': return typeof nomeExibicao === 'undefined' ? undefined : nomeExibicao;
     case 'entregaOriginalPorPacote': return typeof entregaOriginalPorPacote === 'undefined' ? undefined : entregaOriginalPorPacote;
     case 'stopCorrespondente': return typeof stopCorrespondente === 'undefined' ? undefined : stopCorrespondente;
@@ -327,8 +367,10 @@
     const box = $('listaParadasModal'); if (!box || !$('modalVisualizarRota') || getComputedStyle($('modalVisualizarRota')).display === 'none') return;
     const itens = itensParadas(), ok = itens.filter(x => x.feito).length, porChave = {};
     itens.forEach(x => (porChave[x.chave] = porChave[x.chave] || []).push(x));
+    /* entregas do endereço no PDF, contando as que vieram sem código */
+    const doPdf = _g('entregasOriginaisPorEndereco') || {}, multipla = ch => porChave[ch].length > 1 || (doPdf[ch] || []).length > 1;
     const so2 = _g('filtroAtualModal') === 'duplos';
-    let vis = so2 ? itens.filter(x => porChave[x.chave].length > 1) : itens;
+    let vis = so2 ? itens.filter(x => multipla(x.chave)) : itens;
     const q = '';
     const cont = $('rotaModalContagem'); if (cont) cont.textContent = ok + ' de ' + itens.length + ' pacotes bipados';
     let h = '';
@@ -337,12 +379,16 @@
     for (let k = 0; k < vis.length;) {
       let e = k + 1; while (e < vis.length && vis[e].chave === vis[k].chave) e++;
       const bloco = vis.slice(k, e);
-      if (bloco.length > 1 || porChave[vis[k].chave].length > 1) h += '<div class="so-grupo"><div class="so-gh"><b>PARADA MÚLTIPLA</b><span>entregas ' + bloco.map(y => y.n).join(' · ') + '</span></div>' + bloco.map(cartao).join('') + '</div>';
+      if (multipla(vis[k].chave)) h += '<div class="so-grupo"><div class="so-gh"><b>PARADA MÚLTIPLA</b><span>entregas ' + bloco.map(y => y.n).concat((doPdf[vis[k].chave] || []).filter(n => !porChave[vis[k].chave].some(y => y.n === Number(n))).map(n => n + ' (sem código)')).join(' · ') + '</span></div>' + bloco.map(cartao).join('') + '</div>';
       else h += '<div class="so-unica">' + cartao(bloco[0]) + '</div>';
       k = e;
     }
     const novo = h || "<div style='font-size:0.8rem;color:var(--text-muted);text-align:center;'>" + (q ? 'Nenhum pacote encontrado.' : 'Nenhuma rota carregada no momento.') + '</div>';
     if (box.dataset.so !== novo) { box.innerHTML = novo; box.dataset.so = novo; }
+    const l = semCodigo(); let f = $('soSemCod');
+    if (!l.length) { if (f) f.remove(); return; }
+    if (!f) { f = doc.createElement('button'); f.type = 'button'; f.id = 'soSemCod'; f.onclick = avisoSemCodigo; box.before(f); }
+    const tx = 'Sem código no PDF: ' + (l.length === 1 ? 'entrega ' : 'entregas ') + l.map(x => x.numero).join(', ') + '. Toque para ver.'; if (f.textContent !== tx) f.textContent = tx;
   }
   function modalParadas() {
     /* o app desenha a lista dele ao abrir; logo depois trocamos pela nossa e mantemos atualizada enquanto aberto */
@@ -360,18 +406,32 @@
   const deB64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
   async function compactar(txt) { const s = new Blob([txt]).stream().pipeThrough(new CompressionStream('gzip')); return new Uint8Array(await new Response(s).arrayBuffer()); }
   async function descompactar(u8) { const s = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip')); return await new Response(s).text(); }
+  let fazendoBackup = false;
   async function fazerBackup(silencioso) {
-    if (!sessao() || !global.exportarHistoricoRadian || typeof CompressionStream === 'undefined') return false;
+    if (fazendoBackup || !sessao() || !global.exportarHistoricoRadian || typeof CompressionStream === 'undefined') return false;
+    if (silencioso && LS.getItem('so_backup_off') === '1') return false; // a pessoa apagou o backup: só volta se ela tocar em "Salvar agora"
+    fazendoBackup = true;
     try {
+      /* Antes de gravar, olha a nuvem: se o backup de lá não foi feito por este aparelho (celular novo, outro celular), junta com o daqui. Nunca grava por cima do que não viu. */
+      const conta = contaId(), nuvem = await api('/backup');
+      if (nuvem.existe && nuvem.dados && Number(nuvem.em) !== Number(LS.getItem('so_backup_em') || 0)) {
+        const r = await global.importarHistoricoRadian(JSON.parse(await descompactar(deB64(nuvem.dados))));
+        if (r.rotas) { if (global.notificar) global.notificar(r.rotas === 1 ? '1 rota do seu backup voltou para o histórico.' : r.rotas + ' rotas do seu backup voltaram para o histórico.'); if (global.PacoteEMatoBipagemArea) global.PacoteEMatoBipagemArea.renderHistorico(); }
+      }
       const b = await global.exportarHistoricoRadian();
+      if (b.incompleto) throw new Error('leitura');
+      if (contaId() !== conta) throw new Error('conta');
+      if (!b.historico.length && !b.guardadas.length) { if (!silencioso) aviso('Ainda não há rotas para guardar.'); return false; } // nunca envia vazio
       // Se ficar grande, guarda as cópias das rotas mais recentes (a lista de rotas vai inteira)
       b.guardadas.sort((x, y) => (y.salvoEm || 0) - (x.salvoEm || 0));
       let dados = '';
       for (;;) { dados = b64(await compactar(JSON.stringify(b))); if (dados.length <= 850000 || !b.guardadas.length) break; b.guardadas.splice(Math.ceil(b.guardadas.length / 2)); }
       if (dados.length > 850000) throw new Error('grande');
-      const j = await api('/backup', { dados }, 'PUT'); LS.setItem('so_backup_em', String(j.em || Date.now())); LS.setItem('so_backup_hash', String(dados.length));
+      if (contaId() !== conta) throw new Error('conta'); // trocou de conta no meio: não manda as rotas de uma para a outra
+      const j = await api('/backup', { dados }, 'PUT'); LS.setItem('so_backup_em', String(j.em || Date.now())); LS.setItem('so_backup_hash', String(dados.length)); LS.removeItem('so_backup_off');
       if (!silencioso) aviso('Backup salvo na nuvem.'); return true;
     } catch (e) { if (!silencioso) aviso('Não consegui salvar o backup agora. Tente de novo com internet.'); return false; }
+    finally { fazendoBackup = false; }
   }
   async function restaurarBackup() {
     try {
@@ -389,29 +449,30 @@
     return new Promise(res => {
       const velho = $('soConf'); if (velho) velho.fim(false);
       const m = doc.createElement('div'); m.id = 'soConf'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', o.titulo); if (o.perigo) m.className = 'so-perigo';
-      m.innerHTML = '<div class="so-cx"><div class="so-ic">' + (o.lixo ? IC_LIXO : IC_PERG) + '</div><h3>' + esc(o.titulo) + '</h3>' + (o.texto ? '<p class="so-tx">' + esc(o.texto) + '</p>' : '') + (o.corpo || '') + '<button type="button" class="so-nao">' + esc(o.nao || 'Cancelar') + '</button><button type="button" class="so-sim">' + esc(o.sim || 'Confirmar') + '</button></div>';
+      m.innerHTML = '<div class="so-cx"><div class="so-ic">' + (o.lixo ? IC_LIXO : IC_PERG) + '</div><h3>' + esc(o.titulo) + '</h3>' + (o.texto ? '<p class="so-tx">' + esc(o.texto) + '</p>' : '') + (o.corpo || '') + '<button type="button" class="so-nao">' + esc(o.nao || 'Cancelar') + '</button>' + (o.unico ? '' : '<button type="button" class="so-sim">' + esc(o.sim || 'Confirmar') + '</button>') + '</div>';
       m.fim = v => { m.remove(); res(v); };
       m.onclick = ev => { if (ev.target === m) m.fim(false); };
-      m.querySelector('.so-nao').onclick = () => m.fim(false); m.querySelector('.so-sim').onclick = () => m.fim(true);
+      m.querySelector('.so-nao').onclick = () => m.fim(false); if (!o.unico) m.querySelector('.so-sim').onclick = () => m.fim(true);
       doc.body.appendChild(m); m.querySelector('.so-nao').focus();
     });
   }
   async function excluirConta() {
     if (!await perguntar({ perigo: true, lixo: true, titulo: 'Excluir sua conta?', texto: 'Veja o que acontece antes de continuar.', nao: 'Manter minha conta', sim: 'Continuar',
-      corpo: '<div class="so-bl"><b>O que será apagado</b><ul><li>Seu e-mail e identificador</li><li>Datas de entrada e do teste</li><li>Contadores de uso</li><li>Backup do histórico e sugestões</li></ul></div><div class="so-bl"><b>O que fica guardado</b><ul><li>Que este aparelho já usou o teste grátis (sem e-mail)</li><li>Registro mínimo da compra, exigido por lei</li></ul></div><div class="so-nt">Isso não cancela a assinatura. Cancele também na Google Play.</div>' })) return;
+      corpo: '<div class="so-bl"><b>O que será apagado</b><ul><li>Seu e-mail e identificador</li><li>Datas de entrada e do teste</li><li>Contadores de uso</li><li>Backup do histórico e sugestões</li><li>As rotas guardadas neste aparelho</li></ul></div><div class="so-bl"><b>O que fica guardado</b><ul><li>Que este aparelho já usou o teste grátis (sem e-mail)</li><li>Registro mínimo da compra, exigido por lei</li></ul></div><div class="so-nt">Isso não cancela a assinatura. Cancele também na Google Play.</div>' })) return;
     if (!await perguntar({ perigo: true, lixo: true, titulo: 'Tem certeza?', texto: 'Depois de excluir, não dá para desfazer.', nao: 'Não, manter minha conta', sim: 'Sim, excluir para sempre' })) return;
     try { await api('/conta/excluir', { confirmar: 'EXCLUIR' }); } catch (e) { aviso('Não consegui excluir agora. Tente de novo com internet.'); return; }
+    try { await global.apagarRotasDaContaRadian(contaId()); } catch (_) {}
     ['so_backup_em', 'so_backup_hash', 'so_aviso_visto', 'so_acesso', 'so_admin'].forEach(k => LS.removeItem(k));
     aviso('Conta excluída. Para cancelar a assinatura: Google Play > Pagamentos e assinaturas > Assinaturas.');
-    setTimeout(() => { try { global.sairDoApp(); } catch (_) {} }, 2500);
+    setTimeout(() => { try { global.sairDoApp(); } catch (_) {} setTimeout(() => global.location.reload(), 300); }, 2500);
   }
   async function apagarBackup() {
     if (!await perguntar({ perigo: true, lixo: true, titulo: 'Apagar o backup da nuvem?', texto: 'Os dados deste aparelho continuam aqui.', nao: 'Manter o backup', sim: 'Apagar backup' })) return;
-    try { await api('/backup', null, 'DELETE'); LS.removeItem('so_backup_em'); aviso('Backup apagado da nuvem.'); desenharBackup(); } catch (_) { aviso('Não consegui apagar agora. Tente de novo com internet.'); }
+    try { await api('/backup', null, 'DELETE'); LS.removeItem('so_backup_em'); LS.setItem('so_backup_off', '1'); aviso('Backup apagado da nuvem. O backup automático foi desligado.'); desenharBackup(); } catch (_) { aviso('Não consegui apagar agora. Tente de novo com internet.'); }
   }
   function desenharBackup() {
     const el = $('soBkInfo'); if (!el) return; const em = Number(LS.getItem('so_backup_em') || 0);
-    el.textContent = em ? 'Último backup: ' + new Date(em).toLocaleString('pt-BR') : 'Ainda não há backup nesta conta.';
+    el.textContent = em ? 'Último backup: ' + new Date(em).toLocaleString('pt-BR') : LS.getItem('so_backup_off') === '1' ? 'Backup automático desligado. Toque em "Salvar agora" para ligar de novo.' : 'Ainda não há backup feito neste aparelho.';
   }
   /* Os cartões ficam na tela que o menu lateral abre em "Configurações" (#bipagemConfigView); #moduloConfiguracoes não abre nesta versão. */
   function areaConfig() {
@@ -421,17 +482,35 @@
     area = doc.createElement('div'); area.id = 'soCfg'; vista.appendChild(area);
     /* número da versão no fim da tela, para saber se o celular já atualizou */
     let versao = ''; try { versao = global.Android?.versaoDoApp?.() || ''; } catch (_) {}
+    const lk = doc.createElement('button'); lk.type = 'button'; lk.className = 'so-lk'; lk.id = 'soLkPolit'; lk.textContent = 'Política de privacidade'; lk.onclick = abrirPolitica; area.appendChild(lk);
     if (versao) { const p = doc.createElement('p'); p.id = 'soVersao'; p.textContent = 'Radian · versão ' + versao; p.style.cssText = 'text-align:center;color:#5c6f64;font:600 .82rem system-ui,Roboto,sans-serif;margin:4px 0 0'; area.appendChild(p); }
     return area;
+  }
+  const ZAP = 'https://wa.me/5511990059547?text=' + encodeURIComponent('Olá, preciso de ajuda com o app Radian.');
+  const abrirZap = () => { const a = doc.createElement('a'); a.href = ZAP; a.target = '_self'; doc.body.appendChild(a); a.click(); a.remove(); };
+  /* A política vai dentro do app: abre sem internet e sem sair da tela */
+  async function abrirPolitica() {
+    if ($('soPolit')) return;
+    const m = doc.createElement('div'); m.id = 'soPolit'; m.innerHTML = '<header><span>Política de privacidade</span><button type="button" aria-label="Fechar">×</button></header><article>Carregando…</article>';
+    doc.body.appendChild(m); m.querySelector('button').onclick = () => m.remove();
+    try { const t = await (await fetch('politica-privacidade.html')).text(), d = new DOMParser().parseFromString(t, 'text/html'); m.querySelector('article').innerHTML = d.body.innerHTML; }
+    catch (_) { m.querySelector('article').textContent = 'Não consegui abrir a política agora.'; }
+  }
+  /* Entregas do PDF cujo código não deu para ler: avisa quais são, para conferir à mão */
+  const semCodigo = () => { try { return global.entregasSemCodigoRadian ? global.entregasSemCodigoRadian() : []; } catch (_) { return []; } };
+  function avisoSemCodigo() {
+    const l = semCodigo(); if (!l.length || $('soConf')) return;
+    perguntar({ titulo: l.length === 1 ? '1 entrega sem código no PDF' : l.length + ' entregas sem código no PDF', texto: 'O código não deu para ler no arquivo. A câmera não vai reconhecer ' + (l.length === 1 ? 'esse pacote: confira ele' : 'esses pacotes: confira eles') + ' pelo endereço.',
+      corpo: '<div class="so-bl"><ul>' + l.slice(0, 40).map(x => '<li><b style="display:inline">Entrega ' + esc(x.numero) + '</b>: ' + esc(x.endereco) + '</li>').join('') + '</ul></div>', unico: true, nao: 'Entendi' });
   }
   function cartaoBackup() {
     const area = areaConfig(); if (!area || $('soBkCard')) return;
     const card = doc.createElement('section'); card.className = 'settings-card'; card.id = 'soBkCard';
-    card.innerHTML = '<div class="settings-card-head"><strong>Backup na nuvem</strong><span>Guarda seu histórico na sua conta Google do Radian. Útil se trocar de celular.</span></div><div id="soBkInfo" style="font-size:.82rem;color:#5b6b61;margin:0 0 10px"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="soBkSalvar" class="segmented-btn" style="flex:1">Salvar agora</button><button type="button" id="soBkRest" class="segmented-btn" style="flex:1">Restaurar</button></div><button type="button" id="soBkApagar" class="segmented-btn" style="width:100%;margin-top:8px">Apagar backup da nuvem</button>';
+    card.innerHTML = '<div class="settings-card-head"><strong>Backup na nuvem</strong><span>Guarda seu histórico na sua conta Google do Radian. Útil se trocar de celular. Salva sozinho uma vez por dia; inclui os endereços das suas rotas.</span></div><div id="soBkInfo" style="font-size:.82rem;color:#5b6b61;margin:0 0 10px"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="soBkSalvar" class="segmented-btn" style="flex:1">Salvar agora</button><button type="button" id="soBkRest" class="segmented-btn" style="flex:1">Restaurar</button></div><button type="button" id="soBkApagar" class="segmented-btn" style="width:100%;margin-top:8px">Apagar backup da nuvem</button>';
     area.prepend(card); $('soBkSalvar').onclick = async () => { await fazerBackup(false); desenharBackup(); }; $('soBkRest').onclick = restaurarBackup; $('soBkApagar').onclick = apagarBackup; desenharBackup();
   }
   /* Backup automático: no máximo 1 vez por dia, quando o app abre */
-  function backupAutomatico() { const em = Number(LS.getItem('so_backup_em') || 0); if (Date.now() - em > 24 * 3600 * 1000) setTimeout(() => fazerBackup(true), 20000); }
+  function backupAutomatico() { setTimeout(() => { if (Date.now() - Number(LS.getItem('so_backup_em') || 0) > 24 * 3600 * 1000) fazerBackup(true); }, 20000); }
   function cartaoSugestao() {
     const area = areaConfig(); if (!area || $('soSugCard')) return;
     const card = doc.createElement('section'); card.className = 'settings-card'; card.id = 'soSugCard';
@@ -569,7 +648,8 @@
     try {
       const a = JSON.parse(LS.getItem('so_acesso') || 'null'), visto = Number(LS.getItem('so_visto')) || 0;
       if (Date.now() < visto - 3600000) return false; // relógio voltado: exige nova confirmação do servidor
-      return !!(a && a.ativo && a.expiraEm > Date.now() && Date.now() - a.em < 3 * 86400000);
+      /* quem paga tem 48 h de folga depois do vencimento: a renovação pode demorar a chegar ou o celular estar sem internet (o servidor continua mandando: se ele disser não, bloqueia na hora) */
+      return !!(a && a.ativo && a.expiraEm + (a.pago ? 48 * 3600000 : 0) > Date.now() && Date.now() - a.em < 3 * 86400000);
     } catch (_) { return false; }
   };
   const marcarRelogio = () => { const v = Number(LS.getItem('so_visto')) || 0; if (Date.now() > v) LS.setItem('so_visto', String(Date.now())); };
@@ -591,24 +671,38 @@
   }
   const guardarAcesso = j => { if (j.bloqueado) LS.setItem('so_bloq', '1'); else LS.removeItem('so_bloq'); LS.setItem('so_admin', j.admin ? '1' : '0'); if (j.aviso && j.aviso.id) LS.setItem('so_aviso', JSON.stringify(j.aviso)); else LS.removeItem('so_aviso'); if (j.cortesia) LS.setItem('so_tc', '1'); else if (j.pago) LS.removeItem('so_tc'); LS.setItem('so_acesso', JSON.stringify({ ativo: !!j.acesso, expiraEm: Number(j.validoAte) || 0, pago: !!j.pago, teste: !!j.teste, cortesia: !!j.cortesia, testeJaUsado: !!j.testeJaUsado, testeNegado: !!j.testeNegado, em: Date.now() })); };
   const lerAcesso = () => { try { return JSON.parse(LS.getItem('so_acesso') || 'null') || {}; } catch (_) { return {}; } };
+  /* A compra é procurada na Google Play sozinha: ao abrir, ao voltar para o app, quando a internet volta e enquanto a tela de assinar está aberta.
+     "restaurandoManual" = a pessoa tocou em "Já assinei": aí a resposta aparece na tela; sozinha, só aparece se der certo. */
+  let restaurandoManual = false, restaurandoSozinho = false, ultimaConferida = 0, conferidas = 0;
+  function restaurar(manual) { if (!nativo('restaurarAssinaturaRadian')) return; restaurandoManual = !!manual; restaurandoSozinho = !manual; global.Android.restaurarAssinaturaRadian(); }
+  function tentarLiberar() {
+    if (!sessao() || entrando || doc.hidden || acessoValido()) { conferidas = 0; return; }
+    const espera = conferidas < 10 ? 60000 : 600000; if (Date.now() - ultimaConferida < espera) return;
+    conferidas++; conferirAssinatura(true).then(() => ver());
+  }
   async function conferirAssinatura(tentarRestaurar) {
     if (!sessao()) return false;
+    ultimaConferida = Date.now();
     try {
       const j = await api('/assinatura/estado'); guardarAcesso(j); if (j.bloqueado) { aviso('Sua conta está bloqueada. Fale com o suporte.'); return false; }
       if (j.acesso) return true;
-      if (tentarRestaurar && nativo('restaurarAssinaturaRadian')) { global.Android.restaurarAssinaturaRadian(); }
+      if (tentarRestaurar) restaurar(false);
       return false;
     } catch (e) { return acessoValido(); } // sem internet: vale o último estado confirmado, até o vencimento
   }
-  async function verificarCompra(token) {
-    try { const j = await api('/assinatura/verificar', { purchaseToken: token }); guardarAcesso(j); if (j.acesso) aviso('Assinatura ativa. Bem-vindo ao Radian!'); else aviso('Essa assinatura não está ativa.'); }
-    catch (e) { aviso(e.message === 'compra_de_outra_conta' ? 'Essa assinatura pertence a outra conta Google.' : 'Não consegui confirmar a assinatura agora. Tente de novo em instantes.'); }
+  async function verificarCompra(token, sozinho) {
+    try { const j = await api('/assinatura/verificar', { purchaseToken: token }); guardarAcesso(j); if (j.acesso) aviso('Assinatura ativa. Bem-vindo ao Radian!'); else if (!sozinho) aviso('Essa assinatura não está ativa.'); }
+    catch (e) { if (!sozinho) aviso(e.message === 'compra_de_outra_conta' ? 'Essa assinatura foi feita com outra conta Google. Saia e entre com a conta que assinou.' : 'Sua compra está guardada na Google Play. Não consegui confirmar agora e vou tentar de novo sozinho.'); }
     ver();
   }
   global.PEMATO_ASSINATURA = {
     async resultado(r) {
-      const st = r && r.status;
-      if (st === 'COMPRADA' && r.purchaseToken) return verificarCompra(r.purchaseToken);
+      const st = r && r.status, manual = restaurandoManual, sozinho = restaurandoSozinho; restaurandoManual = restaurandoSozinho = false;
+      if (st === 'COMPRADA' && r.purchaseToken) return verificarCompra(r.purchaseToken, sozinho);
+      if (sozinho) return;
+      if ((st === 'FALHOU' || st === 'INICIO_COMPRA_FALHOU') && Number(r.codigoPlay) === 7) { aviso('Você já tem a assinatura. Liberando seu acesso…'); return restaurar(true); } // 7 = "já possui"
+      if (manual && st === 'SEM_ASSINATURA') return aviso('Não achei assinatura ativa na conta da Google Play deste celular.');
+      if (manual) return aviso('Não consegui falar com a Google Play agora. Confira a internet e tente de novo.');
       if (st === 'CANCELADA') return aviso('Assinatura cancelada. Você pode assinar quando quiser.');
       if (st === 'PENDENTE') return aviso('Pagamento pendente. Assim que o Google confirmar, o acesso é liberado.');
       if (st === 'SEM_ASSINATURA') return;
@@ -624,7 +718,14 @@
         const dispositivo = nativo('idDispositivoRadian') ? String(global.Android.idDispositivoRadian() || '') : '';
         const j = await api('/sessao', { idToken: token, dispositivo, integridade: await pedirIntegridade() });
         LS.setItem('so_sessao', j.sessao);
-        await conferirAssinatura(true);
+        const dono = LS.getItem('so_dono'), eu = contaId();
+        if ((dono && dono !== eu) || LS.getItem('so_troca')) { // outra pessoa neste celular: guarda as rotas da conta anterior e abre as desta
+          try { let agora = await global.trocarContaRadian(dono, eu); if (agora !== eu) await global.trocarContaRadian(agora, eu); }
+          catch (_) { LS.removeItem('so_sessao'); throw new Error('nao separei as rotas deste celular'); }
+          LS.setItem('so_pos_login', '1'); await conferirAssinatura(true); global.location.reload(); return;
+        }
+        LS.setItem('so_dono', eu);
+        await conferirAssinatura(true); setTimeout(backupAutomatico, 0);
       } catch (e) { entrando = false; aviso(e.message === 'semservidor' ? 'A assinatura ainda não está configurada neste aplicativo.' : 'Não consegui entrar com o Google (' + String((e && e.message) || e).slice(0, 60) + '). Tente de novo.'); return ver(); }
       entrando = false; ver();
       const a = lerAcesso(); if (a.ativo && a.teste && !a.pago) boasVindas();
@@ -651,6 +752,7 @@
     envolver('playBeepSucesso', () => global.radianEvento('bipagem_ok'));
     envolver('playBeepErro', () => global.radianEvento('bipagem_erro'));
     envolver('concluirTelaCarregamentoPdf', () => global.radianEvento('pdf_ok'));
+    const pronto = global.concluirTelaCarregamentoPdf; if (typeof pronto === 'function') global.concluirTelaCarregamentoPdf = function () { const r = pronto.apply(this, arguments); setTimeout(avisoSemCodigo, 700); return r; };
     envolver('mostrarErroTelaCarregamentoPdf', m => global.radianEvento('pdf_erro', m));
   }
   /* ===== Painel do administrador (só abre para o e-mail do dono, conferido pelo servidor) ===== */
@@ -815,12 +917,21 @@
     const e = doc.createElement('div'); e.id = 'soEntrar';
     e.innerHTML = '<div id="soEntrarTopo" style="flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center"><img src="assets/brand/radian-mark-green.png" alt="" style="width:130px;height:130px;margin:0 auto 4px;display:block"><div>' + nomeRadian(210, '#07a31a') + '</div><p class="so-sub" style="margin:14px 0 0" id="soSub"></p><div id="soInfo"></div><p id="soMsg" style="margin:12px 14px 0;color:#b3261e;font-weight:700;font-size:.95rem"></p></div>' +
       '<div id="soBotoesLogin"><button type="button" class="so-botao" id="soGoogle">Continuar com Google</button>' + (MODO_TESTE ? '<button type="button" class="so-botao so-fraco" id="soTeste">Entrar sem conta (modo teste)</button>' : '') + '</div>' +
-      '<div id="soBotoesAssinar" style="display:none"><button type="button" class="so-botao" id="soAssinar">Assinar por R$ 9,99/mês</button></div>';
+      '<div id="soBotoesAssinar" style="display:none"><button type="button" class="so-botao" id="soAssinar">Assinar por R$ 9,99/mês</button><button type="button" class="so-botao so-fraco" id="soJaAssinei">Já assinei</button></div>' +
+      '<div class="so-pe"><button type="button" id="soEntZap">Ajuda pelo WhatsApp</button><button type="button" id="soEntPolit">Privacidade</button></div>';
     doc.body.appendChild(e);
     /* evita recriar o conteúdo (e reiniciar a animação) a cada checagem se nada mudou */
     const dh = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
     ['soSub', 'soInfo'].forEach(id => { const el = $(id); Object.defineProperty(el, 'innerHTML', { get() { return dh.get.call(this); }, set(v) { if (this.__h !== v) { this.__h = v; dh.set.call(this, v); } } }); });
     $('soGoogle').onclick = () => { if (nativo('entrarContaGoogleV81')) { abrindo = true; ver(); setTimeout(() => { abrindo = false; ver(); }, 4000); global.Android.entrarContaGoogleV81(); } else aviso('O login com Google funciona no aplicativo da loja.'); };
+    $('soEntZap').onclick = abrirZap; $('soEntPolit').onclick = abrirPolitica;
+    $('soJaAssinei').onclick = async () => {
+      if (!nativo('restaurarAssinaturaRadian')) return aviso('A assinatura funciona no aplicativo da loja.');
+      aviso('Procurando sua assinatura…');
+      try { const j = await api('/assinatura/estado'); guardarAcesso(j); if (j.acesso) { aviso('Assinatura ativa. Bem-vindo ao Radian!'); return ver(); } if (j.bloqueado) return aviso('Sua conta está bloqueada. Fale com o suporte.'); }
+      catch (_) { return aviso('Sem internet agora. Conecte e toque em "Já assinei" de novo.'); }
+      restaurar(true);
+    };
     if ($('soTeste')) $('soTeste').onclick = () => { LS.setItem('rt_local', '1'); ver(); };
     $('soAssinar').onclick = async () => { if (!nativo('assinarRadian')) return aviso('A assinatura funciona no aplicativo da loja.'); global.Android.assinarRadian(await sha256(contaId())); };
     ver = () => {
@@ -833,7 +944,7 @@
       sino();
       if (liberado) { if (tela) tela.style.setProperty('display', 'none', 'important'); e.style.display = 'none'; return; }
       const ab = $('splashScreenPs2'); if (ab && getComputedStyle(ab).display !== 'none') { e.style.display = 'none'; return; } /* deixa a abertura (logo girando) aparecer antes da tela de entrada */
-      const precisaAssinar = !!sessao() && !entrando;
+      const precisaAssinar = !!sessao() && !entrando; if (precisaAssinar) tentarLiberar();
       const carregando = entrando || abrindo;
       $('soBotoesLogin').style.display = !precisaAssinar && !carregando ? 'block' : 'none';
       $('soBotoesAssinar').style.display = precisaAssinar ? 'block' : 'none';
@@ -841,14 +952,17 @@
       const voltar = doc.createElement('button'); voltar.type = 'button'; voltar.id = 'soVoltar'; voltar.setAttribute('aria-label', 'Voltar e trocar de conta'); voltar.innerHTML = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>'; voltar.onclick = () => global.sairDoApp(); e.appendChild(voltar);
       }
       $('soVoltar').style.display = precisaAssinar ? 'flex' : 'none';
-      $('soSub').innerHTML = carregando ? '<span class="so-pts"><i></i><i></i><i></i></span>' : precisaAssinar ? '<b style="color:#10241a;font-size:1.05rem">' + (LS.getItem('so_tc') === '1' ? 'Seu acesso liberado terminou' : lerAcesso().testeNegado ? 'Não é possível usar o teste grátis neste aparelho' : lerAcesso().testeJaUsado ? 'Seu teste grátis terminou' : 'Assine para continuar') + '</b>' : '<b class="so-chamada">Teste agora mesmo<br>10 dias grátis</b>';
+      $('soSub').innerHTML = carregando ? '<span class="so-pts"><i></i><i></i><i></i></span>' : precisaAssinar ? '<b style="color:#10241a;font-size:1.05rem">' + (lerAcesso().ativo && lerAcesso().pago ? 'Precisamos confirmar sua assinatura.<br>Conecte à internet e toque em "Já assinei".' : LS.getItem('so_tc') === '1' ? 'Seu acesso liberado terminou' : lerAcesso().testeNegado ? 'Não é possível usar o teste grátis neste aparelho' : lerAcesso().testeJaUsado ? 'Seu teste grátis terminou' : 'Assine para continuar') + '</b>' : '<b class="so-chamada">Teste agora mesmo<br>10 dias grátis</b><span class="so-depois">Depois, R$ 9,99 por mês, só se você assinar.</span>';
       $('soInfo').innerHTML = carregando ? '' : precisaAssinar
         ? '<div class="so-plano"><div class="so-pt">ASSINATURA RADIAN</div><div class="so-preco"><b>R$ 9,99</b><span> /mês</span></div><ul><li>Bipagem de pacotes sem limite</li><li>Aviso por voz de parada múltipla</li><li>Cancele quando quiser</li></ul></div><p class="so-legal"><b>Haverá cobrança.</b> A assinatura é cobrada todo mês na sua conta do Google Play e renova sozinha até você cancelar. Para cancelar: Google Play → Perfil → Pagamentos e assinaturas → Assinaturas → Radian. O teste grátis vale uma única vez por conta Google.</p>'
         : '';
       e.style.display = 'flex';
     };
     ver(); setInterval(ver, 700);
-    if (sessao()) conferirAssinatura(false).then(ver);
+    if (sessao()) { if (!LS.getItem('so_dono')) LS.setItem('so_dono', contaId()); conferirAssinatura(true).then(ver); }
+    if (LS.getItem('so_pos_login')) { LS.removeItem('so_pos_login'); const a = lerAcesso(); if (a.ativo && a.teste && !a.pago) boasVindas(); }
+    const voltei = () => { if (!doc.hidden && sessao() && !acessoValido()) { ultimaConferida = Math.min(ultimaConferida, Date.now() - 55000); conferidas = 0; } };
+    doc.addEventListener('visibilitychange', voltei); global.addEventListener('online', voltei);
     setInterval(() => { if (sessao()) conferirAssinatura(false).then(ver); }, 6 * 3600 * 1000);
   }
   if (doc.readyState === 'complete') montar(); else global.addEventListener('load', montar, { once: true });

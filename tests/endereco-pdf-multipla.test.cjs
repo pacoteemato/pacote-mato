@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const fs=require('fs');const src=fs.readFileSync(require('node:path').join(__dirname, '../js/app.js'), 'utf8').replace(/\r\n/g,'\n');
 const pegar=n=>{const i=src.indexOf('    function '+n+'(');if(i<0)throw new Error('sem '+n);let j=src.indexOf('\n    }\n',i);return src.slice(i,j+7);};
-const nomes=['decomporEnderecoFisicoPdfV71','limparTextoEnderecoPdfV71','normalizarTipoViaPdfV71','removerAcentosPdfV71','expandirTokenRuaPdfV71','extrairUnidadeEnderecoPdfV81'];
+const nomes=['decomporEnderecoFisicoPdfV71','limparTextoEnderecoPdfV71','normalizarTipoViaPdfV71','removerAcentosPdfV71','expandirTokenRuaPdfV71','extrairUnidadeEnderecoPdfV81','decomporQuadraPdf'];
 let code='';const vistos=new Set();const add=n=>{if(vistos.has(n))return;vistos.add(n);const c=pegar(n);code+=c+'\n';for(const m of c.matchAll(/\b([a-zA-Z]+(?:PdfV\d+|Endereco\w*))\(/g)){const f=m[1];if(src.includes('    function '+f+'(')&&!vistos.has(f))add(f);}};
 nomes.forEach(add);
 const consts=[...src.matchAll(/\n    const ([A-Z_][A-Z0-9_]*PDF\w*|[A-Z_]*V71\w*|[A-Z_]*V81\w*) = [^\n]*/g)].map(m=>m[0]).join('\n');
@@ -68,3 +68,11 @@ console.log('PASSOU: parada múltipla junta apartamento antes do número, "1.520
 // os DOIS caminhos de leitura do PDF precisam chamar a segunda passada (o principal ficou sem ela na 1ª versão da 2.0.21)
 assert.equal((src.match(/\n      unificarChavesSemelhantesPdf\(/g) || []).length, 2, 'os dois caminhos do PDF usam a segunda passada');
 assert.ok(src.indexOf('unificarChavesSemelhantesPdf(paraUnir)') < src.indexOf('const gruposOrdenados = '), 'une antes de montar as paradas');
+{ // endereços fora do padrão de São Paulo: rua com número no nome, loteamento, Brasília, cidade colada no número
+  const iguais = [['Rua das Flores, 100 Campinas', 'Rua das Flores, 100'], ['Rua das Flores 100 Campinas', 'Rua das Flores, 100, Campinas'], ['Rua das Flores, 100 B', 'Rua das Flores, 100B'], ['Rua 7, S/N, Quadra 4, Lote 9', 'Rua 7, Qd. 04 Lt. 09'], ['QNM 12 Conjunto A Casa 5', 'QNM 12 Conj. A, Casa 05, Ceilandia'], ['SQN 305 Bloco B Apto 201', 'SQN 305 Bl B Ap 104'], ['R. T 37, 120', 'Rua T-37, 120']];
+  for (const [a, b] of iguais) { assert.ok(k(a), 'sem chave: ' + a); assert.equal(k(a), k(b), a + ' = ' + b); }
+  const outros = ['Rua 7, 45', 'Rua 7, 310', 'Rua 7, Quadra 4, Lote 9', 'Rua 7, Quadra 4, Lote 15', 'Rua T 37, 120', 'Rua T 37, 121', 'Rua Projetada 3, 10', 'Rua Projetada 3, 12', 'QNM 12 Conjunto A Casa 5', 'QNM 12 Conjunto B Casa 5', 'SQN 305 Bloco B Apto 201', 'SQN 305 Bloco C Apto 201', 'Rua Central, 15 de Novembro, 40', 'Rua A 12', 'Rua A 14'];
+  outros.forEach(e => assert.ok(k(e), 'sem chave: ' + e)); assert.equal(new Set(outros.map(k)).size, outros.length, 'não podem virar a mesma parada');
+  for (const e of ['Rua 7', 'Rua 7, Jardim Azul, 01234-000', 'Rua dos 18 Bravos, Campinas']) assert.equal(k(e), '', 'sem número seguro fica isolado: ' + e);
+  console.log('PASSOU: rua com número no nome, quadra/lote, Brasília e cidade colada no número.');
+}

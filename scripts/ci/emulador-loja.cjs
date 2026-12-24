@@ -34,6 +34,13 @@ const funcoes = [...new Set([...fonte.matchAll(/@JavascriptInterface\s+(?:@\w+(?
     const lista = await pagina('[...document.querySelectorAll("#soVozes .so-vz")].map(b => b.querySelector("b").textContent + " = " + b.querySelector("small").textContent).join(" ; ")');
     confere('Lista de vozes na tela: curta e com nome certo', lista === 'Helena = Voz feminina ; Ricardo = Voz masculina ; Clarice = Voz feminina' || lista === 'Helena = Voz feminina ; Clarice = Voz feminina ; Ricardo = Voz masculina', lista);
   }
+  const perm = sh('dumpsys package ' + P); confere('A loja não pede localização', !/ACCESS_(FINE|COARSE)_LOCATION/.test(perm));
+  if (pronta) { // botão Voltar do Android: fecha a janela aberta e o app continua na tela
+    await pagina('document.getElementById("soEntPolit").click(); 1'); await espera(2500); const abriu = await pagina('!!document.getElementById("soPolit") && document.querySelector("#soPolit article").innerText.length > 1000');
+    sh('input keyevent 4'); await espera(2500); const fechou = await pagina('!document.getElementById("soPolit")'), naFrente = /com\.pacoteemato\.app/.test(sh('dumpsys activity activities | grep -E "ResumedActivity" || true'));
+    confere('Botão Voltar fecha a janela e não o app', abriu && fechou && naFrente, [abriu, fechou, naFrente].join('/'));
+    confere('Preço na primeira tela', await pagina('document.getElementById("soSub").innerText.includes("9,99")'));
+  }
   fs.writeFileSync('relatorios/loja.png', execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64 << 20 }));
   const log = adb('logcat', '-d'); fs.writeFileSync('relatorios/logcat.txt', log);
   confere('Nenhuma queda', !/FATAL EXCEPTION[\s\S]{0,300}com\.pacoteemato\.app/.test(log) && !!sh('pidof ' + P + ' || true').trim());

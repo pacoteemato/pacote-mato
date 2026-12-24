@@ -2900,9 +2900,48 @@ function tocarIntroPs2Audio() {
         const db = await abrirHistoricoDB();
         guardadas = await new Promise((res, rej) => { const q = db.transaction(HIST_STORE, 'readonly').objectStore(HIST_STORE).getAll(); q.onsuccess = () => res(q.result || []); q.onerror = () => rej(q.error); });
         db.close();
-      } catch (_) {}
+      } catch (e) { return { v: 1, em: Date.now(), historico: lista, guardadas, incompleto: true }; } // não deu para ler tudo: quem chama não pode gravar por cima do backup
       return { v: 1, em: Date.now(), historico: lista, guardadas };
     }
+    /* ===== Rotas separadas por conta neste aparelho =====
+     * Quando outra conta entra, as rotas da anterior são guardadas à parte (não são apagadas) e voltam quando ela entrar de novo. */
+    const chaveDeRota = k => k === 'historico_rotas_usuario' || k === 'rota_ativa_completa' || k === 'so_backup_em' || k === 'so_backup_hash' || k === 'so_backup_off' || k.startsWith('bipados_');
+    const chavesDeRota = () => { const r = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && chaveDeRota(k)) r.push(k); } return r; };
+    function abrirContasDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open('radian_contas_db', 1);
+        req.onupgradeneeded = () => { req.result.createObjectStore('contas', { keyPath: 'conta' }); };
+        req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error);
+      });
+    }
+    async function noBanco(abrir, loja, modo, fn) {
+      const db = await abrir();
+      try { return await new Promise((resolve, reject) => { const tx = db.transaction(loja, modo), q = fn(tx.objectStore(loja)); tx.oncomplete = () => resolve(q && q.result); tx.onerror = tx.onabort = () => reject(tx.error); }); }
+      finally { db.close(); }
+    }
+    async function trocarContaRadian(antiga, nova) {
+      let etapa = null; try { etapa = JSON.parse(localStorage.getItem('so_troca') || 'null'); } catch (_) {}
+      if (!etapa) { // 1) guarda tudo da conta anterior; só depois mexe no que está em uso
+        const ls = {}; chavesDeRota().forEach(k => { ls[k] = localStorage.getItem(k); });
+        const guardadas = await noBanco(abrirHistoricoDB, HIST_STORE, 'readonly', l => l.getAll());
+        await noBanco(abrirContasDB, 'contas', 'readwrite', l => l.put({ conta: antiga, ls, guardadas: guardadas || [], em: Date.now() }));
+        localStorage.setItem('so_troca', JSON.stringify({ antiga, nova }));
+      } else { antiga = etapa.antiga; nova = etapa.nova; } // a troca anterior foi interrompida: termina ela
+      const dela = await noBanco(abrirContasDB, 'contas', 'readonly', l => l.get(nova));
+      await noBanco(abrirHistoricoDB, HIST_STORE, 'readwrite', l => { l.clear(); ((dela && dela.guardadas) || []).forEach(r => l.put(r)); });
+      chavesDeRota().forEach(k => localStorage.removeItem(k));
+      Object.entries((dela && dela.ls) || {}).forEach(([k, v]) => { try { localStorage.setItem(k, v); } catch (_) {} });
+      localStorage.setItem('so_dono', nova); localStorage.removeItem('so_troca');
+      return nova;
+    }
+    /* Exclusão da conta: apaga deste aparelho as rotas dela */
+    async function apagarRotasDaContaRadian(conta) {
+      await noBanco(abrirHistoricoDB, HIST_STORE, 'readwrite', l => { l.clear(); });
+      if (conta) try { await noBanco(abrirContasDB, 'contas', 'readwrite', l => { l.delete(conta); }); } catch (_) {}
+      chavesDeRota().forEach(k => localStorage.removeItem(k)); localStorage.removeItem('so_dono');
+    }
+    window.trocarContaRadian = trocarContaRadian;
+    window.apagarRotasDaContaRadian = apagarRotasDaContaRadian;
     /* Junta o backup com o que já existe: nunca apaga nem sobrescreve o que é mais novo */
     async function importarHistoricoRadian(b) {
       if (!b || b.v !== 1 || !Array.isArray(b.historico) || !Array.isArray(b.guardadas)) throw new Error('backup_invalido');
@@ -2957,6 +2996,8 @@ function tocarIntroPs2Audio() {
     let entregaOriginalPorPacote = {};
     let totalEntregasPdfAtual = 0;
     let pdfSemCodigosBipagem = false;
+    let entregasSemCodigoPdf = []; // entregas do PDF sem código legível: [{ numero, endereco }]
+    window.entregasSemCodigoRadian = () => entregasSemCodigoPdf.slice();
 
     function montarDadosEnderecosHistorico() {
       return Object.keys(mapaRotas || {})
@@ -3391,6 +3432,7 @@ function tocarIntroPs2Audio() {
         entregaOriginalPorPacote: entregaOriginalPorPacote,
         totalEntregasPdfAtual: totalEntregasPdfAtual,
         pdfSemCodigosBipagem: pdfSemCodigosBipagem === true,
+        entregasSemCodigoPdf: entregasSemCodigoPdf,
         todosPacotes: Array.from(todosPacotes),
         pacotesBipados: Array.from(pacotesBipados),
         rotaInicioEm: rotaInicioEm || Date.now(),
@@ -3431,13 +3473,14 @@ function tocarIntroPs2Audio() {
         entregaOriginalPorPacote = parsed.entregaOriginalPorPacote || {};
         totalEntregasPdfAtual = Number(parsed.totalEntregasPdfAtual || 0);
         pdfSemCodigosBipagem = parsed.pdfSemCodigosBipagem === true;
+        entregasSemCodigoPdf = Array.isArray(parsed.entregasSemCodigoPdf) ? parsed.entregasSemCodigoPdf : [];
         todosPacotes = new Set(parsed.todosPacotes || []);
         pacotesBipados = new Set(parsed.pacotesBipados || []);
         chaveStorageAtual = parsed.chaveStorage;
         rotaInicioEm = Number(parsed.rotaInicioEm || parsed.salvoEm || Date.now());
         resumoFinalJaExibido = parsed.resumoFinalJaExibido === true;
 
-        document.getElementById('btnUploadTxt').innerHTML = " " + (parsed.nomeArquivo || 'Rota Retomada');
+        document.getElementById('btnUploadTxt').textContent = " " + (parsed.nomeArquivo || 'Rota Retomada');
         document.getElementById('btnVerParadasModal').style.display = 'flex';
 
         document.getElementById('areaExecucao').style.display = 'block';
@@ -3569,10 +3612,8 @@ document.getElementById('cardRetomarRota').style.display = 'none';
       grupos.forEach(dados => {
         // HOTFIX FINAL 4 — identidade visual = ENTREGA ORIGINAL DO PDF.
         // O índice da parada física continua interno e nunca substitui a numeração original.
-        // Com BRs, múltipla significa exatamente: pacotes.length > 1.
-        const ehMultipla = pdfSemCodigosBipagem
-          ? dados.quantidadeEntregas > 1
-          : dados.quantidadePacotes > 1;
+        // Mesma regra do cartão e da voz: mais de um pacote OU mais de uma entrega no endereço (uma delas pode estar sem código no PDF).
+        const ehMultipla = dados.quantidadeEntregas > 1 || (!pdfSemCodigosBipagem && dados.quantidadePacotes > 1);
         if (ehMultipla) totalParadasMultiplas++;
 
         if (filtroAtualModal === 'duplos' && !ehMultipla) return;
@@ -4376,9 +4417,35 @@ document.getElementById('cardRetomarRota').style.display = 'none';
       let juntou = 0; for (const r of registros || []) { if (r && info.has(r.endKey)) { const k = destino.get(r.endKey); if (k !== r.endKey) { r.endKey = k; juntou++; } } }
       return juntou;
     }
+    /* Brasília e parecidas: "QNM 12 Conjunto A Casa 5", "SQN 305 Bloco B Apto 201". Não há rua nem número: a parada é quadra + conjunto/bloco + casa/lote. */
+    const RE_QUADRA_PDF = /^(?:(SHIS|SHIN|SHLS|SHLN|SHS|SHN|SMPW|SRIA)[\s,\-]+)?(QNM|QNN|QNL|QNJ|QNG|QNF|QNE|QND|QNC|QNB|QNA|QNO|QNP|QNQ|QNR|QI|QE|QR|QS|QC|QN|QL|QMS|SQN|SQS|SQNW|SQSW|SHCGN|SHCES|SHIS|SHIN|CLN|CLS|CLNW|CLSW|CRN|CRS|SCLN|SCLS|SCLRN|SCRN|SCRS|SCS|SCN|SBS|SBN|SDS|SDN|SIA|SIG|SAAN|SOF|SGAN|SGAS|EQN|EQS|EQNM|EQNN|EQNP|CSA|CSB|CSC|CSD|CSE|CNA|CNB|CNC|CND|CNM)[\s\-]*(\d{1,4})\b/i;
+    function decomporQuadraPdf(texto) {
+      const m = texto.match(RE_QUADRA_PDF); if (!m) return null;
+      const cauda = texto.slice(m[0].length).replace(/^[\s,;\-]+/, ''), limpo = removerAcentosPdfV71(cauda).toLowerCase();
+      const pega = re => ((limpo.match(re) || [])[1] || '').replace(/^0+(?=\d)/, '');
+      const conj = pega(/\b(?:conjunto|conj|cj)\b\.?[\s:\-]*([a-z]?\d{1,3}[a-z]?|[a-z])\b/), bloco = pega(/\b(?:bloco|bl)\b\.?[\s:\-]*([a-z]?\d{1,3}[a-z]?|[a-z])\b/), casa = pega(/\b(?:casa|cs|lote|lt)\b\.?[\s:\-]*(\d{1,4}[a-z]?)\b/);
+      const numero = (conj && 'c' + conj) + (bloco && 'b' + bloco) + (casa && 'l' + casa);
+      const nome = ((m[1] || '') + m[2] + String(Number(m[3]))).toLowerCase(), unidade = extrairUnidadeEnderecoPdfV81(cauda), chaveBase = numero ? `quadra|${nome}|${numero}` : '';
+      return {
+        original: texto, tipo: 'quadra', numero, semNumero: !numero, tokensRua: [nome], ruaCanonica: nome, enderecoBaseExibicao: texto,
+        complementoBruto: cauda, complementoNormalizado: unidade.chave, temComplementoUnidade: unidade.temUnidade, complementoSeguro: unidade.segura,
+        complementosIncompletos: unidade.incompletos, chaveBase, chave: chaveBase
+      };
+    }
+    /* Último recurso: endereço que o leitor não entende NÃO trava a rota. Vira parada própria, com o texto do PDF; só junta com outro texto idêntico que tenha número. */
+    function dadosEnderecoLivrePdf(valor) {
+      const texto = limparTextoEnderecoPdfV71(valor) || 'Endereço não lido no PDF';
+      const norma = removerAcentosPdfV71(texto).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      const chaveBase = norma.length >= 8 && /\d/.test(norma) && /[a-z]{2}/.test(norma) ? 'livre|' + norma.replace(/ /g, '') : '';
+      return {
+        original: texto, tipo: 'livre', numero: '', semNumero: true, enderecoLivre: true, tokensRua: [norma], ruaCanonica: norma, enderecoBaseExibicao: texto,
+        complementoBruto: '', complementoNormalizado: '', temComplementoUnidade: false, complementoSeguro: true, complementosIncompletos: [], chaveBase, chave: chaveBase
+      };
+    }
     function decomporEnderecoFisicoPdfV71(valor) {
       const original = limparTextoEnderecoPdfV71(valor);
       if (!original || original.length < 4) return null;
+      const quadraDf = decomporQuadraPdf(original); if (quadraDf) return quadraDf;
 
       // "2.130" = 2130 (ponto de milhar no número do imóvel)
       const texto = original.replace(/\s+/g, ' ').trim().replace(/\b(\d{1,3})\.(\d{3})\b/g, '$1$2');
@@ -4395,6 +4462,7 @@ document.getElementById('cardRetomarRota').style.display = 'none';
       // Número do imóvel: ignora números contextualizados como unidade.
       const reNumero = /\b(\d{1,6}[A-Za-z]?)\b/g;
       let escolhido = null;
+      let reserva = null; // "Rua das Flores 100 Campinas": número sem vírgula e com a cidade colada; só vale se não houver outro melhor
       let m;
       while ((m = reNumero.exec(corpo))) {
         const antes = corpo.slice(0, m.index);
@@ -4404,16 +4472,37 @@ document.getElementById('cardRetomarRota').style.display = 'none';
         if (/^\d{3}$/.test(m[1]) && /\d{5}-\s*$/.test(antes)) continue;
         const anterior = antes.match(/([A-Za-zÀ-ÿ.]+)\s*$/)?.[1] || '';
         const prox = depois.replace(/^\s+/, '');
-        if (/^(?:ap|apt|apto|apartamento|bl|bloco|torre|sala|cj|conj|conjunto|andar|loja|casa|unid|unidade|fundos?|edificio|pr[eé]dio)\.?$/i.test(anterior)) continue;
-        const temNomeAntes = /[A-Za-zÀ-ÿ]{2}/.test(antes);
+        if (/^(?:ap|apt|apto|apartamento|bl|bloco|torre|sala|cj|conj|conjunto|andar|loja|casa|unid|unidade|fundos?|edificio|pr[eé]dio|quadra|qd|qdra|lote|lt|km)\.?$/i.test(anterior)) continue;
+        if (/^0+$/.test(m[1])) continue; // "Rua X, 0" = sem número
+        // "Rua 7, 45" / "Rua T 37, 120" / "Rua Projetada 3, 10": o primeiro número é o NOME da rua, não o da casa
+        if (/^(?:Rua|R\.?|Avenida|Av\.?|Alameda|Al\.?|Travessa|Tv\.?|Estrada|Rodovia|Rod\.?|Pra[cç]a|Viela|Passagem|Beco|Servid[aã]o|Via|Acesso)\s*$/i.test(antes)) continue;
+        const outroNumeroDepois = /^\s*(?:,|-|\s)\s*(?:\d{1,6}[A-Za-z]?\b(?!-?\d)|(?:quadra|qd|qdra|lote|lt)\b)/i.test(depois);
+        if (outroNumeroDepois && /^\S+\s+(?:[A-Za-z]{1,2}[\s\-]*|(?:projetada|particular|existente)\s+)$/i.test(antes)) continue;
+        const temNomeAntes = /[A-Za-zÀ-ÿ]{2}|[A-Za-z][\s\-.]*\d/.test(antes);
         if (!temNomeAntes) continue;
         const marcadorForte =
           /^\s*[,\-]/.test(depois) ||
           /^(?:ap|apt|apto|apartamento|bl|bloco|torre|sala|cj|conj|conjunto|andar|loja|casa|unid|unidade|fundos?|portaria|recep[cç][aã]o|condom[ií]nio|cond|res|resid|residencial|ed|edif|pr[eé]dio|edif[ií]cio|lote|lt|quadra|qd|km|box|galp[aã]o|vila|jardim|jd|bairro|centro)\b/i.test(prox) ||
           /^(?:S[aã]o\s+Paulo|Osasco|Guarulhos|Santo\s+Andr[eé]|S[aã]o\s+Bernardo|$)/i.test(prox);
-        if (!marcadorForte && /^[A-Za-zÀ-ÿ]/.test(prox)) continue;
+        // Número logo depois da vírgula é o da casa, seja qual for a cidade ("Rua X, 100 Campinas"); "15 de Novembro" e "3 andar" não são.
+        const aposVirgula = /,\s*$/.test(antes) && !/^(?:d[aeo]s?|andar)\b/i.test(prox) && !/^[º°ª]/.test(prox);
+        if (!marcadorForte && !aposVirgula && /^[A-Za-zÀ-ÿ]/.test(prox)) {
+          const nomeAntes = antes.replace(/^\s*\S+\s+/, '').match(/[A-Za-zÀ-ÿ]{4,}/);
+          if (!reserva && nomeAntes && !/^d[aeo]s?\b/i.test(prox) && !/\d/.test(antes)) reserva = { valor: m[1], indice: m.index, fim: m.index + m[0].length };
+          continue;
+        }
         escolhido = { valor: m[1], indice: m.index, fim: m.index + m[0].length };
+        const letra = aposVirgula && /^\d+$/.test(m[1]) && depois.match(/^\s+([A-Za-z])(?=\s*(?:,|-|$))/); // "100 B" = 100B
+        if (letra) { escolhido.valor += letra[1]; escolhido.fim += letra[0].length; }
         break;
+      }
+      if (!escolhido) { // loteamento: "Rua 7, Quadra 4, Lote 9"
+        const q = corpo.match(/\b(?:quadra|qdra|qd)(?![A-Za-z])\.?\s*[:\-]?\s*(\d{1,4}[A-Za-z]?|[A-Za-z]\d{0,3})\b/i), l = corpo.match(/\b(?:lote|lt)(?![A-Za-z])\.?\s*[:\-]?\s*(\d{1,4}[A-Za-z]?)\b/i);
+        const zeros = v => v.replace(/^0+(?=\d)/, '');
+        if (l && /[A-Za-zÀ-ÿ0-9]/.test(corpo.slice(0, Math.min(l.index, q ? q.index : l.index)).replace(/^\s*\S+/, ''))) {
+          const ini = q ? Math.min(q.index, l.index) : l.index, fim = Math.max(l.index + l[0].length, q ? q.index + q[0].length : 0);
+          escolhido = { valor: (q ? 'q' + zeros(q[1]) : '') + 'l' + zeros(l[1]), indice: ini, fim };
+        } else if (!q) escolhido = reserva;
       }
       if (!escolhido) {
         // Endereço sem número principal seguro: preserva para roteirização/revisão,
@@ -4453,7 +4542,7 @@ document.getElementById('cardRetomarRota').style.display = 'none';
       // complemento ANTES do número ("Rua X, Apartamento 18, 2130") não faz parte do nome da rua
       const ruaBruta = (tipoMatch ? antesNumero.slice(tipoMatch[0].length).trim() : antesNumero)
         // corta do complemento em diante ("Palmeiras Apt 18 B" → "Palmeiras"); exige nome antes, para não estragar "Rua Casa do Ator"
-        .replace(/([A-Za-zÀ-ÿ0-9]{2,})[\s,;\-]+(?:(?:ap|apt|apto|apart|apartamento|bl|bloco|torre|sala|cj|conj|conjunto|andar|loja|casa|cs|unid|unidade)\b\.?\s*(?:n[º°o.]?\s*)?(?:[A-Za-z]?\d|[A-Za-z]\b)|(?:fundos?|cond|condom[ií]nio|residencial|edif|edif[ií]cio|pr[eé]dio)\b).*$/i, '$1').replace(/[\s,;\-]+$/, '').trim();
+        .replace(/([A-Za-zÀ-ÿ0-9]{2,}|\d)[\s,;\-]+(?:(?:ap|apt|apto|apart|apartamento|bl|bloco|torre|sala|cj|conj|conjunto|andar|loja|casa|cs|unid|unidade|quadra|qdra|qd|lote|lt)\b\.?\s*(?:n[º°o.]?\s*)?(?:[A-Za-z]?\d|[A-Za-z]\b)|(?:fundos?|cond|condom[ií]nio|residencial|edif|edif[ií]cio|pr[eé]dio)\b).*$/i, '$1').replace(/(?:[\s,;\-]+(?:s\s*\/?\s*n[º°o]?|0+))?[\s,;\-]*$/i, '').trim();
       const tokensRuaBrutos = removerAcentosPdfV71(ruaBruta)
         .toLowerCase()
         .replace(/[^a-z0-9 ]+/g, ' ')
@@ -4758,6 +4847,8 @@ document.getElementById('cardRetomarRota').style.display = 'none';
           codigos,
           pagina,
           ordemY: atual.y,
+          faixaSup: ySuperior,
+          faixaInf: yInferior,
           auxiliarDestino,
           prefixoIncompleto,
           origemLeitura: 'linhas-v71'
@@ -4985,6 +5076,13 @@ document.getElementById('cardRetomarRota').style.display = 'none';
       return grupos.sort((a,b) => b.y - a.y);
     }
 
+    /* Texto da faixa sem número da coluna #, horário e pedaços de código: serve para mostrar um endereço que o leitor não reconheceu */
+    function textoEnderecoBrutoPdf(bloco, marcador) {
+      const uteis = (bloco || []).filter(i => { const t = String(i.str || '').trim();
+        return !(marcador && Math.abs(i.x - marcador.x) < 1 && Math.abs(i.y - marcador.y) < 1) && !/^\d{1,2}:\d{2}(?:\s*(?:AM|PM))?$/i.test(t) && !/^B\s*R[\d\s]{6,}/i.test(t) && !/^AT[A-Z0-9]{8,}/i.test(t) && !/^[A-Z0-9]\s*[;:]?$/i.test(t) && !/^\d{3,4}[A-Z0-9]\s*;$/i.test(t); });
+      return limparTextoEnderecoPdfV71(textoItensPdfV71(uteis));
+    }
+
     function extrairRegistrosPdfV73PorCodigo(itensOriginais, pagina, larguraPagina) {
       const itens = (Array.isArray(itensOriginais) ? itensOriginais : [])
         .map((item, indice) => ({
@@ -5038,9 +5136,12 @@ document.getElementById('cardRetomarRota').style.display = 'none';
           numeroParada: Number(marcador?.numero || 0),
           numeroOriginalPdf: Number(marcador?.numero || 0) || null,
           endereco,
+          enderecoBruto: decomporEnderecoFisicoPdfV71(endereco) ? '' : textoEnderecoBrutoPdf(bloco, marcador),
           codigos: [...new Set(atual.codigos || [])],
           pagina,
           ordemY: atual.y,
+          faixaSup: ySuperior,
+          faixaInf: yInferior,
           auxiliarDestino: false,
           prefixoIncompleto: false,
           origemLeitura: 'codigo-v73'
@@ -5154,6 +5255,20 @@ document.getElementById('cardRetomarRota').style.display = 'none';
           }
         });
 
+        // Entrega numerada, com endereço, cujo código não deu para ler: antes sumia calada e ainda "emprestava" o endereço para a vizinha.
+        const usados = new Set(codigos.map(r => Number(r.numeroOriginalPdf || 0)).filter(Boolean)), numerosDaPagina = new Set(nums.map(n => Number(n.numeroParada)));
+        const dentro = (y, r) => Number(y) <= Number(r.faixaSup) && Number(y) > Number(r.faixaInf);
+        const semCodigo = nums.filter(n => !(n.codigos || []).length && !n.auxiliarDestino && Number(n.numeroParada) > 0 && !usados.has(Number(n.numeroParada))
+          && (numerosDaPagina.has(Number(n.numeroParada) - 1) || numerosDaPagina.has(Number(n.numeroParada) + 1))
+          && decomporEnderecoFisicoPdfV71(n.endereco) && !codigos.some(c => dentro(c.ordemY, n)));
+        semCodigo.forEach(n => {
+          codigos.filter(c => c.faixaSup != null && dentro(n.ordemY, c)).forEach(c => { // a faixa da vizinha engoliu esta linha: vale o endereço da linha numerada dela
+            const dona = nums.find(x => (x.codigos || []).some(k => (c.codigos || []).includes(k)));
+            if (dona && decomporEnderecoFisicoPdfV71(dona.endereco)) { c.endereco = dona.endereco; c.numeroOriginalPdf = c.numeroParada = Number(dona.numeroParada); }
+          });
+        });
+        semCodigo.forEach(n => codigos.push({ ...n, numeroOriginalPdf: Number(n.numeroParada), prefixoIncompleto: false, semCodigoLegivel: true, origemLeitura: 'linha-sem-codigo-legivel' }));
+
         return codigos.sort((a,b) => Number(b.ordemY || 0) - Number(a.ordemY || 0));
       }
 
@@ -5185,11 +5300,8 @@ document.getElementById('cardRetomarRota').style.display = 'none';
       lista.forEach(registro => {
         const codigos = [...new Set((registro.codigos || []).map(normalizarCodigoPacoteBr).filter(Boolean))];
         const endereco = limparTextoEnderecoPdfV71(registro.endereco || '');
-        const dados = decomporEnderecoFisicoPdfV71(endereco);
-        if (!dados) {
-          if (codigos.length) throw new Error(`ENDERECO_NAO_IDENTIFICADO|${saida.length + 1}`);
-          return;
-        }
+        const dados = decomporEnderecoFisicoPdfV71(endereco) || (codigos.length || registro.semCodigoLegivel ? dadosEnderecoLivrePdf(endereco || registro.enderecoBruto) : null);
+        if (!dados) return;
 
         let existente = null;
         codigos.forEach(c => {
@@ -5197,8 +5309,8 @@ document.getElementById('cardRetomarRota').style.display = 'none';
         });
 
         if (existente) {
-          const dadosExistente = decomporEnderecoFisicoPdfV71(existente.endereco);
-          if (!dadosExistente || dadosExistente.chave !== dados.chave) {
+          const dadosExistente = decomporEnderecoFisicoPdfV71(existente.endereco) || dadosEnderecoLivrePdf(existente.endereco);
+          if (dadosExistente.chave !== dados.chave) {
             throw new Error(`PACOTE_EM_DUAS_PARADAS|${codigos[0] || ''}`);
           }
           codigos.forEach(c => {
@@ -5211,7 +5323,7 @@ document.getElementById('cardRetomarRota').style.display = 'none';
 
         const novo = {
           ...registro,
-          endereco,
+          endereco: dados.enderecoLivre ? dados.original : endereco,
           codigos,
           numeroOriginalPdf: Number(registro.numeroOriginalPdf || registro.numeroParada) || null,
           origemLeituraOriginal: registro.origemLeitura,
@@ -6492,7 +6604,10 @@ document.getElementById('cardRetomarRota').style.display = 'none';
           .filter(Boolean);
 
         const numeroRef = Number(grupo.numeroOriginalPdf || grupo.registros[0]?.numeroParada || 0) || 0;
-        if (!candidatos.length) throw new Error(`ENDERECO_NAO_IDENTIFICADO|${numeroRef || '?'}`);
+        if (!candidatos.length) { // endereço fora do padrão: parada própria, com o texto como veio no PDF
+          const registro = grupo.registros.slice().sort((a, b) => String(b.endereco || '').length - String(a.endereco || '').length)[0];
+          const dados = dadosEnderecoLivrePdf(registro.endereco); candidatos.push({ registro, endereco: dados.original, dados });
+        }
 
         // Uma mesma entrega original não pode apontar para duas ruas/números
         // diferentes. Em vez de separar os pacotes, bloqueamos o dado contraditório.
@@ -6545,6 +6660,7 @@ document.getElementById('cardRetomarRota').style.display = 'none';
           ruaNormalizada: dadosEndereco.ruaCanonica,
           numeroImovel: dadosEndereco.numero,
           semNumero: dadosEndereco.semNumero === true || !dadosEndereco.numero,
+          semCodigoLegivel: !grupo.codigos.length && grupo.registros.some(r => r.semCodigoLegivel),
           codigos: grupo.codigos.slice(),
           pagina: (() => {
             const paginas = grupo.registros.map(r => Number(r.pagina || 0)).filter(n => Number.isFinite(n) && n > 0);
@@ -6614,6 +6730,14 @@ document.getElementById('cardRetomarRota').style.display = 'none';
         }
       }
 
+      // PDF com códigos em que ALGUMAS entregas ficaram sem código legível: a rota abre e o app avisa quais são.
+      // Se forem muitas, o PDF não foi lido direito e continua bloqueado.
+      {
+        const entregasReais = entrada.filter(r => !r.auxiliarDestino), faltam = entregasReais.filter(r => !r.codigos.length);
+        if (faltam.length && faltam.length < entregasReais.length && faltam.length <= Math.max(3, entregasReais.length * 0.3)) faltam.forEach(r => { r.semCodigoLegivel = true; r.prefixoIncompleto = false; });
+        else faltam.forEach(r => { r.semCodigoLegivel = false; });
+      }
+
       // Se há um prefixo BR incompleto dentro de uma linha numerada, não tentamos
       // compensar pegando caractere de outra entrega. Bloqueia em vez de chutar.
       const prefixosIncompletos = entrada.filter(r => r.prefixoIncompleto === true);
@@ -6628,7 +6752,7 @@ document.getElementById('cardRetomarRota').style.display = 'none';
       if (temAlgumCodigo) {
         // Em um manifesto que contém códigos, uma entrega validada sem código é
         // uma inconsistência real. Não descartamos silenciosamente.
-        const semCodigo = entregasBase.filter(r => r.codigos.length === 0);
+        const semCodigo = entregasBase.filter(r => r.codigos.length === 0 && !r.semCodigoLegivel);
         if (semCodigo.length) {
           throw new Error(`ENTREGA_SEM_CODIGO|${semCodigo.map(r => r.numeroParada).join(',')}`);
         }
@@ -6700,7 +6824,9 @@ document.getElementById('cardRetomarRota').style.display = 'none';
         console.warn('[RADIAN][AGRUPAMENTO] diagnóstico indisponível', erroDiagnostico);
       }
 
-      gruposOrdenados.forEach((grupo, indiceFisico) => {
+      entregasSemCodigoPdf = entregas.filter(e => e.semCodigoLegivel).map(e => ({ numero: Number(e.numeroOriginalPdf || e.numeroParada), endereco: e.endereco }));
+      // Parada em que nenhum pacote pode ser bipado fica fora da contagem; ela aparece no aviso.
+      gruposOrdenados.filter(g => !g.entregas.every(e => e.semCodigoLegivel)).forEach((grupo, indiceFisico) => {
         const numeroFisico = indiceFisico + 1;
         const endKey = grupo.chave;
         const enderecos = grupo.entregas.map(e => String(e.endereco || '')).filter(Boolean);
@@ -6741,7 +6867,7 @@ document.getElementById('cardRetomarRota').style.display = 'none';
         });
       });
 
-      totalEntregasPdfAtual = entregas.length;
+      totalEntregasPdfAtual = entregas.length - entregasSemCodigoPdf.length;
       pdfSemCodigosBipagem = todosPacotes.size === 0;
 
       // Em PDFs com código, a fonte de verdade é o conjunto exato de BRs lidos

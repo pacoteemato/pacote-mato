@@ -1069,6 +1069,10 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         @JavascriptInterface
         fun versaoDoApp(): String = BuildConfig.VERSION_NAME
 
+        /** "Sair" confirmado pela pessoa no botão Voltar. A rota já está guardada. */
+        @JavascriptInterface
+        fun fecharRadian() { runOnUiThread { if (paginaPrincipalConfiavel()) finish() } }
+
         @JavascriptInterface
         fun vozDisponivel(): Boolean {
             return ttsPronto
@@ -1696,7 +1700,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             javaScriptEnabled = true
             domStorageEnabled = true
             databaseEnabled = true
-            setGeolocationEnabled(true)
+            setGeolocationEnabled(BuildConfig.DEBUG) // a loja (release) não usa localização
 
             cacheMode =
                 WebSettings.LOAD_DEFAULT
@@ -1717,7 +1721,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 true
         }
 
-        webView.settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW // SOMENTE teste: baixar pacotes do servidor HTTP da rede local
+        webView.settings.mixedContentMode = if (BuildConfig.DEBUG) WebSettings.MIXED_CONTENT_ALWAYS_ALLOW else WebSettings.MIXED_CONTENT_NEVER_ALLOW // SOMENTE teste: baixar pacotes do servidor HTTP da rede local
         webView.webViewClient =
             object : WebViewClient() {
 
@@ -2476,10 +2480,14 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
                     override fun handleOnBackPressed() {
 
-                        if (webView.canGoBack()) {
-                            webView.goBack()
-                        } else {
-                            finish()
+                        // A página sabe o que está aberto por cima (lista, menu, aviso...). Só fecha o app se ela mandar; sem resposta, vale a regra antiga.
+                        webView.evaluateJavascript("(window.radianVoltar?window.radianVoltar():'')") { r ->
+                            when {
+                                r == "\"ok\"" -> Unit
+                                r == "\"sair\"" -> finish()
+                                webView.canGoBack() -> webView.goBack()
+                                else -> finish()
+                            }
                         }
                     }
                 }
