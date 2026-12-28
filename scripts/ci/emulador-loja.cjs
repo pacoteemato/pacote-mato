@@ -14,7 +14,7 @@ async function pagina(expr) {
 const fonte = fs.readdirSync('android-teste/app/src/main/java/com/pacoteemato/app').filter(n => n.endsWith('.kt')).map(n => fs.readFileSync('android-teste/app/src/main/java/com/pacoteemato/app/' + n, 'utf8')).join('\n');
 const funcoes = [...new Set([...fonte.matchAll(/@JavascriptInterface\s+(?:@\w+(?:\([^)]*\))?\s+)*fun\s+(\w+)/g)].map(m => m[1]))];
 (async () => {
-  fs.mkdirSync('relatorios', { recursive: true }); adb('install', '-r', apk); sh('setprop log.tag.RADIAN_VOZ DEBUG'); sh('logcat -c'); sh('am start -n ' + P + '/com.pacoteemato.app.MainActivity');
+  fs.mkdirSync('relatorios', { recursive: true }); adb('install', '-r', apk); sh('setprop log.tag.RADIAN_VOZ DEBUG'); sh('settings put secure immersive_mode_confirmations confirmed'); /* sem o aviso de tela cheia do Android por cima, que engole o Voltar */ sh('logcat -c'); sh('am start -n ' + P + '/com.pacoteemato.app.MainActivity');
   let pronta = false; for (let i = 0; i < 40 && !pronta; i++) { await espera(3000); try { adb('forward', 'tcp:9222', 'localabstract:webview_devtools_remote_' + sh('pidof ' + P).trim()); pronta = await pagina('document.readyState') === 'complete'; } catch (_) {} }
   confere('App da loja abre e a página carrega', pronta); await espera(8000);
   if (pronta) {
@@ -45,5 +45,6 @@ const funcoes = [...new Set([...fonte.matchAll(/@JavascriptInterface\s+(?:@\w+(?
   const log = adb('logcat', '-d'); fs.writeFileSync('relatorios/logcat.txt', log);
   confere('Nenhuma queda', !/FATAL EXCEPTION[\s\S]{0,300}com\.pacoteemato\.app/.test(log) && !!sh('pidof ' + P + ' || true').trim());
   confere('Nenhuma classe apagada por engano', !/com\.pacoteemato[\s\S]{0,200}(ClassNotFoundException|NoSuchMethodError|NoClassDefFoundError)/.test(log));
+  if (pronta) { sh('input keyevent 4'); await espera(3000); confere('Voltar na tela de entrada sai do app', !/com\.pacoteemato\.app/.test(sh('dumpsys activity activities | grep -E "ResumedActivity" || true'))); }
   process.exit(falhas ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
