@@ -61,8 +61,36 @@
     <link rel="stylesheet" href="css/pemato-layout-v85.css?v=20261205-layout-6">
     <link rel="stylesheet" href="css/pemato-import-v86.css?v=20261205-import-3">
   <style>#modalAdmin,#modalSenhaAdmin,#modalEmailAdmin{display:none!important}</style>
+
+  <style id="radian-migration-notice-style">
+    .radian-migration-notice{position:relative;z-index:9998;margin:16px auto 22px;width:min(920px,calc(100% - 28px));padding:clamp(22px,4vw,38px);box-sizing:border-box;overflow:hidden;border:1px solid rgba(52,211,153,.32);border-radius:24px;background:radial-gradient(ellipse at 90% 0%,rgba(34,197,94,.18),transparent 45%),linear-gradient(135deg,#101a18 0%,#07110f 58%,#0b1713 100%);box-shadow:0 18px 55px rgba(0,0,0,.28);color:#f8fafc;text-align:center;font-family:'Plus Jakarta Sans',sans-serif}
+    .radian-migration-notice:before{content:'';position:absolute;inset:0 auto 0 0;width:4px;background:linear-gradient(#86efac,#16a34a)}
+    .radian-migration-brand{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:16px}
+    .radian-migration-brand img{width:58px;height:58px;object-fit:contain;filter:drop-shadow(0 0 16px rgba(34,197,94,.25))}
+    .radian-migration-brand strong{font-size:clamp(1.5rem,4vw,2rem);font-weight:900;letter-spacing:.14em;color:#fff}
+    .radian-migration-kicker{display:inline-flex;align-items:center;gap:8px;margin-bottom:12px;padding:7px 12px;border:1px solid rgba(74,222,128,.25);border-radius:999px;background:rgba(34,197,94,.09);color:#86efac;font-size:.68rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+    .radian-migration-notice h2{margin:0 0 12px;color:#fff;font-size:clamp(1.45rem,4vw,2.35rem);line-height:1.12;font-weight:900;letter-spacing:-.04em}
+    .radian-migration-notice p{max-width:650px;margin:0 auto 22px;color:#cbd5d1;font-size:clamp(.92rem,2vw,1.05rem);line-height:1.7}
+    .radian-migration-notice p strong{color:#fff}
+    .radian-migration-download{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 25px;border-radius:14px;background:linear-gradient(135deg,#4ade80,#16a34a);box-shadow:0 9px 24px rgba(22,163,74,.25);color:#052e16!important;text-decoration:none!important;font-size:.88rem;font-weight:900;letter-spacing:.04em;transition:transform .2s,filter .2s}
+    .radian-migration-download:hover{transform:translateY(-2px);filter:brightness(1.06)}
+    .radian-migration-foot{display:block;margin-top:15px;color:#82948b;font-size:.72rem}
+    @media(max-width:520px){.radian-migration-notice{margin:10px auto 16px;border-radius:19px}.radian-migration-brand img{width:48px;height:48px}.radian-migration-download{width:100%;box-sizing:border-box}}
+  </style>
 </head>
 <body>
+  <section class="radian-migration-notice" id="radianMigrationNotice" role="status" aria-labelledby="radianMigrationTitle">
+    <div class="radian-migration-brand">
+      <img src="assets/brand/radian-mark-green.png" alt="Logo oficial RADIAN">
+      <strong>RADIAN</strong>
+    </div>
+    <div class="radian-migration-kicker">Comunicado importante</div>
+    <h2 id="radianMigrationTitle">Estamos de casa nova!</h2>
+    <p>O aplicativo antigo <strong>não será mais utilizado</strong>. Agora, nosso sistema está disponível no novo aplicativo <strong>RADIAN</strong>, com acesso pela Google Play Store. Baixe a versão atualizada para continuar utilizando nossos serviços.</p>
+    <a class="radian-migration-download" href="https://play.google.com/store/apps/details?id=com.pacoteemato.app" target="_blank" rel="noopener noreferrer">BAIXAR RADIAN <span aria-hidden="true">↗</span></a>
+    <span class="radian-migration-foot">Obrigado por fazer parte dessa nova fase.</span>
+  </section>
+
 
   <div id="pdfLoadingScreen" aria-live="polite" aria-busy="true">
     <div class="pdf-loading-card">
