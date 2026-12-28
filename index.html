@@ -46,5 +46,30 @@
       <span class="store-note">Você será direcionado à página oficial do RADIAN na Play Store.</span>
     </section>
   </main>
+
+  <script id="radian-cache-reset">
+    (async function () {
+      try {
+        if ("serviceWorker" in navigator) {
+          const registrations = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(registrations.map(function (registration) {
+            return registration.unregister();
+          }));
+        }
+        if ("caches" in window) {
+          const cacheNames = await caches.keys();
+          await Promise.all(cacheNames.map(function (name) {
+            return caches.delete(name);
+          }));
+        }
+      } catch (error) {
+        // A limpeza é apenas preventiva; o aviso continua funcionando sem ela.
+      }
+      if (!new URLSearchParams(location.search).has("radian-atualizado")) {
+        const target = location.pathname + "?radian-atualizado=20261228" + location.hash;
+        location.replace(target);
+      }
+    })();
+  </script>
 </body>
 </html>
