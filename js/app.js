@@ -2999,6 +2999,11 @@ function tocarIntroPs2Audio() {
     let entregasSemCodigoPdf = []; // entregas do PDF sem código legível: [{ numero, endereco }]
     window.entregasSemCodigoRadian = () => entregasSemCodigoPdf.slice();
 
+    /* múltipla = mais de um pacote OU mais de uma entrega no endereço (uma delas pode ter vindo sem código) */
+    function paradaMultiplaRota(chave) {
+      return Math.max((mapaRotas[chave] || []).length, (entregasOriginaisPorEndereco[chave] || []).length) > 1;
+    }
+
     function montarDadosEnderecosHistorico() {
       return Object.keys(mapaRotas || {})
         .map(chave => ({
@@ -3031,7 +3036,7 @@ function tocarIntroPs2Audio() {
 
       const nomeLimpo = limparNomeArquivoRota(nomeRota);
       const enderecos = montarDadosEnderecosHistorico();
-      const paradasMultiplas = enderecos.filter(item => item.pacotes > 1).length;
+      const paradasMultiplas = Object.keys(mapaRotas || {}).filter(paradaMultiplaRota).length;
 
       const idRota =
         chaveStorageAtual ||
@@ -4210,7 +4215,7 @@ document.getElementById('cardRetomarRota').style.display = 'none';
       const t = removerAcentosPdfV71(tipo).toLowerCase().replace(/[^a-z]/g, '');
       const mapa = {
         r: 'rua', rua: 'rua',
-        av: 'avenida', avenida: 'avenida',
+        av: 'avenida', avenida: 'avenida', trav: 'travessa', tr: 'travessa', ru: 'rua', alam: 'alameda', ala: 'alameda', estr: 'estrada', lgo: 'largo',
         al: 'alameda', alameda: 'alameda',
         tv: 'travessa', travessa: 'travessa',
         est: 'estrada', estrada: 'estrada',
@@ -4234,7 +4239,8 @@ document.getElementById('cardRetomarRota').style.display = 'none';
         ver: 'vereador', mons: 'monsenhor',
         con: 'conego', cnso: 'conselheiro', cnsl: 'conselheiro', cnsol: 'conselheiro',
         fr: 'frei', sta: 'santa', sto: 'santo',
-        mq: 'marques'
+        mq: 'marques', gen: 'general', gov: 'governador', eng: 'engenheiro', cap: 'capitao', sgt: 'sargento', mal: 'marechal', dep: 'deputado', des: 'desembargador',
+        pe: 'padre', visc: 'visconde', vsc: 'visconde', vde: 'visconde', cd: 'conde', prf: 'professor', alm: 'almirante', maj: 'major', sra: 'senhora'
       };
       return aliases[t] || t;
     }
@@ -4253,13 +4259,13 @@ document.getElementById('cardRetomarRota').style.display = 'none';
         .replace(/\b(Rua|R|Av|Avenida|Travessa|Tv)\s*:\s*/gi, '$1 ')
         // "r.das Flores" e "nº 10" são o mesmo que "R. das Flores" e "10"
         .replace(/\b(R|Av|Tv|Al)\.(?=[A-Za-zÀ-ÿ])/gi, '$1. ')
-        .replace(/\s*,?\s*\b(?:n\s*[º°]\.?|n\.|num\.|n[uú]mero)\s*(?=\d)/gi, ', ')
+        .replace(/(\b(?:ap|apt|apto|apartamento|bl|bloco|casa|cs|lj|loja|sl|sala|box|torre)\.?)?\s*,?\s*\b(?:n\s*\.?\s*[º°]\.?|n\.|num\.|n[uú]mero)\s*:?\s*(?=\d)/gi, (_, u) => u ? u + ' ' : ', ')
         .replace(/\bAT[A-Z0-9]{8,30}\s*;?/gi, ' ')
         .replace(/B[\s._-]*R[\s._-]*(?:\d[\s._-]*){12}[A-Z0-9]\s*;?/gi, ' ')
         .replace(/B[\s._-]*R[\s._-]*(?:\d[\s._-]*){12}(?![A-Z0-9])\s*;?/gi, ' ')
         .replace(/^\s*(?:#|Address|Endere[cç]o|Notes?|Notas?|Estimated\s+Arrival(?:\s+Time)?|Arrival\s+Time)\s*[:\-]?\s*/i, '')
         .replace(/^\s*(?:Stop|Parada)\s*#?\s*\d{1,4}\s*[:\-]?\s*/i, '')
-        .replace(/^\s*\d{1,4}\s+(?=[A-Za-zÀ-ÿ])/i, '')
+        .replace(/^\s*\d{1,4}\s+(?=[A-Za-zÀ-ÿ])(?!de\s+(?:janeiro|fevereiro|mar[cç]o|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b)(?!(?:norte|sul)\b)/i, '')
         // Repara números que o PDF quebra entre linhas sem inventar conteúdo.
         // Exemplos reais: "Comunidade ..., 16" + "6, ..." => 166;
         // "Rua Rodeio, 719" + "A, ..." => 719A. A regra só atua logo
@@ -4390,6 +4396,18 @@ document.getElementById('cardRetomarRota').style.display = 'none';
       return t.replace(/ph/g, 'f').replace(/th/g, 't').replace(/y/g, 'i').replace(/w/g, 'v').replace(/ch|sh/g, 'x').replace(/qu(?=[ei])|k/g, 'c').replace(/(?<![ln])h/g, '')
         .replace(/c(?=[ei])|z/g, 's').replace(/(.)\1+/g, '$1').replace(/n(?=[pb])/g, 'm').replace(/e/g, 'i').replace(/(?<=.)o(?=.)/g, 'u');
     }
+    const ROMANOS_RUA_PDF = { i: '1', ii: '2', iii: '3', iv: '4', v: '5', vi: '6', vii: '7', viii: '8', ix: '9', x: '10', xi: '11', xii: '12', xiii: '13', xiv: '14', xv: '15', xvi: '16', xxiii: '23' };
+    const DEZENAS_RUA_PDF = { um: 1, primeiro: 1, dois: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12, treze: 13, quatorze: 14, catorze: 14, quinze: 15, dezesseis: 16, dezessete: 17, dezoito: 18, dezenove: 19, vinte: 20, trinta: 30 };
+    const MESES_RUA_PDF = /^(?:janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)$/;
+    /* "Dom Pedro II" = "Dom Pedro 2"; "Sete de Setembro" = "7 de Setembro"; "Rua 07" = "Rua 7". Assim I e II, XXII e XXIII nunca se misturam. */
+    function numerosDaRuaPdfV111(tokens) {
+      const t = tokens.map(x => /^\d+o$/.test(x) ? x.slice(0, -1) : x).map(x => x.replace(/^0+(?=\d)/, ''));
+      const u = t.length - 1; if (u >= 1 && ROMANOS_RUA_PDF[t[u]]) t[u] = ROMANOS_RUA_PDF[t[u]];
+      if (t[0] === 'd' && t.length >= 3 && /^\d+$/.test(t[u])) t[0] = 'dom'; // "D. Pedro II"
+      const m = t.findIndex(x => MESES_RUA_PDF.test(x)); let i = m; while (i > 0 && DEZENAS_RUA_PDF[t[i - 1]]) i--;
+      if (m > 0 && i < m) t.splice(i, m - i, String(t.slice(i, m).reduce((a, x) => a + DEZENAS_RUA_PDF[x], 0)));
+      return t;
+    }
     function palavrasIguaisPdf(x, y) {
       if (x === y || somPdf(x) === somPdf(y)) return true;
       if (x.length === 1 || y.length === 1) return x[0] === y[0]; // inicial: "A." = "Alves"
@@ -4398,9 +4416,12 @@ document.getElementById('cardRetomarRota').style.display = 'none';
     }
     function ruasParecidasPdf(a, b) {
       if (a.tipo !== b.tipo && a.tipo !== 'via' && b.tipo !== 'via') return false; // Rua x Avenida: ruas diferentes
-      const A = a.tokens.filter(t => !TITULOS_RUA_PDF.has(t)), B = b.tokens.filter(t => !TITULOS_RUA_PDF.has(t)); if (!A.length || !B.length) return false;
+      let A = a.tokens.filter(t => !TITULOS_RUA_PDF.has(t)), B = b.tokens.filter(t => !TITULOS_RUA_PDF.has(t)); if (!A.length || !B.length) return false;
       if (A.join('') === B.join('')) return true;
-      if (/\d/.test(A.join('') + B.join(''))) return false; // "Rua 10" x "Rua 12": número no nome nunca é erro de digitação
+      // "Rua 10" x "Rua 12": número no nome nunca é erro de digitação. Com o mesmo número, compara o resto ("D. Pedro 2" = "Dom Pedro 2")
+      const num = l => l.filter(t => /\d/.test(t)).join(' '), semNum = l => l.filter(t => !/\d/.test(t));
+      if (num(A) !== num(B)) return false;
+      if (num(A)) { A = semNum(A); B = semNum(B); if (!A.length || !B.length) return false; if (A.join('') === B.join('')) return false; }
       const [c, l] = A.length <= B.length ? [A, B] : [B, A];
       if (c.length === 1) return l.length === 1 && c[0].length > 1 && l[0].length > 1 && palavrasIguaisPdf(c[0], l[0]);
       if (l.length - c.length > 1) return false; // no máximo 1 nome do meio faltando
@@ -4423,7 +4444,7 @@ document.getElementById('cardRetomarRota').style.display = 'none';
       const m = texto.match(RE_QUADRA_PDF); if (!m) return null;
       const cauda = texto.slice(m[0].length).replace(/^[\s,;\-]+/, ''), limpo = removerAcentosPdfV71(cauda).toLowerCase();
       const pega = re => ((limpo.match(re) || [])[1] || '').replace(/^0+(?=\d)/, '');
-      const conj = pega(/\b(?:conjunto|conj|cj)\b\.?[\s:\-]*([a-z]?\d{1,3}[a-z]?|[a-z])\b/), bloco = pega(/\b(?:bloco|bl)\b\.?[\s:\-]*([a-z]?\d{1,3}[a-z]?|[a-z])\b/), casa = pega(/\b(?:casa|cs|lote|lt)\b\.?[\s:\-]*(\d{1,4}[a-z]?)\b/);
+      const conj = pega(/\b(?:conjunto|conj|cj)\b\.?[\s:\-]*([a-z]?\d{1,3}[a-z]?|[a-z])\b/), bloco = pega(/\b(?:bloco|bl)\b\.?[\s:\-]*([a-z]?\d{1,3}[a-z]?|[a-z])\b/), casa = pega(/\b(?:casa|cs|lote|lt)\b\.?[\s:\-]*(\d{1,4}[a-z]?)\b/) || pega(/\b(?:conjunto|conj|cj)\b\.?[\s:\-]*[a-z0-9]{1,4}\s*,\s*(\d{1,3})\s*(?:,|$)/);
       const numero = (conj && 'c' + conj) + (bloco && 'b' + bloco) + (casa && 'l' + casa);
       const nome = ((m[1] || '') + m[2] + String(Number(m[3]))).toLowerCase(), unidade = extrairUnidadeEnderecoPdfV81(cauda), chaveBase = numero ? `quadra|${nome}|${numero}` : '';
       return {
@@ -4435,12 +4456,42 @@ document.getElementById('cardRetomarRota').style.display = 'none';
     /* Último recurso: endereço que o leitor não entende NÃO trava a rota. Vira parada própria, com o texto do PDF; só junta com outro texto idêntico que tenha número. */
     function dadosEnderecoLivrePdf(valor) {
       const texto = limparTextoEnderecoPdfV71(valor) || 'Endereço não lido no PDF';
-      const norma = removerAcentosPdfV71(texto).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      let base = prepararEnderecoPdfV111(texto);
+      if (/^Quadra \w+\W+Lote \w+/.test(base)) base = base.replace(/[\s,\-]+(?:casa|apartamento|apto|apt|ap|bloco|bl)\s+\w+/gi, '').replace(/\b0+(?=\d)/g, '');
+      const norma = removerAcentosPdfV71(base).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
       const chaveBase = norma.length >= 8 && /\d/.test(norma) && /[a-z]{2}/.test(norma) ? 'livre|' + norma.replace(/ /g, '') : '';
       return {
         original: texto, tipo: 'livre', numero: '', semNumero: true, enderecoLivre: true, tokensRua: [norma], ruaCanonica: norma, enderecoBaseExibicao: texto,
         complementoBruto: '', complementoNormalizado: '', temComplementoUnidade: false, complementoSeguro: true, complementosIncompletos: [], chaveBase, chave: chaveBase
       };
+    }
+    /* Deixa o endereço num formato só ANTES de procurar rua e número. Só serve para comparar: o texto mostrado ao motorista continua o do PDF. */
+    function prepararEnderecoPdfV111(valor) {
+      const vias = '(?:Rua|R\\.?|Avenida|Av\\.?|Alameda|Al\\.?|Travessa|Trav\\.?|Tv\\.?|Estrada|Estr\\.?|Rodovia|Rod\\.?|Pra[cç]a|P[cç]a\\.?|Viela|Beco)';
+      let t = String(valor || '');
+      const semObs = t.replace(/\([^)]*\)/g, ' '); if (/\d/.test(semObs)) t = semObs; // "Rua X (portão azul), 100"
+      t = t.replace(/\bkm\.?\s*(\d{1,4})[.,](\d{1,3})\b/gi, 'km $1p$2')                 // "km 12,5" não é o número 5
+        .replace(/\b(\d{1,3})\.(\d{3})(?=[A-Za-z]?\b)/g, '$1$2')                          // "2.130" = 2130, "1.234B" = 1234B
+        .replace(/\b(?:quadra|qdra|qda|qd)\.?\s*[:\-]?\s*(?=[A-Za-z]?\d)/gi, 'Quadra ')
+        .replace(/\b(?:lote|lt)\.?\s*[:\-]?\s*(?=\d)/gi, 'Lote ')
+        .replace(/\bQ\.?\s*(\d{1,3}[A-Za-z]?)[\s,\-\/]+L\.?\s*(\d{1,3}[A-Za-z]?)\b/gi, 'Quadra $1 Lote $2')
+        .replace(/\b(\d{1,6}[A-Za-z]?)(fundos|casa|sobrado|apto|apt|ap|bloco|bl|cs|lj|sl)(?=\s*\d|\b)/gi, '$1 $2 ')        // "100ap12"
+        .replace(/\b(apartamento|apto|apt|ap|bloco|bl|casa|cs|loja|lj|sala|sl|box|sobrado|kitnet|kit)\.?\s*[\-:]?\s*(?:n[ro]?\.?\s*)?(?=\d)/gi, (_, u) => ({ cs: 'casa', lj: 'loja', sl: 'sala' }[u.toLowerCase()] || u) + ' ')
+        .replace(/(,\s*|\s)(?:nr|no|num|n)\.?\s*:?\s*(?=\d)/gi, (m, sep, pos, tudo) => new RegExp('(?:^|[\\s,])' + vias + '$', 'i').test(tudo.slice(0, pos).trim()) ? m : ', '); // "Rua X n 100"
+      // "BR-101, km 12": 101 é o nome da rodovia
+      if (/^\s*BR[\s\-]*\d{3}\b/i.test(t)) t = 'Rodovia ' + t.trim();
+      if (/\b(?:Rodovia|Rod|Estrada|Estr|Est)\b/i.test(t)) t = t.replace(/\b(BR|SP|MG|RJ|ES|PR|SC|RS|GO|DF|TO|MT|MS|BA|SE|AL|PE|PB|RN|CE|PI|MA|PA|AM|RO|RR|AC|AP|SPA)[\s\-]*(\d{2,3})\b/g, '$1$2');
+      // "1ª Travessa Flores" e "Primeira Travessa Flores": o ordinal faz parte do nome
+      const ord = ['primeira', 'segunda', 'terceira', 'quarta', 'quinta', 'sexta', 'setima', 'oitava', 'nona', 'decima'];
+      const o = t.match(new RegExp('^\\s*(?:(\\d{1,2})\\s*[ªaº°]\\.?|(primeira|segunda|terceira|quarta|quinta|sexta|s[eé]tima|oitava|nona|d[eé]cima))\\s+(' + vias + ')\\s+', 'i'));
+      if (o) t = o[3] + ' ' + (o[1] ? ord[Number(o[1]) - 1] || 'ordinal ' + o[1] + 'a' : o[2]) + ' ' + t.slice(o[0].length);
+      // "100, Rua X" = "Rua X, 100" (só quando não há outro número)
+      const n = t.match(new RegExp('^\\s*(\\d{1,5}[A-Za-z]?)\\s*,\\s*(' + vias + '\\s+[^,\\d]{3,})(,[^\\d]*)?$', 'i'));
+      if (n) t = n[2].trim() + ', ' + n[1] + (n[3] || '');
+      // "Condomínio Sol, Rua Azul, 5": a rua vale mais que o nome do lugar
+      const c = t.match(new RegExp('^\\s*(?:Condom[ií]nio|Cond\\.?|Residencial|Res\\.?|Edif[ií]cio|Ed\\.?|S[ií]tio|Fazenda|Ch[aá]cara)\\s[^,\\d]*,\\s*(' + vias + '\\s+[A-Za-zÀ-ÿ.]{2,}[^,]*,\\s*\\d.*)$', 'i'));
+      if (c) t = c[1];
+      return t.replace(/\s+/g, ' ').trim();
     }
     function decomporEnderecoFisicoPdfV71(valor) {
       const original = limparTextoEnderecoPdfV71(valor);
@@ -4448,11 +4499,15 @@ document.getElementById('cardRetomarRota').style.display = 'none';
       const quadraDf = decomporQuadraPdf(original); if (quadraDf) return quadraDf;
 
       // "2.130" = 2130 (ponto de milhar no número do imóvel)
-      const texto = original.replace(/\s+/g, ' ').trim().replace(/\b(\d{1,3})\.(\d{3})\b/g, '$1$2');
-      const viaRegex = /(Rua|R\.?|Avenida|Av\.?|Alameda|Al\.?|Travessa|Tv\.?|Estrada|Est\.?|Rodovia|Rod\.?|Pra[cç]a|P[cç]\.?|Pca\.?|Largo|Lg\.?|Viela|Passagem|Comunidade|Beco|Servid[aã]o|Marginal|Ladeira|Via|Rodoanel|Acesso|Condom[ií]nio|Residencial|S[ií]tio|Fazenda|Ch[aá]cara)(?=\s)/i;
+      const semCep = original.replace(/,?\s*(?:\bCEP\s*:?\s*)?\b\d{5}-\d{3}\b/gi, ' ');
+      const milhar = semCep.replace(/\s+/g, ' ').trim().replace(/\b(\d{1,3})\.(\d{3})\b/g, '$1$2');
+      const texto = prepararEnderecoPdfV111(semCep), mudou = texto !== milhar;
+      // Palmas: "104 Sul Alameda 2 Lote 5" e "106 Sul Alameda 2 Lote 5" são lugares diferentes
+      const palmas = texto.match(/^(?:Quadra\s+)?(\d{3,4})\s+(Norte|Sul)\b(?=[\s,]+(?:Alameda|Al\.?|Rua|R\.?|Avenida|Av\.?)\s)/i);
+      const viaRegex = /(?<![A-Za-zÀ-ÿ0-9])(Rua|R[uú]a?|R\.?|Avenida|Av\.?|Alameda|Alam?\.?|Ala\.?|Al\.?|Travessa|Trav\.?|Tr\.?|Tv\.?|Estrada|Estr\.?|Est\.?|Rodovia|Rod\.?|Pra[cç]a|P[cç]\.?|P[cç]a\.?|Largo|Lgo\.?|Lg\.?|Viela|Passagem|Comunidade|Beco|Servid[aã]o|Marginal|Ladeira|Via|Rodoanel|Acesso|Condom[ií]nio|Residencial|S[ií]tio|Fazenda|Ch[aá]cara)(?=\s)/i;
       const via = texto.match(viaRegex);
-      const genericoSemTipo = !via &&
-        /^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9.'’\- ]{2,100},\s*\d{1,6}[A-Za-z]?(?:\b|,)/.test(texto);
+      const genericoSemTipo = !via && !/^(?:quadra|lote)\b/i.test(texto) &&
+        (/^(?:\d{1,2}\s+de\s+)?[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9.'’\- ]{2,100},\s*\d{1,6}[A-Za-z]{0,2}(?:\b|,)/.test(texto) || /^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ.'’ ]{4,60}\s\d{1,6}[A-Za-z]?(?=\s*(?:,|-|$))/.test(texto));
       if (!via && !genericoSemTipo) return null;
 
       const inicio = via ? via.index : 0;
@@ -4460,7 +4515,7 @@ document.getElementById('cardRetomarRota').style.display = 'none';
       if (!corpo) return null;
 
       // Número do imóvel: ignora números contextualizados como unidade.
-      const reNumero = /\b(\d{1,6}[A-Za-z]?)\b/g;
+      const reNumero = /\b(\d{1,6}(?:(?!km|de|do|da)[A-Za-z]{2}|[A-Za-z])?)\b/gi;
       let escolhido = null;
       let reserva = null; // "Rua das Flores 100 Campinas": número sem vírgula e com a cidade colada; só vale se não houver outro melhor
       let m;
@@ -4472,12 +4527,16 @@ document.getElementById('cardRetomarRota').style.display = 'none';
         if (/^\d{3}$/.test(m[1]) && /\d{5}-\s*$/.test(antes)) continue;
         const anterior = antes.match(/([A-Za-zÀ-ÿ.]+)\s*$/)?.[1] || '';
         const prox = depois.replace(/^\s+/, '');
-        if (/^(?:ap|apt|apto|apartamento|bl|bloco|torre|sala|cj|conj|conjunto|andar|loja|casa|unid|unidade|fundos?|edificio|pr[eé]dio|quadra|qd|qdra|lote|lt|km)\.?$/i.test(anterior)) continue;
+        if (/^(?:ap|apt|apto|apartamento|bl|bloco|torre|sala|cj|conj|conjunto|andar|loja|casa|unid|unidade|fundos?|edificio|pr[eé]dio|quadra|qd|qdra|lote|lt|km|box|sobrado|kit|kitnet)\.?$/i.test(anterior)) continue;
+        if (/^\s*[º°ª]?\s*andar\b/i.test(depois)) continue; // "3º andar"
         if (/^0+$/.test(m[1])) continue; // "Rua X, 0" = sem número
         // "Rua 7, 45" / "Rua T 37, 120" / "Rua Projetada 3, 10": o primeiro número é o NOME da rua, não o da casa
         if (/^(?:Rua|R\.?|Avenida|Av\.?|Alameda|Al\.?|Travessa|Tv\.?|Estrada|Rodovia|Rod\.?|Pra[cç]a|Viela|Passagem|Beco|Servid[aã]o|Via|Acesso)\s*$/i.test(antes)) continue;
         const outroNumeroDepois = /^\s*(?:,|-|\s)\s*(?:\d{1,6}[A-Za-z]?\b(?!-?\d)|(?:quadra|qd|qdra|lote|lt)\b)/i.test(depois);
         if (outroNumeroDepois && /^\S+\s+(?:[A-Za-z]{1,2}[\s\-]*|(?:projetada|particular|existente)\s+)$/i.test(antes)) continue;
+        // "Rua João Paulo 2, 10" e "Condomínio Sol, Rua 1, 10": número sem vírgula seguido de ", número" é o NOME da rua
+        const casaDepois = /^\d+$/.test(m[1]) && /^\s*,\s*\d{1,6}[A-Za-z]{0,2}\b(?!-\d{3}\b)(?!\s*[º°ª]?\s*andar)/i.test(depois);
+        if (casaDepois && !/^\d{3,}$/.test(m[1]) && /[A-Za-zÀ-ÿ]\s*$/.test(antes)) continue;
         const temNomeAntes = /[A-Za-zÀ-ÿ]{2}|[A-Za-z][\s\-.]*\d/.test(antes);
         if (!temNomeAntes) continue;
         const marcadorForte =
@@ -4486,13 +4545,16 @@ document.getElementById('cardRetomarRota').style.display = 'none';
           /^(?:S[aã]o\s+Paulo|Osasco|Guarulhos|Santo\s+Andr[eé]|S[aã]o\s+Bernardo|$)/i.test(prox);
         // Número logo depois da vírgula é o da casa, seja qual for a cidade ("Rua X, 100 Campinas"); "15 de Novembro" e "3 andar" não são.
         const aposVirgula = /,\s*$/.test(antes) && !/^(?:d[aeo]s?|andar)\b/i.test(prox) && !/^[º°ª]/.test(prox);
-        if (!marcadorForte && !aposVirgula && /^[A-Za-zÀ-ÿ]/.test(prox)) {
+        // Letra do imóvel (outra casa): 234B = 234-B = 234 - B = 234/B = 234 B. "234 e 236", "234 - B. Centro" e "234 B 2" não são.
+        const unidadeSeguinte = '(?=\\s*(?:,|-|$)|\\s+(?:ap|apt|apto|apartamento|bl|bloco|torre|sala|casa|loja|fundos?|sobrado|cond|condom[ií]nio|vila|jardim|jd|bairro|centro)\\b)';
+        const letra = /^\d+$/.test(m[1]) && (depois.match(/^[\-\/]([A-Za-z])(?![A-Za-zÀ-ÿ0-9.])/) || depois.match(new RegExp('^\\s*[\\-\\/]\\s*([A-Za-z])' + unidadeSeguinte, 'i')) || depois.match(new RegExp('^\\s+([A-Za-z])' + unidadeSeguinte, 'i'))
+          || (aposVirgula && depois.match(/^\s+([A-DF-H])(?=\s+[A-Za-zÀ-ÿ]{2})/)));
+        if (!letra && !marcadorForte && !aposVirgula && /^[A-Za-zÀ-ÿ]/.test(prox)) {
           const nomeAntes = antes.replace(/^\s*\S+\s+/, '').match(/[A-Za-zÀ-ÿ]{4,}/);
           if (!reserva && nomeAntes && !/^d[aeo]s?\b/i.test(prox) && !/\d/.test(antes)) reserva = { valor: m[1], indice: m.index, fim: m.index + m[0].length };
           continue;
         }
         escolhido = { valor: m[1], indice: m.index, fim: m.index + m[0].length };
-        const letra = aposVirgula && /^\d+$/.test(m[1]) && depois.match(/^\s+([A-Za-z])(?=\s*(?:,|-|$))/); // "100 B" = 100B
         if (letra) { escolhido.valor += letra[1]; escolhido.fim += letra[0].length; }
         break;
       }
@@ -4503,12 +4565,14 @@ document.getElementById('cardRetomarRota').style.display = 'none';
           const ini = q ? Math.min(q.index, l.index) : l.index, fim = Math.max(l.index + l[0].length, q ? q.index + q[0].length : 0);
           escolhido = { valor: (q ? 'q' + zeros(q[1]) : '') + 'l' + zeros(l[1]), indice: ini, fim };
         } else if (!q) escolhido = reserva;
+        const km = !escolhido && /^(?:Rodovia|Rod|Estrada|Estr|Est)\b/i.test(corpo) && corpo.match(/\bkm\.?\s*(\d{1,5}(?:p\d{1,3})?)\b/i); // rodovia sem número: vale o km
+        if (km) escolhido = { valor: 'km' + km[1], indice: km.index, fim: km.index + km[0].length };
       }
       if (!escolhido) {
         // Endereço sem número principal seguro: preserva para roteirização/revisão,
         // mas NÃO fornece chave compartilhável. Cada entrega ficará isolada.
         const primeiraParte = corpo.split(',')[0].trim();
-        const tipoSemNumeroMatch = primeiraParte.match(/^\s*(Rua|R\.?|Avenida|Av\.?|Alameda|Al\.?|Travessa|Tv\.?|Estrada|Est\.?|Rodovia|Rod\.?|Pra[cç]a|P[cç]\.?|Pca\.?|Largo|Lg\.?|Viela|Passagem|Comunidade|Beco|Servid[aã]o|Marginal|Ladeira|Via|Rodoanel|Acesso|Condom[ií]nio|Residencial|S[ií]tio|Fazenda|Ch[aá]cara)\s+/i);
+        const tipoSemNumeroMatch = primeiraParte.match(/^\s*(Rua|R[uú]a?|R\.?|Avenida|Av\.?|Alameda|Alam?\.?|Ala\.?|Al\.?|Travessa|Trav\.?|Tr\.?|Tv\.?|Estrada|Estr\.?|Est\.?|Rodovia|Rod\.?|Pra[cç]a|P[cç]\.?|P[cç]a\.?|Largo|Lgo\.?|Lg\.?|Viela|Passagem|Comunidade|Beco|Servid[aã]o|Marginal|Ladeira|Via|Rodoanel|Acesso|Condom[ií]nio|Residencial|S[ií]tio|Fazenda|Ch[aá]cara)\s+/i);
         const tipoSemNumero = normalizarTipoViaPdfV71(tipoSemNumeroMatch?.[1] || 'via');
         const ruaSemNumero = tipoSemNumeroMatch ? primeiraParte.slice(tipoSemNumeroMatch[0].length).trim() : primeiraParte;
         const tokensSemNumero = removerAcentosPdfV71(ruaSemNumero)
@@ -4517,6 +4581,8 @@ document.getElementById('cardRetomarRota').style.display = 'none';
         if (!tokensSemNumero.length) return null;
         const caudaSemNumero = corpo.includes(',') ? corpo.slice(corpo.indexOf(',') + 1).trim() : '';
         const unidadeSemNumero = extrairUnidadeEnderecoPdfV81(caudaSemNumero);
+        // "Chácara 31", "Condomínio Sol, Casa 12": sem rua e número, só junta com texto idêntico
+        const lugar = /^(?:condominio|residencial|sitio|fazenda|chacara|comunidade)$/.test(tipoSemNumero) && /\d/.test(texto.replace(/\b\d{5}-?\d{3}\b/g, '')) ? dadosEnderecoLivrePdf(original).chaveBase : '';
         return {
           original: texto,
           tipo: tipoSemNumero,
@@ -4530,19 +4596,19 @@ document.getElementById('cardRetomarRota').style.display = 'none';
           temComplementoUnidade: unidadeSemNumero.temUnidade,
           complementoSeguro: unidadeSemNumero.segura,
           complementosIncompletos: unidadeSemNumero.incompletos,
-          chaveBase: '',
-          chave: ''
+          chaveBase: lugar,
+          chave: lugar
         };
       }
 
       const antesNumero = corpo.slice(0, escolhido.indice).trim().replace(/[,:;\-]+$/g, '').trim();
       if (!/[A-Za-zÀ-ÿ]/.test(antesNumero)) return null;
-      const tipoMatch = antesNumero.match(/^\s*(Rua|R\.?|Avenida|Av\.?|Alameda|Al\.?|Travessa|Tv\.?|Estrada|Est\.?|Rodovia|Rod\.?|Pra[cç]a|P[cç]\.?|Pca\.?|Largo|Lg\.?|Viela|Passagem|Comunidade|Beco|Servid[aã]o|Marginal|Ladeira|Via|Rodoanel|Acesso|Condom[ií]nio|Residencial|S[ií]tio|Fazenda|Ch[aá]cara)\s+/i);
+      const tipoMatch = antesNumero.match(/^\s*(Rua|R[uú]a?|R\.?|Avenida|Av\.?|Alameda|Alam?\.?|Ala\.?|Al\.?|Travessa|Trav\.?|Tr\.?|Tv\.?|Estrada|Estr\.?|Est\.?|Rodovia|Rod\.?|Pra[cç]a|P[cç]\.?|P[cç]a\.?|Largo|Lgo\.?|Lg\.?|Viela|Passagem|Comunidade|Beco|Servid[aã]o|Marginal|Ladeira|Via|Rodoanel|Acesso|Condom[ií]nio|Residencial|S[ií]tio|Fazenda|Ch[aá]cara)\s+/i);
       const tipo = normalizarTipoViaPdfV71(tipoMatch?.[1] || 'via');
       // complemento ANTES do número ("Rua X, Apartamento 18, 2130") não faz parte do nome da rua
       const ruaBruta = (tipoMatch ? antesNumero.slice(tipoMatch[0].length).trim() : antesNumero)
         // corta do complemento em diante ("Palmeiras Apt 18 B" → "Palmeiras"); exige nome antes, para não estragar "Rua Casa do Ator"
-        .replace(/([A-Za-zÀ-ÿ0-9]{2,}|\d)[\s,;\-]+(?:(?:ap|apt|apto|apart|apartamento|bl|bloco|torre|sala|cj|conj|conjunto|andar|loja|casa|cs|unid|unidade|quadra|qdra|qd|lote|lt)\b\.?\s*(?:n[º°o.]?\s*)?(?:[A-Za-z]?\d|[A-Za-z]\b)|(?:fundos?|cond|condom[ií]nio|residencial|edif|edif[ií]cio|pr[eé]dio)\b).*$/i, '$1').replace(/(?:[\s,;\-]+(?:s\s*\/?\s*n[º°o]?|0+))?[\s,;\-]*$/i, '').trim();
+        .replace(/([A-Za-zÀ-ÿ0-9]{2,}|\d)[\s,;\-]+(?:(?:ap|apt|apto|apart|apartamento|bl|bloco|torre|sala|cj|conj|conjunto|andar|loja|casa|cs|box|kit|kitnet|unid|unidade|quadra|qdra|qd|lote|lt)\b\.?\s*(?:n[º°o.]?\s*)?(?:[A-Za-z]?\d|[A-Za-z]\b)|(?:fundos?|cond|condom[ií]nio|residencial|edif|edif[ií]cio|pr[eé]dio)\b).*$/i, '$1').replace(/(?:[\s,;\-]+(?:s\s*\/?\s*n[º°o]?|0+))?[\s,;\-]*$/i, '').replace(/\s*[,;]\s*(?:sobrado|frente|t[eé]rreo|casa|loja|cobertura|\d{1,2}\s*[º°ª]?\s*andar)\b.*$/i, '').trim();
       const tokensRuaBrutos = removerAcentosPdfV71(ruaBruta)
         .toLowerCase()
         .replace(/[^a-z0-9 ]+/g, ' ')
@@ -4551,7 +4617,7 @@ document.getElementById('cardRetomarRota').style.display = 'none';
         .filter(t => !['da','de','do','das','dos','e'].includes(t))
         .map(expandirTokenRuaPdfV71)
         .filter(Boolean);
-      const tokensRua = tokensRuaBrutos; // nome inteiro; abreviações são comparadas em ruasParecidasPdf
+      const tokensRua = (palmas ? [palmas[1] + palmas[2].toLowerCase()] : []).concat(numerosDaRuaPdfV111(tokensRuaBrutos)); // nome inteiro; abreviações são comparadas em ruasParecidasPdf
       if (!tokensRua.length) return null;
 
       const numero = String(escolhido.valor || '').toLowerCase().replace(/[^0-9a-z]/g, '').replace(/^0+(?=\d)/, ''); // "0077" = 77
@@ -4562,7 +4628,9 @@ document.getElementById('cardRetomarRota').style.display = 'none';
       // O complemento continua extraído para exibição/diagnóstico, porém não decide agrupamento.
       const chaveBase = `${tipo}|${tokensRua.join('')}|${numero}`;
       const chave = chaveBase;
-      const enderecoBaseExibicao = corpo.slice(0, escolhido.fim).trim().replace(/[,:;\-]+$/g, '').trim();
+      // Na tela: o texto do PDF até o número do imóvel; se não der para saber onde cortar, vai inteiro
+      const curto = () => { const oc = [...milhar.matchAll(new RegExp('\\b0*' + numero.replace(/^(\d+)([a-z])$/, '$1(?:\\s*[-/]?\\s*)$2') + '(?![A-Za-z0-9])', 'gi'))]; const t = oc.length === 1 ? milhar.slice(0, oc[0].index + oc[0][0].length) : ''; return /[A-Za-zÀ-ÿ]{3}.*\d/.test(t) ? t : original; };
+      const enderecoBaseExibicao = (mudou || palmas ? curto() : corpo.slice(0, escolhido.fim)).trim().replace(/[,:;\-]+$/g, '').trim();
 
       return {
         original: texto,
@@ -4733,6 +4801,10 @@ document.getElementById('cardRetomarRota').style.display = 'none';
           break;
         }
       });
+
+      // 3) Circuit: código partido em 8+5 ou 11+2 dentro da MESMA entrega.
+      extrairCodigosCircuitNotasFragmentadasV109(itens, larguraPagina).forEach(a => codigos.add(a.codigo));
+      extrairCodigosCircuitNotasPrefixo11V110(itens, larguraPagina).forEach(a => codigos.add(a.codigo));
 
       return [...codigos];
     }
@@ -7276,12 +7348,13 @@ try {
     let tempoUltimoBip = 0;
     let processandoLeituraAtual = false;
 
-    function processarCodigo(codigoBruto) {
+    /* digitado = true: a pessoa digitou; não pode sumir por causa da pausa entre leituras da câmera */
+    function processarCodigo(codigoBruto, digitado = false) {
       if (window.PacoteEMatoOperacoesPacotes?.estaAtiva?.()) {
         return window.PacoteEMatoOperacoesPacotes.processarCodigoOperacao(codigoBruto);
       }
 
-      if (!codigoBruto || processandoLeituraAtual || pdfSemCodigosBipagem) return;
+      if (!codigoBruto || (processandoLeituraAtual && digitado !== true) || pdfSemCodigosBipagem) return;
 
       const agora = Date.now();
 
@@ -7296,7 +7369,7 @@ try {
       const identificado = presentes.length === 1 ? presentes[0] : null;
       const ambiguo = presentes.length > 1;
 
-      if (identificado === ultimoCodigoBipado && (agora - tempoUltimoBip < 2500)) return;
+      if (digitado !== true && identificado === ultimoCodigoBipado && (agora - tempoUltimoBip < 2500)) return;
 
       processandoLeituraAtual = true;
 
@@ -7369,7 +7442,7 @@ try {
         verificarConclusaoRota();
         document.getElementById('inputManual').value = '';
       } else {
-        if (agora - tempoUltimoBip > 2000) {
+        if (digitado === true || agora - tempoUltimoBip > 2000) {
           tempoUltimoBip = agora;
           playBeepErro();
 
@@ -7458,8 +7531,7 @@ try {
       const fim = Date.now();
       const inicio = rotaInicioEm || fim;
       const totalParadas = Object.keys(mapaRotas).length;
-      const paradasMultiplas = Object.values(mapaRotas)
-        .filter(p => p.length > 1).length;
+      const paradasMultiplas = Object.keys(mapaRotas).filter(paradaMultiplaRota).length;
 
       document.getElementById('finalPacotes').textContent = todosPacotes.size;
       document.getElementById('finalParadas').textContent = totalParadas;

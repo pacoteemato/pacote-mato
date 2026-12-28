@@ -576,7 +576,7 @@
       const todos = _g('todosPacotes'); if (!todos) return;
       const achados = [...todos].filter(c => String(c).toUpperCase().endsWith(v));
       e.stopImmediatePropagation();
-      if (achados.length === 1) { campo.value = ''; global.processarCodigo(achados[0]); }
+      if (achados.length === 1) { campo.value = ''; global.processarCodigo(achados[0], true); }
       else global.notificar && global.notificar(achados.length ? 'Mais de um pacote termina com ' + v + '. Digite mais números.' : 'Nenhum pacote termina com ' + v + '.');
     }, true);
   }
