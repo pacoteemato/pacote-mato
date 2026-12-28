@@ -14,7 +14,7 @@ async function pagina(expr) {
 const fonte = fs.readdirSync('android-teste/app/src/main/java/com/pacoteemato/app').filter(n => n.endsWith('.kt')).map(n => fs.readFileSync('android-teste/app/src/main/java/com/pacoteemato/app/' + n, 'utf8')).join('\n');
 const funcoes = [...new Set([...fonte.matchAll(/@JavascriptInterface\s+(?:@\w+(?:\([^)]*\))?\s+)*fun\s+(\w+)/g)].map(m => m[1]))];
 (async () => {
-  fs.mkdirSync('relatorios', { recursive: true }); adb('install', '-r', apk); sh('setprop log.tag.RADIAN_VOZ DEBUG'); sh('settings put secure immersive_mode_confirmations confirmed'); /* sem o aviso de tela cheia do Android por cima, que engole o Voltar */ sh('logcat -c'); sh('am start -n ' + P + '/com.pacoteemato.app.MainActivity');
+  fs.mkdirSync('relatorios', { recursive: true }); adb('install', '-r', apk); sh('setprop log.tag.RADIAN_VOZ DEBUG'); sh('settings put secure immersive_mode_confirmations confirmed'); /* sem o aviso de tela cheia do Android por cima, que engole o Voltar */ sh('settings put global hide_error_dialogs 1'); /* sem o aviso "Pixel Launcher isn't responding" por cima, que também engole o Voltar */ sh('logcat -c'); sh('am start -n ' + P + '/com.pacoteemato.app.MainActivity');
   let pronta = false; for (let i = 0; i < 40 && !pronta; i++) { await espera(3000); try { adb('forward', 'tcp:9222', 'localabstract:webview_devtools_remote_' + sh('pidof ' + P).trim()); pronta = await pagina('document.readyState') === 'complete'; } catch (_) {} }
   confere('App da loja abre e a página carrega', pronta); await espera(8000);
   if (pronta) {
@@ -46,5 +46,15 @@ const funcoes = [...new Set([...fonte.matchAll(/@JavascriptInterface\s+(?:@\w+(?
   confere('Nenhuma queda', !/FATAL EXCEPTION[\s\S]{0,300}com\.pacoteemato\.app/.test(log) && !!sh('pidof ' + P + ' || true').trim());
   confere('Nenhuma classe apagada por engano', !/com\.pacoteemato[\s\S]{0,200}(ClassNotFoundException|NoSuchMethodError|NoClassDefFoundError)/.test(log));
   if (pronta) { sh('input keyevent 4'); await espera(3000); confere('Voltar na tela de entrada sai do app', !/com\.pacoteemato\.app/.test(sh('dumpsys activity activities | grep -E "ResumedActivity" || true'))); }
+  // O Android recria a tela no meio da abertura (tema, idioma, tamanho da letra): a página tem que carregar mesmo assim, nunca ficar branca
+  const ruins = []; let recriou = 0;
+  for (const ms of [0, 300, 700, 1200, 2000, 3500]) {
+    sh('am force-stop ' + P); sh('cmd uimode night no'); await espera(1500); sh('logcat -c');
+    sh('am start -n ' + P + '/com.pacoteemato.app.MainActivity; sleep ' + ms / 1000 + '; cmd uimode night yes');
+    let ok = false; for (let i = 0; i < 12 && !ok; i++) { await espera(2500); try { adb('forward', 'tcp:9222', 'localabstract:webview_devtools_remote_' + sh('pidof ' + P).trim()); ok = await pagina('!!document.getElementById("soEntrar")') === true; } catch (_) {} }
+    if (/relaunch/i.test(adb('logcat', '-d'))) recriou++; if (!ok) ruins.push(ms + ' ms');
+  }
+  sh('cmd uimode night no');
+  confere('Tela recriada durante a abertura não fica branca (recriou em ' + recriou + ' de 6)', !ruins.length && recriou > 0, ruins.join(', '));
   process.exit(falhas ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -1383,7 +1383,9 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         if (savedInstanceState == null) {
             webView.loadUrl(appUrl)
         } else {
-            webView.restoreState(savedInstanceState)
+            // Se o Android recriou a tela antes de a página carregar, não há nada guardado: sem isto o app ficava branco para sempre.
+            val restaurada = webView.restoreState(savedInstanceState)
+            if (restaurada == null || restaurada.size == 0) webView.loadUrl(appUrl)
         }
     }
 
