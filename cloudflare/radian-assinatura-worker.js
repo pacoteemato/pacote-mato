@@ -141,7 +141,7 @@ const txt = (c, k) => (c[k] && c[k].stringValue) || '';
 const num = (c, k) => Number(c[k] && c[k].integerValue) || 0;
 function camposExtras(c) {
   const dias = {}; for (const k of Object.keys(c)) { const m = /^d_(\d{8})_(bipagem_ok|bipagem_erro|pdf_ok|pdf_erro|camera_erro)$/.exec(k); if (m) (dias[m[1]] = dias[m[1]] || {})[m[2]] = num(c, k); }
-  return { dias, email: txt(c, 'email'), criadoEm: num(c, 'criadoEm'), ultimaEntradaEm: num(c, 'ultimaEntradaEm'), atualizadoEm: num(c, 'atualizadoEm'), canceladoPor: txt(c, 'canceladoPor'), motivoCancel: txt(c, 'motivoCancel'),
+  return { dias, email: txt(c, 'email'), telefone: txt(c, 'telefone'), criadoEm: num(c, 'criadoEm'), ultimaEntradaEm: num(c, 'ultimaEntradaEm'), atualizadoEm: num(c, 'atualizadoEm'), canceladoPor: txt(c, 'canceladoPor'), motivoCancel: txt(c, 'motivoCancel'),
     bipagem_ok: num(c, 'bipagem_ok'), bipagem_erro: num(c, 'bipagem_erro'), pdf_ok: num(c, 'pdf_ok'), pdf_erro: num(c, 'pdf_erro'), camera_erro: num(c, 'camera_erro'), ultimoErro: txt(c, 'ultimoErro'), ultimaAtividade: num(c, 'ultimaAtividade'), ateEm: num(c, 'ateEm') };
 }
 async function listarDocs(env, col, tamanho, f) {
@@ -227,7 +227,7 @@ export function montarPainel(contas, usos, avisos, agora, cortesias = [], bloque
     if (u.ultimaAtividade > agora - 7 * 86400000) total.ativos7dias++;
     total.bipagens += u.bipagem_ok || 0; total.bipagensErro += u.bipagem_erro || 0; total.pdfErro += u.pdf_erro || 0;
     const lib = livres.get(String(c.email).toLowerCase());
-    return { email: c.email, situacao, validoAte: lib && !(c.purchaseToken && vivo) ? lib : c.purchaseToken ? c.expiraEm : c.testeAteEm > 1 ? c.testeAteEm : 0, criadoEm: c.criadoEm, ultimaAtividade: u.ultimaAtividade || 0, dias: u.dias || {}, bipagens: u.bipagem_ok || 0, bipagensErro: u.bipagem_erro || 0, pdf: u.pdf_ok || 0, pdfErro: u.pdf_erro || 0, cameraErro: u.camera_erro || 0, ultimoErro: u.ultimoErro || '', cancelamento: motivoEmPortugues(c.canceladoPor, c.motivoCancel) };
+    return { email: c.email, telefone: c.telefone || '', situacao, validoAte: lib && !(c.purchaseToken && vivo) ? lib : c.purchaseToken ? c.expiraEm : c.testeAteEm > 1 ? c.testeAteEm : 0, criadoEm: c.criadoEm, ultimaAtividade: u.ultimaAtividade || 0, dias: u.dias || {}, bipagens: u.bipagem_ok || 0, bipagensErro: u.bipagem_erro || 0, pdf: u.pdf_ok || 0, pdfErro: u.pdf_erro || 0, cameraErro: u.camera_erro || 0, ultimoErro: u.ultimoErro || '', cancelamento: motivoEmPortugues(c.canceladoPor, c.motivoCancel) };
   }).sort((a, b) => (b.ultimaAtividade || b.criadoEm) - (a.ultimaAtividade || a.criadoEm));
   return { total, pessoas, cortesias: cortesias.filter(c => c.ateEm > agora).map(c => ({ email: c.email, ateEm: c.ateEm })), bloqueados: [...barrados], avisos: avisos.map(a => ({ tipo: a.tipo, email: a.email, motivo: a.motivo, em: a.em })).sort((a, b) => b.em - a.em), geradoEm: agora };
 }
@@ -243,6 +243,14 @@ export async function conferirAssinaturas(env, f = fetch, max = 20) {
     if (a && a.ok) { await aplicarPlay(env, c.id, c, a, f, c.purchaseToken); n++; }
   }
   return n;
+}
+
+/** Telefone brasileiro com DDD, só números: "(11) 98888-7777" vira "11988887777". Devolve null quando não é um telefone de verdade. */
+export function limparTelefone(v) {
+  let n = String(v == null ? '' : v).replace(/\D/g, '').replace(/^0+/, '');
+  if (n.length >= 12 && n.startsWith('55')) n = n.slice(2);
+  const ddd = /^(?:1[1-9]|2[12478]|3[1-578]|4[1-9]|5[1345]|6[1-9]|7[134579]|8[1-9]|9[1-9])/.test(n);
+  return ddd && (/^\d\d9\d{8}$/.test(n) || /^\d\d[2-5]\d{7}$/.test(n)) && !/^\d\d(\d)\1+$/.test(n) ? n : null;
 }
 
 const SEM_LIMITE = 4102444800000; // 01/01/2100
@@ -350,7 +358,17 @@ export async function tratar(req, env, f = fetch) {
           await aplicarPlay(env, uid, anterior, a, f, doc.purchaseToken);
         }
       }
-      return json({ ...resumo(doc, doc.ativo && doc.expiraEm > Date.now(), doc.expiraEm, doc.estado, await cortesiaDe(env, doc.email, f), await bloqueadoDe(env, doc.email, f)), admin, aviso: await avisoAtual(env, f) }, 200, cors);
+      return json({ ...resumo(doc, doc.ativo && doc.expiraEm > Date.now(), doc.expiraEm, doc.estado, await cortesiaDe(env, doc.email, f), await bloqueadoDe(env, doc.email, f)), admin, telefone: doc.telefone || '', aviso: await avisoAtual(env, f) }, 200, cors);
+    }
+
+    /** Telefone que o próprio cliente escolhe informar: { telefone } (vazio apaga). Fica no documento da conta e some junto com ela. */
+    if (req.method === 'POST' && url.pathname === '/conta/telefone') {
+      const { telefone } = await req.json().catch(() => ({}));
+      const tel = telefone === '' ? '' : limparTelefone(telefone);
+      if (tel === null) return json({ erro: 'telefone_invalido' }, 400, cors);
+      if (!(await lerDoc(env, 'contas_google', uid, f))) return json({ erro: 'nao_autenticado' }, 401, cors);
+      await gravarDoc(env, 'contas_google', uid, { telefone: tel }, f);
+      return json({ ok: true, telefone: tel }, 200, cors);
     }
 
     /** O app manda só contagens (quantas bipagens deram certo ou erro) e um código curto de erro. Nunca códigos de pacote, endereços ou PDFs. */
@@ -454,21 +472,27 @@ export async function tratar(req, env, f = fetch) {
       return json({ ok: true, email: mail, estado: a && a.estado }, 200, cors);
     }
 
-    /** Dar acesso grátis: { email, dias } (dias = 0 significa sem limite). Para tirar: { email, remover: true }. */
+    /** Dar acesso grátis: { email, dias } (qualquer quantidade até 3650; dias = 0 significa sem limite). Para tirar alguns dias: { email, tirar: 5 }. Para tirar tudo: { email, remover: true }. */
     if (req.method === 'POST' && url.pathname === '/admin/conceder') {
       if (!(await ehAdmin(env, uid, f))) return json({ erro: 'sem_permissao' }, 403, cors);
-      const { email, dias, remover } = await req.json().catch(() => ({}));
+      const { email, dias, remover, tirar } = await req.json().catch(() => ({}));
       if (!emailOk(email)) return json({ erro: 'email_invalido' }, 400, cors);
       const mail = email.trim().toLowerCase();
       let ateEm = 1;
-      if (!remover) {
+      if (!remover && tirar !== undefined) {
+        if (!Number.isInteger(tirar) || tirar < 1 || tirar > 3650) return json({ erro: 'dias_invalidos' }, 400, cors);
+        const antes = await cortesiaDe(env, mail, f), agora = Date.now();
+        if (antes <= agora) return json({ erro: 'sem_dias' }, 409, cors);        // teste grátis e assinatura paga não mudam por aqui
+        if (antes >= SEM_LIMITE) return json({ erro: 'sem_limite' }, 409, cors); // não dá para descontar de "sem limite": remova e dê os dias de novo
+        ateEm = antes - tirar * 86400000; if (ateEm <= agora) ateEm = 1;
+      } else if (!remover) {
         if (!Number.isInteger(dias) || dias < 0 || dias > 3650) return json({ erro: 'dias_invalidos' }, 400, cors);
         /* Dias SOMAM ao que a pessoa ainda tem: 30 dias + 15 dias = 45 dias contados de hoje. Quem já é sem limite continua sem limite. */
         const antes = await cortesiaDe(env, mail, f), agora = Date.now();
         ateEm = dias === 0 || antes >= SEM_LIMITE ? SEM_LIMITE : Math.max(antes, agora) + dias * 86400000;
       }
       await gravarDoc(env, 'concessoes', await sha256Hex(mail), { email: mail, ateEm, criadoEm: Date.now() }, f);
-      try { await avisar(env, remover ? 'cortesia_removida' : 'cortesia', mail, remover ? '' : (dias === 0 ? 'Sem limite' : dias + ' dias'), f); } catch (_) {}
+      try { await avisar(env, remover || ateEm === 1 ? 'cortesia_removida' : 'cortesia', mail, remover ? '' : tirar !== undefined ? 'Tirou ' + tirar + (tirar === 1 ? ' dia' : ' dias') : (dias === 0 ? 'Sem limite' : dias + ' dias'), f); } catch (_) {}
       return json({ ok: true, email: mail, ateEm }, 200, cors);
     }
     /** Aviso para todos os usuários: { titulo, texto } publica; { desligar: true } tira do ar. Cada pessoa vê uma vez. */

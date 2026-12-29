@@ -2996,6 +2996,7 @@ function tocarIntroPs2Audio() {
     let entregaOriginalPorPacote = {};
     let totalEntregasPdfAtual = 0;
     let pdfSemCodigosBipagem = false;
+    let codigosOutroFormatoPdf = new Set(); // códigos sem BR reconhecidos no PDF aberto
     let entregasSemCodigoPdf = []; // entregas do PDF sem código legível: [{ numero, endereco }]
     window.entregasSemCodigoRadian = () => entregasSemCodigoPdf.slice();
 
@@ -4070,7 +4071,195 @@ document.getElementById('cardRetomarRota').style.display = 'none';
     // como "BR-050" (rodovia) deixam de virar pacote fantasma.
     function normalizarCodigoPacoteBr(valor) {
       const compacto = String(valor || '').toUpperCase().replace(/[\s._-]+/g, '');
-      return /^BR\d{12}[A-Z0-9]$/.test(compacto) ? compacto : '';
+      return /^BR\d{12}[A-Z0-9]$/.test(compacto) || ehCodigoOutroFormatoPdf(compacto) ? compacto : '';
+    }
+
+    // Código que não começa com BR: só vale se foi reconhecido na coluna de códigos do próprio PDF (ou já está na rota aberta).
+    function ehCodigoOutroFormatoPdf(compacto) {
+      if (!compacto || compacto.length < 8) return false;
+      return (typeof codigosOutroFormatoPdf !== 'undefined' && codigosOutroFormatoPdf.has(compacto)) || (typeof todosPacotes !== 'undefined' && todosPacotes.has(compacto));
+    }
+
+    /* Colunas estreitas quebram o código em qualquer ponto ("BR2600000" + "0000001A;" ou em 3 linhas, ou no fim da página).
+     * Junta os pedaços ANTES de qualquer leitor. Só aceita o pedaço logo abaixo, na mesma coluna, que complete exatamente
+     * BR + 12 números + 1 caractere; assim número de parada, horário e código da entrega vizinha nunca entram no meio.
+     * paginas: [[{ str, x, x2, y, alt }]] — devolve o mesmo formato. */
+    function reunirCodigosPartidosPdf(paginas) {
+      const saida = paginas.map(p => p.map(i => ({ ...i, str: String(i.str || '') })));
+      const largura = i => Number(i.x2) || Number(i.x), alinhado = (a, b) => Math.abs(a.x - b.x) <= 5 || Math.abs(largura(a) - largura(b)) <= 3 || Math.abs((a.x + largura(a)) - (b.x + largura(b))) <= 8;
+      let minusculo = false;
+      const completar = (texto, falta) => { // devolve { usado, resto } quando o começo do texto fecha o código
+        const m = new RegExp('^\\s*((?:\\d[\\s._-]*){' + (falta - 1) + '}[A-Z0-9])(?=$|[^A-Z0-9])', 'i').exec(texto);
+        return m && !(minusculo === false && /[a-z]$/.test(m[1])) ? { usado: m[1], resto: texto.slice(m[0].length).replace(/^[\s;:,.]+/, '') } : null;
+      };
+      saida.forEach((itens, p) => {
+        for (let n = 0; n < itens.length; n++) {
+          const item = itens[n], pre = /(?:^|[^A-Z0-9])(B\s*R(?:[\s._-]*\d){0,12})[\s._-]*$/i.exec(item.str);
+          if (!pre) continue;
+          const alt = Number(item.alt) || 10, usados = []; minusculo = /br/.test(pre[1]);
+          let texto = pre[1].replace(/[\s._-]+/g, ''), ultimo = item, lista = itens, virou = false, fim = null;
+          while (!fim) {
+            const falta = 15 - texto.length, livres = lista.filter(c => c !== item && !usados.some(u => u.item === c));
+            let prox = virou ? null : livres.filter(c => Math.abs(c.y - ultimo.y) <= 2 && c.x >= largura(ultimo) - 1 && c.x - largura(ultimo) <= alt * 0.8).sort((a, b) => a.x - b.x)[0];
+            if (!prox) {
+              const coluna = livres.filter(c => alinhado(c, item));
+              prox = coluna.filter(c => ultimo.y - c.y > 2 && ultimo.y - c.y <= Math.max(16, alt * 2.4)).sort((a, b) => b.y - a.y)[0];
+              if (!prox && !virou && p + 1 < saida.length && !coluna.some(c => c.y < ultimo.y - 2)) { // a linha continua na página seguinte
+                virou = true; lista = saida[p + 1];
+                const topo = lista.filter(c => alinhado(c, item)).sort((a, b) => b.y - a.y).slice(0, 6), corte = topo.findIndex(c => /BR\d/i.test(c.str));
+                prox = (corte < 0 ? topo : topo.slice(0, corte)).find(c => completar(c.str, falta) || /^\d+$/.test(c.str.replace(/\s+/g, ''))); // pula o cabeçalho repetido
+              }
+            }
+            if (!prox) break;
+            fim = completar(prox.str, falta);
+            const so = prox.str.replace(/[\s._-]+/g, '');
+            if (fim) { texto += fim.usado.replace(/[\s._-]+/g, ''); usados.push({ item: prox, lista, resto: fim.resto }); }
+            else if (/^\d+$/.test(so) && so.length < falta) { texto += so; usados.push({ item: prox, lista, resto: '' }); }
+            else break;
+            ultimo = prox;
+          }
+          if (!fim) continue;
+          item.str = (item.str.slice(0, pre.index) + item.str.slice(pre.index, pre.index + pre[0].length).replace(/B\s*R[\s\S]*$/i, '') + texto.toUpperCase()).trim();
+          const naPagina = usados.filter(u => u.lista === itens); if (naPagina.length) item.y = (item.y + naPagina[naPagina.length - 1].item.y) / 2;
+          usados.forEach(u => { if (u.resto) u.item.str = u.resto; else u.lista.splice(u.lista.indexOf(u.item), 1); });
+          n = -1; // o que sobrou pode começar outro código
+        }
+      });
+      return saida;
+    }
+
+    const CABECALHO_TABELA_PDF = /^(?:#|address|endere[cç]o|(?:estimated)?(?:arrival)?(?:time)?|notes?|notas?|hor[aá]rio|hora|previs[aã]o|c[oó]digo|observa[cç][aãoõ]e?s?)$/i;
+    /* LEITOR POR CÉLULAS — monta a tabela como ela é, sem depender de largura, ordem das colunas ou altura das linhas:
+     * 1) pedaços na mesma altura e colados viram um trecho; 2) trechos um embaixo do outro viram uma célula;
+     * 3) células que se encontram na vertical são da mesma entrega (linhas diferentes da tabela nunca se encontram). */
+    function montarLinhasPorCelulasPdf(itens, fator, espaco) {
+      const ordem = itens.filter(i => i.str).slice().sort((a, b) => Math.abs(a.y - b.y) <= 1.5 ? a.x - b.x : b.y - a.y), trechos = [];
+      ordem.forEach(i => {
+        const alt = Number(i.alt) || 10, x2 = Math.max(Number(i.x2) || 0, i.x + 1);
+        const t = trechos.find(k => Math.abs(k.y - i.y) <= 1.5 && i.x - k.x2 <= alt * espaco && i.x - k.x2 >= -alt);
+        if (t) { t.str += (i.x - t.x2 > alt * 0.12 ? ' ' : '') + i.str; t.x2 = Math.max(t.x2, x2); } else trechos.push({ str: i.str, x: i.x, x2, y: i.y, alt });
+      });
+      const celulas = [];
+      trechos.forEach(t => {
+        const c = celulas.filter(k => !CABECALHO_TABELA_PDF.test(k.linhas.join('').replace(/\s+/g, '')) && t.x < k.x2 - 0.5 && t.x2 > k.x + 0.5 && k.base - t.y > 1.5 && k.base - t.y <= Math.max(k.alt, t.alt) * fator).sort((a, b) => a.base - b.base)[0];
+        if (c) { c.linhas.push(t.str); c.base = t.y; c.x = Math.min(c.x, t.x); c.x2 = Math.max(c.x2, t.x2); c.alt = Math.max(c.alt, t.alt); }
+        else celulas.push({ linhas: [t.str], topo: t.y, base: t.y, x: t.x, x2: t.x2, alt: t.alt });
+      });
+      const linhas = [];
+      celulas.sort((a, b) => (b.topo + b.alt * 0.3) - (a.topo + a.alt * 0.3)).forEach(c => {
+        const alto = c.topo + c.alt * 0.3, baixo = c.base - c.alt * 0.3, l = linhas[linhas.length - 1];
+        if (l && alto > l.baixo) { l.celulas.push(c); l.baixo = Math.min(l.baixo, baixo); } else linhas.push({ alto, baixo, celulas: [c] });
+      });
+      linhas.forEach(l => l.celulas.forEach(textoDaCelulaPdf));
+      return linhas;
+    }
+
+    function textoDaCelulaPdf(c) {
+      c.texto = c.linhas.join(' ').replace(/\s+/g, ' ').trim(); c.junto = c.linhas.join('').replace(/\s+/g, '').toUpperCase();
+    }
+
+    // Todos os BR de uma célula, em qualquer quebra: "BR26…5E;BR2" + "6100…" vira os dois códigos.
+    function codigosDaCelulaPdf(celula) {
+      const achados = new Set(extrairCodigosBrFlexiveis(celula.texto));
+      (celula.junto.replace(/[._-]/g, '').match(/(?:^|[^A-Z0-9])?BR\d{12}[A-Z0-9]/g) || []).forEach(c => { const n = normalizarCodigoPacoteBr(c.replace(/^[^B]/, '')); if (n) achados.add(n); });
+      return [...achados];
+    }
+
+    /* PDF sem nenhum BR: acha a coluna de códigos de outra transportadora (um código diferente em cada linha). */
+    function acharCodigosOutroFormatoPdf(linhas) {
+      const colunas = [], vezes = new Map();
+      linhas.forEach(l => l.celulas.forEach(c => c.junto.split(/[;,|]+/).forEach(t => {
+        const k = t.replace(/[._-]+/g, '');
+        if (!/^[A-Z0-9]{8,34}$/.test(k) || (k.match(/\d/g) || []).length < 6 || /^AT|^B?R\d/.test(k)) return;
+        if (/^\d{8}$/.test(k) || /^(?:55)?[1-35-9]\d9\d{8}$/.test(k)) return; // CEP, data e celular
+        vezes.set(k, (vezes.get(k) || 0) + 1);
+        let g = colunas.find(q => Math.abs(q.x - c.x) <= 12); if (!g) colunas.push(g = { x: c.x, linhas: new Set(), codigos: new Set() });
+        g.linhas.add(l); g.codigos.add(k);
+      })));
+      const unicos = g => [...g.codigos].filter(c => vezes.get(c) === 1), melhor = colunas.sort((a, b) => unicos(b).length - unicos(a).length)[0];
+      const entregas = linhas.filter(l => l.celulas.some(c => /^\d{1,2}:\d{2}(?:AM|PM)?$/.test(c.junto) || (c.texto.length >= 8 && pontuarEnderecoPdfV71(c.texto)))).length;
+      return melhor && unicos(melhor).length >= entregas * 0.5 ? unicos(melhor) : [];
+    }
+
+    /* Lê o PDF inteiro por células. Devolve null quando a montagem não fecha (aí valem os leitores antigos). */
+    function extrairRegistrosPorCelulasPdf(paginas) {
+      const horario = c => /^\d{1,2}:\d{2}(?:AM|PM)?$/.test(c.junto), rotulo = /^(?:destin\w*|retorn\w*|return|fim|final|end)$/i;
+      const lidos = new Map(), pontuar = t => { if (!lidos.has(t)) lidos.set(t, pontuarEnderecoPdfV71(t)); return lidos.get(t); };
+      const avaliar = (l, temBr, outros) => {
+        l.codigos = [...new Set(l.celulas.flatMap(c => temBr ? codigosDaCelulaPdf(c) : c.junto.split(/[;,|]+/).map(t => t.replace(/[._-]+/g, '')).filter(t => outros.has(t))))];
+        l.partido = temBr && l.celulas.some(c => /BR\d{4,}/.test(c.junto)) && !l.codigos.length;
+        const livres = l.celulas.filter(c => !horario(c) && !/^\d{1,3}$/.test(c.junto) && !/BR\d{4,}/.test(c.junto) && !l.codigos.some(k => c.junto.replace(/[._-]+/g, '').includes(k)));
+        l.horas = l.celulas.filter(horario).length;
+        const notas = livres.map(c => ({ c, p: pontuar(c.texto) })).filter(n => n.p).sort((a, b) => b.p.score - a.p.score || b.c.texto.length - a.c.texto.length);
+        l.endereco = notas[0]?.p.texto || '';
+        if (!l.endereco) l.celulas.filter(c => !livres.includes(c)).forEach(c => { const p = pontuarEnderecoPdfV71(c.texto.replace(/\bC[oó]d(?:igo)?\.?\s*:?\s*(?=BR\d)/i, ' ')); if (p && !l.endereco) l.endereco = p.texto; });
+        l.endereco = l.endereco.replace(/^\d{1,3}\s*[.)\-]+\s+(?=[A-Za-zÀ-ÿ])/, ''); // "12. Rua…"
+        l.bruto = l.endereco ? '' : ((livres.length ? livres : l.celulas).map(c => limparTextoEnderecoPdfV71(c.texto).replace(/^\d{1,3}\s*[.)\-]+\s+(?=[A-Za-zÀ-ÿ])/, '')).sort((a, b) => b.length - a.length)[0] || '');
+        if (!/[A-Za-zÀ-ÿ]{3}/.test(l.bruto)) l.bruto = '';
+        l.destino = l.celulas.some(c => rotulo.test(c.junto)); l.tabela = l.numeros.length || l.horas;
+      };
+      // duas entregas grudadas numa linha só, ou código sem endereço nenhum = montagem errada
+      const defeito = l => (l.numeros.length > 1 || l.horas > 1 ? Math.max(l.numeros.length, l.horas) - 1 : 0) + ((l.codigos.length || l.partido) && !l.endereco && !l.bruto ? 0.5 : 0);
+      const montar = (fator, espaco) => {
+        const linhas = [];
+        paginas.forEach((p, i) => {
+          const daPagina = montarLinhasPorCelulasPdf(p.itens, fator, espaco);
+          // a coluna # sai das células prontas: pedaço de código partido não se passa por número de entrega
+          const marcas = detectarMarcadoresNumeradosPdfV71(daPagina.flatMap(l => l.celulas.map(c => ({ str: c.junto, x: c.x, y: (c.topo + c.base) / 2 }))), p.width);
+          daPagina.forEach(l => {
+            l.pagina = i + 1; l.numeros = marcas.filter(m => m.y <= l.alto + 1 && m.y >= l.baixo - 1 && l.celulas.some(c => /^\d{1,3}$/.test(c.junto) && Number(c.junto) === m.numero && Math.abs(c.x - m.x) < 2)).map(m => m.numero);
+          });
+          linhas.push(...daPagina);
+        });
+        return linhas;
+      };
+      let melhor = null;
+      // tenta várias distâncias e fica com a que forma mais entregas completas
+      [0.32, 0.45, 0.8].forEach(espaco => [1.62, 1.42, 1.28, 1.15, 0.9].forEach(fator => {
+        const linhas = montar(fator, espaco);
+        const temBr = linhas.some(l => l.celulas.some(c => /BR(?:[._-]?\d){4}/.test(c.junto)));
+        const outros = new Set(temBr ? [] : acharCodigosOutroFormatoPdf(linhas));
+        let boas = 0, ruins = 0;
+        linhas.forEach(l => {
+          avaliar(l, temBr, outros);
+          if (l.codigos.length && l.endereco) boas++;
+          else if (l.tabela && l.endereco) boas += 0.9;
+          if (l.numeros.length === 1 && l.endereco) boas += 0.1;
+          ruins += defeito(l);
+        });
+        const nota = boas - ruins * 3;
+        if (!melhor || nota > melhor.nota) melhor = { nota, ruins, boas, linhas, outros, temBr };
+      }));
+      // Entrega cortada no fim da página: a parte de baixo volta para a de cima (cada célula continua na mesma coluna).
+      const linhas = [], corpo = melhor.linhas.filter(l => !l.celulas.some(c => /^(?:#|address|endere[cç]o)$/i.test(c.junto)) && !l.celulas.every(c => CABECALHO_TABELA_PDF.test(c.junto)));
+      const muitas = corpo.filter(l => l.numeros.length).length >= corpo.filter(l => l.codigos.length).length * 0.7 && corpo.some(l => l.numeros.length);
+      let topoLido = 0;
+      corpo.forEach(l => {
+        const ant = linhas[linhas.length - 1], primeira = l.pagina !== topoLido; topoLido = l.pagina;
+        const cheia = k => muitas ? k.numeros.length > 0 : (k.endereco || k.bruto.length >= 8) && (k.codigos.length > 0 || k.partido);
+        const util = k => k.codigos.length || k.partido || k.tabela || k.endereco || k.celulas.some(c => /^[A-Z0-9]*\d*[A-Z0-9];$/.test(c.junto));
+        const falta = ant && ant.celulas.some(c => /BR\d{0,12}$/.test(c.junto) || /(?:^|[;,])B$/.test(c.junto)); // código cortado no pé da página
+        if (primeira && ant && ant.pagina === l.pagina - 1 && util(ant) && (util(l) || falta) && !(cheia(ant) && cheia(l)) && !l.destino && !ant.destino) {
+          l.celulas.forEach(c => {
+            const par = ant.celulas.find(k => c.x < k.x2 && c.x2 > k.x && Math.min(Math.abs(c.x - k.x), Math.abs(c.x2 - k.x2), Math.abs(c.x + c.x2 - k.x - k.x2)) <= 8);
+            if (par) { par.linhas.push(...c.linhas); textoDaCelulaPdf(par); } else ant.celulas.push(c);
+          });
+          ant.numeros = ant.numeros.concat(l.numeros).slice(0, 1); avaliar(ant, melhor.temBr, melhor.outros);
+          return;
+        }
+        linhas.push(l);
+      });
+      const comNumero = linhas.filter(l => l.numeros.length).length, uteis = linhas.filter(l => !l.destino && (l.codigos.length || l.partido || (l.tabela && (l.endereco || l.bruto))));
+      if (!uteis.length || uteis.reduce((n, l) => n + defeito(l), 0) > uteis.length * 0.02) return null;
+      if (uteis.filter(l => l.endereco).length < uteis.length * 0.5) return null;
+      const temCodigo = uteis.some(l => l.codigos.length), numerada = comNumero >= uteis.length * 0.8;
+      return {
+        outros: melhor.outros,
+        registros: uteis.filter(l => l.codigos.length || l.partido || !numerada || l.numeros.length).map(l => ({
+          numeroParada: l.numeros[0] || 0, numeroOriginalPdf: l.numeros[0] || null, endereco: l.endereco, enderecoBruto: l.bruto, codigos: l.codigos, semCodigoLegivel: temCodigo && !l.codigos.length,
+          pagina: l.pagina, ordemY: (l.alto + l.baixo) / 2, auxiliarDestino: false, prefixoIncompleto: false, origemLeitura: temCodigo ? 'celulas-codigo-v73' : 'celulas'
+        }))
+      };
     }
 
     function extrairCodigosBrFlexiveis(texto) {
@@ -4092,6 +4281,7 @@ document.getElementById('cardRetomarRota').style.display = 'none';
         const codigo = normalizarCodigoPacoteBr(m[1]);
         if (codigo) encontrados.add(codigo);
       }
+      bruto.split(/[^A-Z0-9._-]+/).forEach(t => { const c = t.replace(/[._-]+/g, ''); if (!/^BR\d/.test(c) && ehCodigoOutroFormatoPdf(c)) encontrados.add(c); });
 
       return [...encontrados];
     }
@@ -4470,6 +4660,8 @@ document.getElementById('cardRetomarRota').style.display = 'none';
       const vias = '(?:Rua|R\\.?|Avenida|Av\\.?|Alameda|Al\\.?|Travessa|Trav\\.?|Tv\\.?|Estrada|Estr\\.?|Rodovia|Rod\\.?|Pra[cç]a|P[cç]a\\.?|Viela|Beco)';
       let t = String(valor || '');
       const semObs = t.replace(/\([^)]*\)/g, ' '); if (/\d/.test(semObs)) t = semObs; // "Rua X (portão azul), 100"
+      // recado de horário no meio do endereço ("Rua X / segunda a sexta das 10:00 às 19:00, 124") não é número da casa
+      t = t.replace(/\s*[\/(\-,]?\s*(?:de\s+)?\b(?:segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado|domingo|seg|hor[aá]rio|entregar?|aberto|funciona)\b(?=[^,]*\d{1,2}(?::\d{2}|\s?h\b))(?:(?!,\s*\d+[A-Za-z]?\s*(?:,|$)).)*(?=,\s*\d+[A-Za-z]?\s*(?:,|$))/i, '').replace(/\b\d{1,2}:\d{2}\b/g, ' ');
       t = t.replace(/\bkm\.?\s*(\d{1,4})[.,](\d{1,3})\b/gi, 'km $1p$2')                 // "km 12,5" não é o número 5
         .replace(/\b(\d{1,3})\.(\d{3})(?=[A-Za-z]?\b)/g, '$1$2')                          // "2.130" = 2130, "1.234B" = 1234B
         .replace(/\b(?:quadra|qdra|qda|qd)\.?\s*[:\-]?\s*(?=[A-Za-z]?\d)/gi, 'Quadra ')
@@ -5145,6 +5337,14 @@ document.getElementById('cardRetomarRota').style.display = 'none';
         g.y = (g.y * (g.codigos.length - 1) + a.y) / g.codigos.length;
       });
 
+      // Código cortado que não deu para completar: a entrega continua existindo, sem código legível.
+      if (grupos.length) itens.forEach(i => {
+        if (!/(?:^|[^A-Z0-9])BR\d{6,12}\s*;?$/i.test(i.str) || extrairCodigosBrFlexiveis(i.str).length) return;
+        const pre = i.str.toUpperCase().match(/BR\d{6,12}/)[0];
+        if ([...porCodigo.keys()].some(c => c.startsWith(pre)) || grupos.some(g => Math.abs(g.y - i.y) <= 9)) return;
+        grupos.push({ y: i.y, x: i.x, codigos: [], origens: ['incompleto'], incompleto: true });
+      });
+
       return grupos.sort((a,b) => b.y - a.y);
     }
 
@@ -5210,6 +5410,7 @@ document.getElementById('cardRetomarRota').style.display = 'none';
           endereco,
           enderecoBruto: decomporEnderecoFisicoPdfV71(endereco) ? '' : textoEnderecoBrutoPdf(bloco, marcador),
           codigos: [...new Set(atual.codigos || [])],
+          semCodigoLegivel: atual.incompleto === true,
           pagina,
           ordemY: atual.y,
           faixaSup: ySuperior,
@@ -5372,7 +5573,7 @@ document.getElementById('cardRetomarRota').style.display = 'none';
       lista.forEach(registro => {
         const codigos = [...new Set((registro.codigos || []).map(normalizarCodigoPacoteBr).filter(Boolean))];
         const endereco = limparTextoEnderecoPdfV71(registro.endereco || '');
-        const dados = decomporEnderecoFisicoPdfV71(endereco) || (codigos.length || registro.semCodigoLegivel ? dadosEnderecoLivrePdf(endereco || registro.enderecoBruto) : null);
+        const dados = decomporEnderecoFisicoPdfV71(endereco) || (codigos.length || registro.semCodigoLegivel || (registro.origemLeitura === 'celulas' && registro.numeroOriginalPdf) ? dadosEnderecoLivrePdf(endereco || registro.enderecoBruto) : null);
         if (!dados) return;
 
         let existente = null;
@@ -5382,8 +5583,11 @@ document.getElementById('cardRetomarRota').style.display = 'none';
 
         if (existente) {
           const dadosExistente = decomporEnderecoFisicoPdfV71(existente.endereco) || dadosEnderecoLivrePdf(existente.endereco);
-          if (dadosExistente.chave !== dados.chave) {
-            throw new Error(`PACOTE_EM_DUAS_PARADAS|${codigos[0] || ''}`);
+          if (dadosExistente.chave !== dados.chave) { // código repetido em outro endereço: vale o primeiro, e esta entrega aparece no aviso
+            const proprios = codigos.filter(c => !donoCodigo.has(c));
+            const outra = { ...registro, endereco: dados.enderecoLivre ? dados.original : endereco, codigos: proprios, semCodigoLegivel: !proprios.length, numeroOriginalPdf: Number(registro.numeroOriginalPdf || registro.numeroParada) || null, origemLeituraOriginal: registro.origemLeitura, origemLeitura: 'deterministico-v73' };
+            saida.push(outra); proprios.forEach(c => donoCodigo.set(c, outra));
+            return;
           }
           codigos.forEach(c => {
             if (!existente.codigos.includes(c)) existente.codigos.push(c);
@@ -5890,12 +6094,6 @@ document.getElementById('cardRetomarRota').style.display = 'none';
           // A numeracao da coluna # deixa de ser requisito para aceitar a rota.
           const registrosBrutosV73 = [];
           const diagnosticoPaginasV73 = [];
-          // V109: controla TODAS as ocorrencias de BR+8 digitos do Circuit.
-          // Se um sufixo nao puder ser lido, nenhuma rota parcial e liberada.
-          let prefixosNotasFragmentadasV109 = 0;
-          // V110: Circuit com BR+11 digitos e sufixo de 2 caracteres em Notes.
-          let prefixosNotasCircuit11V110 = 0;
-
           // V71B legado, mantido apenas para compatibilidade interna.
           const registrosCodigoV71Pdf = [];
           let sequenciaCodigoV71Pdf = 0;
@@ -5905,13 +6103,9 @@ document.getElementById('cardRetomarRota').style.display = 'none';
           const registrosPosicaoLivrePdf = [];
           let sequenciaPosicaoLivrePdf = 0;
 
+          // Primeiro lê todas as páginas e junta os códigos partidos; só depois os leitores procuram as entregas.
+          let paginasPdf = [];
           for (let pagina = 1; pagina <= pdf.numPages; pagina++) {
-            const progressoPagina = 20 + Math.round((pagina / Math.max(1, pdf.numPages)) * 52);
-            atualizarTelaCarregamentoPdf(
-              progressoPagina,
-              `Lendo página ${pagina} de ${pdf.numPages}...`,
-              'Conferindo pacotes e paradas'
-            );
             const page = await pdf.getPage(pagina);
             const viewport = page.getViewport({ scale: 1 });
             const width = viewport.width;
@@ -5919,43 +6113,50 @@ document.getElementById('cardRetomarRota').style.display = 'none';
 
             // Alguns PDFs entregam letras acentuadas como pedaços soltos ("J" "ú" "lio"). Pedaços colados na mesma
             // linha, sem espaço entre eles, voltam a ser uma palavra só (senão o endereço aparece "J U Lio").
-            const pedacosPdf = [];
+            const pedacosPdf = [], giros = {};
+            content.items.forEach(i => { if (!String(i.str || '').trim() || !i.transform) return; const g = (Math.round(Math.atan2(i.transform[1], i.transform[0]) / (Math.PI / 2)) * 90 + 360) % 360; giros[g] = (giros[g] || 0) + i.str.length; });
+            const giro = Number(Object.keys(giros).sort((a, b) => giros[b] - giros[a])[0] || 0);
             content.items.forEach(item => {
-              const bruto = String(item.str || '');
+              const bruto = String(item.str || '').normalize('NFC').replace(/[\u200B-\u200F\u2060\uFEFF\u00AD]/g, ''); // letras invisíveis atrapalham o código
               if (!bruto) return;
-              const x = Number(item.transform?.[4] || 0), y = Number(item.transform?.[5] || 0);
+              let x = Number(item.transform?.[4] || 0), y = Number(item.transform?.[5] || 0);
+              if (giro) [x, y] = giro === 90 ? [y, -x] : giro === 180 ? [-x, -y] : [-y, x]; // página virada: vale a direção das letras
               const larg = Number(item.width) || 0;
-              const alt = Number(item.height) || Math.abs(Number(item.transform?.[3] || 0)) || 10;
+              const alt = Number(item.height) || Math.hypot(Number(item.transform?.[2] || 0), Number(item.transform?.[3] || 0)) || 10;
               const ant = pedacosPdf[pedacosPdf.length - 1];
               if (ant && !/\s$/.test(ant.bruto) && !/^\s/.test(bruto) && ant.larg > 0 && Math.abs(y - ant.y) <= alt * 0.3 &&
                   (x - ant.fimX) >= -alt * 0.5 && (x - ant.fimX) <= alt * 0.12) {
                 ant.bruto += bruto; ant.fimX = x + larg;
               } else {
-                pedacosPdf.push({ bruto, x, y, fimX: x + larg, larg });
+                pedacosPdf.push({ bruto, x, y, fimX: x + larg, larg, alt });
               }
             });
             const itens = pedacosPdf
-              .map(p => ({ str: p.bruto.replace(/\s+/g, ' ').trim(), x: p.x, y: p.y }))
+              .map(p => ({ str: p.bruto.replace(/\s+/g, ' ').trim(), x: p.x, y: p.y, x2: p.fimX, alt: p.alt }))
               .filter(item => item.str);
+            if (giro && itens.length) { const mx = Math.min(...itens.map(i => i.x)) - 20, my = Math.min(...itens.map(i => i.y)) - 20; itens.forEach(i => { i.x -= mx; i.x2 -= mx; i.y -= my; }); }
+            paginasPdf.push({ itens, width: giro % 180 ? viewport.height * (viewport.rotation % 180 ? viewport.width / viewport.height : 1) : width });
+          }
+          if (!paginasPdf.some(p => p.itens.length)) throw new Error('PDF_SEM_TEXTO');
+          codigosOutroFormatoPdf = new Set();
+          let porCelulas = null;
+          try { porCelulas = extrairRegistrosPorCelulasPdf(paginasPdf); } catch (erroCelulas) { console.warn('Leitor por células não serviu; usando os antigos:', erroCelulas); }
+          if (porCelulas) codigosOutroFormatoPdf = porCelulas.outros;
+          reunirCodigosPartidosPdf(paginasPdf.map(p => p.itens)).forEach((itens, i) => { paginasPdf[i].itens = itens; }); // para os leitores antigos
 
+          for (let pagina = 1; pagina <= pdf.numPages; pagina++) {
+            const progressoPagina = 20 + Math.round((pagina / Math.max(1, pdf.numPages)) * 52);
+            atualizarTelaCarregamentoPdf(
+              progressoPagina,
+              `Lendo página ${pagina} de ${pdf.numPages}...`,
+              'Conferindo pacotes e paradas'
+            );
+            const itens = paginasPdf[pagina - 1].itens, width = paginasPdf[pagina - 1].width;
 
             // V73 executa as estrategias em paralelo. Uma coluna # parcialmente
             // fragmentada nunca mais faz o app descartar as entregas ancoradas por BR.
             const v71Pagina = extrairRegistrosPdfV71(itens, pagina, width);
             const porCodigoV73 = extrairRegistrosPdfV73PorCodigo(itens, pagina, width);
-
-            // Faz a contagem original do Circuit com BR+8 (na coluna Notes),
-            // independentemente de o par ser reconstruido. Nunca presume
-            // que 131/132 codigos seja uma rota completa.
-            const prefixosPaginaV109 = itens.filter(i =>
-              /^BR\d{8}$/i.test(i.str) && i.x >= width * 0.65
-            ).length;
-            prefixosNotasFragmentadasV109 += prefixosPaginaV109;
-
-            const prefixosPaginaV110 = itens.filter(i =>
-              /^BR\d{11}$/i.test(i.str) && i.x >= width * 0.65
-            ).length;
-            prefixosNotasCircuit11V110 += prefixosPaginaV110;
 
             const porHorarioV73 = porCodigoV73.length
               ? []
@@ -6310,31 +6511,10 @@ document.getElementById('cardRetomarRota').style.display = 'none';
             'Quase pronto'
           );
 
+          // O leitor por células só cede a vez se os antigos acharem mais pacotes.
+          const contarBrutos = lista => new Set(lista.flatMap(r => r.codigos || [])).size;
+          if (porCelulas && contarBrutos(porCelulas.registros) >= contarBrutos(registrosBrutosV73)) registrosBrutosV73.splice(0, registrosBrutosV73.length, ...porCelulas.registros);
           const registrosDeterministicosV73 = normalizarRegistrosPdfV73(registrosBrutosV73);
-          // Valida o total de prefixos efetivamente presente no PDF de Notes
-          // divididas, sem aceitar entregue/pacote perdido silenciosamente.
-          if (prefixosNotasFragmentadasV109 > 0) {
-            const codigosReconstruidosV109 = new Set(
-              registrosBrutosV73
-                .filter(r => r.origemLeitura === 'codigo-v73')
-                .flatMap(r => r.codigos || [])
-            );
-            if (codigosReconstruidosV109.size !== prefixosNotasFragmentadasV109) {
-              throw new Error(`CONTAGEM_PDF_INCOMPLETA|${codigosReconstruidosV109.size}|${prefixosNotasFragmentadasV109}`);
-            }
-          }
-          // Não permite importar parcialmente PDFs Circuit no formato V110:
-          // a quantidade de códigos completos deve bater com todos os prefixos BR+11.
-          if (prefixosNotasCircuit11V110 > 0) {
-            const codigosReconstruidosV110 = new Set(
-              registrosBrutosV73
-                .filter(r => r.origemLeitura === 'codigo-v73')
-                .flatMap(r => r.codigos || [])
-            );
-            if (codigosReconstruidosV110.size !== prefixosNotasCircuit11V110) {
-              throw new Error(`CONTAGEM_PDF_CIRCUIT_V110_INCOMPLETA|${codigosReconstruidosV110.size}|${prefixosNotasCircuit11V110}`);
-            }
-          }
           const codigosFonteV73 = new Set();
           registrosDeterministicosV73.forEach(r => (r.codigos || []).forEach(c => codigosFonteV73.add(c)));
 
@@ -6408,6 +6588,7 @@ document.getElementById('cardRetomarRota').style.display = 'none';
           try {
             window.diagnosticoPdfV73 = {
               build: 73,
+              leitor: porCelulas && registrosBrutosV73[0]?.origemLeitura?.startsWith('celulas') ? 'celulas' : 'antigo',
               arquivo: file.name,
               paginas: diagnosticoPaginasV73,
               entregas: totalEntregasPdfAtual,
@@ -6441,7 +6622,13 @@ document.getElementById('cardRetomarRota').style.display = 'none';
           let mensagemErro =
             'Não conseguimos conferir este PDF com segurança. Nenhuma rota foi liberada.';
 
-          if (msg.startsWith('LEITURA_INCOMPLETA|')) {
+          if (msg === 'PDF_SEM_TEXTO') {
+            mensagemErro = 'Este PDF é uma foto: não tem texto dentro para o app ler. Baixe o PDF original da rota e tente de novo.';
+          } else if (err?.name === 'PasswordException') {
+            mensagemErro = 'Este PDF está protegido por senha. Tire a senha ou baixe o arquivo de novo.';
+          } else if (err?.name === 'InvalidPDFException' || err?.name === 'MissingPDFException') {
+            mensagemErro = 'Este arquivo está danificado ou não é um PDF. Baixe de novo e tente outra vez.';
+          } else if (msg.startsWith('LEITURA_INCOMPLETA|')) {
             mensagemErro =
               'A leitura ficou incompleta. Para evitar uma contagem errada, a rota não foi liberada. Escolha o PDF novamente.';
           } else if (msg.startsWith('CONTAGEM_PDF_INCOMPLETA|')) {
@@ -6648,6 +6835,15 @@ document.getElementById('cardRetomarRota').style.display = 'none';
         .filter(registro => registro && registro.auxiliarDestino !== true)
         .forEach(registro => {
           const identidade = identidadeEntrega(registro);
+          if (identidade.forte) {
+            const d = decomporEnderecoFisicoPdfV71(limparTextoEnderecoPdfV71(registro.endereco || '')), raiz = identidade.chave;
+            const porLinha = /^celulas/.test(registro.origemLeituraOriginal || registro.origemLeitura || ''), livre = r => dadosEnderecoLivrePdf(r.endereco || '').chaveBase;
+            const mesma = g => {
+              if (porLinha && g && !(d && d.chaveBase)) return g.registros.some(r => livre(r) && livre(r) === livre(registro)); /* no leitor por células cada linha é uma entrega */
+              const o = g && g.registros.map(r => decomporEnderecoFisicoPdfV71(limparTextoEnderecoPdfV71(r.endereco || ''))).find(x => x && x.chaveBase);
+              return !d || !d.chaveBase || (!o && !porLinha) || !!o && (o.chaveBase === d.chaveBase || (o.numero === d.numero && ruasParecidasPdf({ tipo: o.tipo, tokens: o.tokensRua }, { tipo: d.tipo, tokens: d.tokensRua }))); };
+            for (let k = 2; gruposEntrega.has(identidade.chave) && !mesma(gruposEntrega.get(identidade.chave)); k++) identidade.chave = raiz + ':' + k;
+          }
           if (!gruposEntrega.has(identidade.chave)) {
             gruposEntrega.set(identidade.chave, {
               chaveEntrega: identidade.chave,
@@ -6686,9 +6882,7 @@ document.getElementById('cardRetomarRota').style.display = 'none';
         const bases = [...new Set(candidatos.map(c => c.dados.chaveBase).filter(Boolean))];
         const comBase = candidatos.filter(c => c.dados.chaveBase).map(c => c.dados), ref = comBase[0];
         const mesmaRua = comBase.every(d => d.numero === ref.numero && ruasParecidasPdf({ tipo: ref.tipo, tokens: ref.tokensRua }, { tipo: d.tipo, tokens: d.tokensRua }));
-        if (bases.length > 1 && !mesmaRua) {
-          throw new Error(`ENTREGA_ORIGINAL_ENDERECO_CONFLITANTE|${numeroRef || grupo.chaveEntrega}`);
-        }
+        if (bases.length > 1 && !mesmaRua) console.warn('Entrega com dois endereços no PDF; vale o mais completo:', numeroRef || grupo.chaveEntrega);
 
         // Complementos diferentes dentro da mesma entrega NÃO são conflito físico.
         // Eles são apenas dados de entrega. Preferimos a variante mais informativa
@@ -6803,18 +6997,14 @@ document.getElementById('cardRetomarRota').style.display = 'none';
       }
 
       // PDF com códigos em que ALGUMAS entregas ficaram sem código legível: a rota abre e o app avisa quais são.
-      // Se forem muitas, o PDF não foi lido direito e continua bloqueado.
+      // Só quando NENHUMA tem código o PDF vira lista de endereços.
       {
         const entregasReais = entrada.filter(r => !r.auxiliarDestino), faltam = entregasReais.filter(r => !r.codigos.length);
-        if (faltam.length && faltam.length < entregasReais.length && faltam.length <= Math.max(3, entregasReais.length * 0.3)) faltam.forEach(r => { r.semCodigoLegivel = true; r.prefixoIncompleto = false; });
-        else faltam.forEach(r => { r.semCodigoLegivel = false; });
-      }
-
-      // Se há um prefixo BR incompleto dentro de uma linha numerada, não tentamos
-      // compensar pegando caractere de outra entrega. Bloqueia em vez de chutar.
-      const prefixosIncompletos = entrada.filter(r => r.prefixoIncompleto === true);
-      if (prefixosIncompletos.length) {
-        throw new Error(`CODIGO_INCOMPLETO_LINHA|${prefixosIncompletos.map(r => r.numeroParada).join(',')}`);
+        if (faltam.length && faltam.length < entregasReais.length) faltam.forEach(r => { r.semCodigoLegivel = true; r.prefixoIncompleto = false; });
+        else {
+          if (faltam.some(r => r.prefixoIncompleto || r.semCodigoLegivel)) console.warn('Nenhum código completo neste PDF: a rota abre só com os endereços.');
+          faltam.forEach(r => { r.semCodigoLegivel = false; r.prefixoIncompleto = false; });
+        }
       }
 
       const temAlgumCodigo = entrada.some(r => r.codigos.length > 0);
@@ -6837,10 +7027,11 @@ document.getElementById('cardRetomarRota').style.display = 'none';
       const donoCodigo = new Map();
 
       entregas.forEach(entrega => {
-        entrega.codigos.forEach(codigo => {
+        entrega.codigos.slice().forEach(codigo => {
           const donoEntrega = entrega.chaveEntregaOriginal || `pdf:${entrega.numeroOriginalPdf || entrega.numeroParada}`;
           if (donoCodigo.has(codigo) && donoCodigo.get(codigo) !== donoEntrega) {
-            throw new Error(`PACOTE_EM_DUAS_ENTREGAS|${codigo}|${donoCodigo.get(codigo)}|${donoEntrega}`);
+            entrega.codigos = entrega.codigos.filter(c => c !== codigo); if (!entrega.codigos.length) entrega.semCodigoLegivel = true; // vale a primeira entrega
+            return;
           }
           donoCodigo.set(codigo, donoEntrega);
         });

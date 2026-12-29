@@ -158,6 +158,8 @@
     #soPainel .so-tb th{text-align:left;color:#5c6f64;font-weight:800;padding:4px 6px;border-bottom:1px solid #dcebe2}#soPainel .so-tb td{padding:5px 6px;border-bottom:1px solid #eef5f0}
     #soPainel .so-acoes{display:flex;gap:8px;margin-top:6px}
     #soPainel .so-ac{border:1px solid #f0c9c5;background:#fff;color:#b3261e;border-radius:999px;font:700 .72rem system-ui,Roboto,sans-serif;padding:7px 12px}
+    #soPainel .so-lb{font:700 .8rem system-ui,Roboto,sans-serif;color:#5c6f64;margin:2px 0 -4px}#soPainel .so-atalhos{display:flex;flex-wrap:wrap;gap:6px}#soPainel .so-cort .so-atalhos button{width:auto;flex:1 0 auto;background:#f1f6f3;color:#05803a;border:1px solid #bfe0cd;border-radius:999px;padding:8px 11px;font:700 .78rem system-ui,Roboto,sans-serif;box-shadow:none}#soPainel .so-duplo{display:flex;gap:8px}#soPainel .so-cort .so-duplo button{flex:1;background:#fff;color:#05803a;border:1px solid #bfe0cd;box-shadow:none}#soPainel .so-cort #soCortTirar{color:#b3261e;border-color:#f0c9c5}
+    #soPainel .so-acoes{flex-wrap:wrap}#soPainel .so-ac{white-space:nowrap}#soPainel .so-rm.so-mexer{background:#e8f6ed;color:#05803a}
     #soPainel .so-ac.so-ok{border-color:#bfe0cd;color:#05803a}
     #soPainel .so-topo{position:sticky;top:0;z-index:2;background:#f4f8f5;padding-bottom:10px}#soPainel .so-topo .so-pt{position:static}
     #soPainel .so-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#e4efe8;border-radius:14px;padding:4px}
@@ -465,11 +467,11 @@
   }
   async function excluirConta() {
     if (!await perguntar({ perigo: true, lixo: true, titulo: 'Excluir sua conta?', texto: 'Veja o que acontece antes de continuar.', nao: 'Manter minha conta', sim: 'Continuar',
-      corpo: '<div class="so-bl"><b>O que será apagado</b><ul><li>Seu e-mail e identificador</li><li>Datas de entrada e do teste</li><li>Contadores de uso</li><li>Backup do histórico e sugestões</li><li>As rotas guardadas neste aparelho</li></ul></div><div class="so-bl"><b>O que fica guardado</b><ul><li>Que este aparelho já usou o teste grátis (sem e-mail)</li><li>Registro mínimo da compra, exigido por lei</li></ul></div><div class="so-nt">Isso não cancela a assinatura. Cancele também na Google Play.</div>' })) return;
+      corpo: '<div class="so-bl"><b>O que será apagado</b><ul><li>Seu e-mail, telefone e identificador</li><li>Datas de entrada e do teste</li><li>Contadores de uso</li><li>Backup do histórico e sugestões</li><li>As rotas guardadas neste aparelho</li></ul></div><div class="so-bl"><b>O que fica guardado</b><ul><li>Que este aparelho já usou o teste grátis (sem e-mail)</li><li>Registro mínimo da compra, exigido por lei</li></ul></div><div class="so-nt">Isso não cancela a assinatura. Cancele também na Google Play.</div>' })) return;
     if (!await perguntar({ perigo: true, lixo: true, titulo: 'Tem certeza?', texto: 'Depois de excluir, não dá para desfazer.', nao: 'Não, manter minha conta', sim: 'Sim, excluir para sempre' })) return;
     try { await api('/conta/excluir', { confirmar: 'EXCLUIR' }); } catch (e) { aviso('Não consegui excluir agora. Tente de novo com internet.'); return; }
     try { await global.apagarRotasDaContaRadian(contaId()); } catch (_) {}
-    ['so_backup_em', 'so_backup_hash', 'so_aviso_visto', 'so_acesso', 'so_admin'].forEach(k => LS.removeItem(k));
+    ['so_backup_em', 'so_backup_hash', 'so_aviso_visto', 'so_acesso', 'so_admin', 'so_tel', 'so_tel_dep'].forEach(k => LS.removeItem(k));
     aviso('Conta excluída. Para cancelar a assinatura: Google Play > Pagamentos e assinaturas > Assinaturas.');
     setTimeout(() => { try { global.sairDoApp(); } catch (_) {} setTimeout(() => global.location.reload(), 300); }, 2500);
   }
@@ -676,7 +678,7 @@
     if (!r.ok) throw new Error(j.erro || 'falha');
     return j;
   }
-  const guardarAcesso = j => { if (j.bloqueado) LS.setItem('so_bloq', '1'); else LS.removeItem('so_bloq'); LS.setItem('so_admin', j.admin ? '1' : '0'); if (j.aviso && j.aviso.id) LS.setItem('so_aviso', JSON.stringify(j.aviso)); else LS.removeItem('so_aviso'); if (j.cortesia) LS.setItem('so_tc', '1'); else if (j.pago) LS.removeItem('so_tc'); LS.setItem('so_acesso', JSON.stringify({ ativo: !!j.acesso, expiraEm: Number(j.validoAte) || 0, pago: !!j.pago, teste: !!j.teste, cortesia: !!j.cortesia, testeJaUsado: !!j.testeJaUsado, testeNegado: !!j.testeNegado, em: Date.now() })); };
+  const guardarAcesso = j => { if (j.bloqueado) LS.setItem('so_bloq', '1'); else LS.removeItem('so_bloq'); LS.setItem('so_admin', j.admin ? '1' : '0'); if (typeof j.telefone === 'string') LS.setItem('so_tel', JSON.stringify({ c: contaId(), t: j.telefone })); if (j.aviso && j.aviso.id) LS.setItem('so_aviso', JSON.stringify(j.aviso)); else LS.removeItem('so_aviso'); if (j.cortesia) LS.setItem('so_tc', '1'); else if (j.pago) LS.removeItem('so_tc'); LS.setItem('so_acesso', JSON.stringify({ ativo: !!j.acesso, expiraEm: Number(j.validoAte) || 0, pago: !!j.pago, teste: !!j.teste, cortesia: !!j.cortesia, testeJaUsado: !!j.testeJaUsado, testeNegado: !!j.testeNegado, em: Date.now() })); };
   const lerAcesso = () => { try { return JSON.parse(LS.getItem('so_acesso') || 'null') || {}; } catch (_) { return {}; } };
   /* A compra é procurada na Google Play sozinha: ao abrir, ao voltar para o app, quando a internet volta e enquanto a tela de assinar está aberta.
      "restaurandoManual" = a pessoa tocou em "Já assinei": aí a resposta aparece na tela; sozinha, só aparece se der certo. */
@@ -789,9 +791,9 @@
       const lista = j.pessoas.map(x => '<li class="so-cli" data-g="' + grupo(x) + '" data-sit="' + esc(x.situacao) + '" data-pe="' + (x.pdfErro || 0) + '" data-ua="' + (x.ultimaAtividade || 0) + '" data-b="' + esc((x.email + ' ' + x.situacao).toLowerCase()) + '"><div class="so-l1"><b>' + esc(x.email) + '</b><span class="so-st' + cor(x.situacao) + '">' + esc(x.situacao) + '</span></div>' +
         '<small>Válido até ' + (x.validoAte ? dataCurta(x.validoAte) : '—') + ' · Entrou em ' + dataCurta(x.criadoEm) + ' · Última atividade ' + dataCurta(x.ultimaAtividade) + '</small>' +
         '<small>Bipagens: <b>' + x.bipagens + '</b> certas, <b>' + x.bipagensErro + '</b> com erro · PDFs: <b>' + x.pdf + '</b> abertos, <b>' + x.pdfErro + '</b> com erro' + (x.cameraErro ? ' · Câmera com erro: <b>' + x.cameraErro + '</b>' : '') + '</small>' +
-        (x.cancelamento ? '<small class="so-vm">' + esc(x.cancelamento) + '</small>' : '') + (x.ultimoErro ? '<small class="so-vm">Último erro: ' + esc(x.ultimoErro) + '</small>' : '') + '<div class="so-det" hidden>' + historicoDias(x) + '</div><div class="so-acoes">' + (/^Pagando/.test(x.situacao) ? '<button type="button" class="so-ac" data-a="cancelar" data-e="' + esc(x.email) + '">Cancelar assinatura</button>' : '') + (x.situacao === 'Bloqueado' ? '<button type="button" class="so-ac so-ok" data-a="desbloquear" data-e="' + esc(x.email) + '">Desbloquear</button>' : '<button type="button" class="so-ac" data-a="bloquear" data-e="' + esc(x.email) + '">Bloquear</button>') + '</div></li>').join('');
+        (x.cancelamento ? '<small class="so-vm">' + esc(x.cancelamento) + '</small>' : '') + (x.ultimoErro ? '<small class="so-vm">Último erro: ' + esc(x.ultimoErro) + '</small>' : '') + '<div class="so-det" hidden>' + historicoDias(x) + '</div><div class="so-acoes">' + (x.telefone ? '<button type="button" class="so-ac so-ok" data-w="' + esc(x.telefone) + '">WhatsApp ' + esc(telBonito(x.telefone)) + '</button>' : '') + '<button type="button" class="so-ac so-ok" data-dias="' + esc(x.email) + '">Dias</button>' + (/^Pagando/.test(x.situacao) ? '<button type="button" class="so-ac" data-a="cancelar" data-e="' + esc(x.email) + '">Cancelar assinatura</button>' : '') + (x.situacao === 'Bloqueado' ? '<button type="button" class="so-ac so-ok" data-a="desbloquear" data-e="' + esc(x.email) + '">Desbloquear</button>' : '<button type="button" class="so-ac" data-a="bloquear" data-e="' + esc(x.email) + '">Bloquear</button>') + '</div></li>').join('');
       const secResumo = '<div class="so-din"><span>Entra por mês (valor cheio)</span><b>' + reais(t.pagando) + '</b><small>' + t.pagando + (t.pagando === 1 ? ' pessoa pagando' : ' pessoas pagando') + ' × R$ 9,99. A Google desconta a parte dela.</small></div><div class="so-pg">' + card(t.pagando, 'Pagando', 'so-ok', 'pag') + card(t.noTeste, 'No teste grátis', '', 'teste') + card(t.cancelaramComAcesso, 'Cancelaram (ainda com acesso)', 'so-ruim', 'canc') + card(t.assinaturaVencida, 'Assinatura vencida', 'so-ruim', 'venc') + card(t.testeAcabou, 'Teste acabou, não assinou', '', 'acabou') + card(t.ativos7dias, 'Usaram nos últimos 7 dias', '', 'ativos') + card(t.bipagens, 'Bipagens certas') + card(t.bipagensErro, 'Bipagens com erro') + card(t.pdfErro, 'PDFs com erro', '', 'pdferro') + '</div><h4>Acabando nos próximos 3 dias</h4><ul class="so-pl">' + (acabando.length ? acabando.map(x => '<li><div class="so-l1"><b>' + esc(x.email) + '</b><span class="so-st s-aviso">' + falta(x.validoAte) + '</span></div><small>' + esc(x.situacao) + '</small></li>').join('') : '<li class="so-pvazio">Ninguém por enquanto.</li>') + '</ul>';
-      const secAcesso = '<h4>Dar acesso grátis</h4><div class="so-cort"><input id="soCortEmail" type="email" placeholder="E-mail Google da pessoa" autocomplete="off" autocapitalize="none"><select id="soCortDias"><option value="7">7 dias</option><option value="15">15 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option><option value="365">1 ano</option><option value="0">Sem limite</option></select><button type="button" id="soCortOk">Liberar acesso</button><p id="soCortMsg" class="so-pvazio"></p></div>' + (j.cortesias && j.cortesias.length ? '<ul class="so-pl">' + j.cortesias.map(c => '<li><div class="so-l1"><b>' + esc(c.email) + '</b><button type="button" class="so-rm" data-e="' + esc(c.email) + '">Remover</button></div><small>' + (c.ateEm > Date.now() + 3000 * 86400000 ? 'Sem limite' : 'Até ' + dataCurta(c.ateEm)) + '</small></li>').join('') + '</ul>' : '');
+      const secAcesso = '<h4>Dar acesso grátis</h4><div class="so-cort"><input id="soCortEmail" type="email" placeholder="E-mail Google da pessoa" autocomplete="off" autocapitalize="none"><label class="so-lb" for="soCortDias">Quantos dias?</label><input id="soCortDias" type="number" inputmode="numeric" min="1" max="3650" value="30"><div class="so-atalhos">' + [7, 15, 30, 90, 365].map(d => '<button type="button" data-d="' + d + '">' + (d === 365 ? '1 ano' : d + ' dias') + '</button>').join('') + '</div><button type="button" id="soCortOk">Dar dias</button><div class="so-duplo"><button type="button" id="soCortTirar">Tirar dias</button><button type="button" id="soCortLivre">Sem limite</button></div><p id="soCortMsg" class="so-pvazio"></p></div>' + (j.cortesias && j.cortesias.length ? '<ul class="so-pl">' + j.cortesias.map(c => '<li><div class="so-l1"><b>' + esc(c.email) + '</b><span><button type="button" class="so-rm so-mexer" data-m="' + esc(c.email) + '">Mudar dias</button> <button type="button" class="so-rm" data-e="' + esc(c.email) + '">Remover</button></span></div><small>' + (c.ateEm > Date.now() + 3000 * 86400000 ? 'Sem limite' : 'Até ' + dataCurta(c.ateEm)) + '</small></li>').join('') + '</ul>' : '');
       const secEntrou = '<h4>Quem assinou e quem saiu</h4><ul class="so-pl">' + avisos + '</ul>';
       const secSug = '<h4>Sugestões dos clientes (' + ((j.sugestoes || []).length) + ')</h4><ul class="so-pl">' + ((j.sugestoes || []).length ? j.sugestoes.map(x => '<li><div class="so-l1"><b>' + esc(x.email) + '</b><em>' + dataCurta(x.em) + '</em></div><small style="white-space:pre-line;color:#10241a;font-size:.82rem">' + esc(x.texto) + '</small></li>').join('') : '<li class="so-pvazio">Nenhuma sugestão ainda.</li>') + '</ul>';
       const secAviso = '<h4>Aviso para todos no app</h4><div class="so-cort"><input id="soAvT" maxlength="60" placeholder="Título (opcional)" autocomplete="off"><textarea id="soAvX" maxlength="600" rows="3" placeholder="Mensagem que aparece uma vez para cada pessoa"></textarea><button type="button" id="soAvOk">Publicar aviso</button>' + (j.avisoApp ? '<button type="button" class="so-rm" id="soAvOff" style="padding:10px">Tirar o aviso atual do ar</button><p class="so-pvazio" style="margin:4px 0">No ar agora: ' + esc((j.avisoApp.titulo ? j.avisoApp.titulo + ' — ' : '') + j.avisoApp.texto) + '</p>' : '<p class="so-pvazio" style="margin:4px 0">Nenhum aviso no ar.</p>') + '<p id="soAvMsg" class="so-pvazio" style="margin:4px 0"></p></div>';
@@ -803,10 +805,18 @@
       const irAba = k => { abaPainel = k; doc.querySelectorAll('#soPainel .so-aba').forEach(x => { x.hidden = x.dataset.aba !== k; }); doc.querySelectorAll('#soNav button').forEach(x => { x.classList.toggle('on', x.dataset.aba === k); x.setAttribute('aria-pressed', String(x.dataset.aba === k)); }); p.scrollTop = 0; };
       doc.querySelectorAll('#soNav button').forEach(b => { b.onclick = () => irAba(b.dataset.aba); });
       irAba(abaPainel);
-      const enviarCort = async (corpo, msg) => { const m = $('soCortMsg'); m.textContent = 'Enviando…'; try { await api('/admin/conceder', corpo); m.textContent = msg; setTimeout(() => { const p = $('soPainel'); if (p) p.remove(); abrirPainel(true); }, 900); } catch (e) { m.textContent = e.message === 'email_invalido' ? 'E-mail inválido.' : 'Não consegui agora (' + e.message + ').'; } };
-      $('soCortOk').onclick = () => enviarCort({ email: $('soCortEmail').value.trim(), dias: Number($('soCortDias').value) }, 'Acesso liberado!');
-      doc.querySelectorAll('#soPainel .so-rm').forEach(b => { b.onclick = () => enviarCort({ email: b.dataset.e, remover: true }, 'Acesso removido.'); });
-      doc.querySelectorAll('#soPainel .so-ac').forEach(b => { b.onclick = async () => {
+      const enviarCort = async (corpo, msg) => { const m = $('soCortMsg'); m.textContent = 'Enviando…'; try { await api('/admin/conceder', corpo); m.textContent = msg; setTimeout(() => { const p = $('soPainel'); if (p) p.remove(); abrirPainel(true); }, 900); } catch (e) { m.textContent = e.message === 'email_invalido' ? 'E-mail inválido.' : e.message === 'sem_dias' ? 'Essa pessoa não tem dias dados por você. O teste grátis e a assinatura paga não mudam por aqui.' : e.message === 'sem_limite' ? 'Essa pessoa está sem limite. Toque em Remover e depois dê os dias que quiser.' : 'Não consegui agora (' + e.message + ').'; } };
+      const quantos = () => { const d = Number($('soCortDias').value); if (!Number.isInteger(d) || d < 1 || d > 3650) { $('soCortMsg').textContent = 'Digite de 1 a 3650 dias.'; return 0; } if (!$('soCortEmail').value.trim()) { $('soCortMsg').textContent = 'Digite o e-mail da pessoa.'; return 0; } return d; }, nd = d => d + (d === 1 ? ' dia' : ' dias');
+      $('soCortOk').onclick = () => { const d = quantos(); if (d) enviarCort({ email: $('soCortEmail').value.trim(), dias: d }, 'Pronto: mais ' + nd(d) + '!'); };
+      $('soCortTirar').onclick = async () => { const d = quantos(), email = $('soCortEmail').value.trim(); if (d && await perguntar({ titulo: 'Tirar ' + nd(d) + '?', texto: email, nao: 'Cancelar', sim: 'Tirar dias' })) enviarCort({ email, tirar: d }, 'Pronto: menos ' + nd(d) + '.'); };
+      $('soCortLivre').onclick = async () => { const email = $('soCortEmail').value.trim(); if (!email) { $('soCortMsg').textContent = 'Digite o e-mail da pessoa.'; return; } if (await perguntar({ titulo: 'Dar acesso sem limite?', texto: email, nao: 'Cancelar', sim: 'Sem limite' })) enviarCort({ email, dias: 0 }, 'Acesso sem limite!'); };
+      doc.querySelectorAll('#soPainel .so-atalhos button').forEach(b => { b.onclick = () => { $('soCortDias').value = b.dataset.d; }; });
+      const mexer = email => { $('soCortEmail').value = email; $('soCortMsg').textContent = 'Escolha os dias e toque em Dar ou Tirar.'; $('soCortEmail').scrollIntoView({ block: 'center' }); $('soCortDias').select(); };
+      doc.querySelectorAll('#soPainel .so-mexer').forEach(b => { b.onclick = () => mexer(b.dataset.m); });
+      doc.querySelectorAll('#soPainel .so-rm[data-e]').forEach(b => { b.onclick = () => enviarCort({ email: b.dataset.e, remover: true }, 'Acesso removido.'); });
+      doc.querySelectorAll('#soPainel .so-ac[data-w]').forEach(b => { b.onclick = () => { const a = doc.createElement('a'); a.href = 'https://wa.me/55' + b.dataset.w; a.target = '_self'; doc.body.appendChild(a); a.click(); a.remove(); }; });
+      doc.querySelectorAll('#soPainel .so-ac[data-dias]').forEach(b => { b.onclick = () => { irAba('pessoas'); mexer(b.dataset.dias); }; });
+      doc.querySelectorAll('#soPainel .so-ac[data-a]').forEach(b => { b.onclick = async () => {
         const e = b.dataset.e, a = b.dataset.a;
         const txt = { cancelar: 'Cancelar a assinatura de ' + e + '? A cobrança para; a pessoa mantém o acesso até o fim do período já pago.', bloquear: 'Bloquear ' + e + '? Ela perde o acesso ao app na hora, mesmo se estiver pagando.', desbloquear: 'Desbloquear ' + e + '?' }[a];
         if (!await perguntar({ perigo: a !== 'desbloquear', titulo: { cancelar: 'Cancelar assinatura?', bloquear: 'Bloquear pessoa?', desbloquear: 'Desbloquear pessoa?' }[a], texto: txt, nao: 'Voltar', sim: { cancelar: 'Cancelar assinatura', bloquear: 'Bloquear', desbloquear: 'Desbloquear' }[a] })) return;
@@ -857,15 +867,43 @@
     el.innerHTML = avatar(d) + '<span class="so-cn"><b>' + esc(d.primeiro) + '</b><small>' + esc(d.curto) + '</small></span>';
     semFoto(el);
   }
+  /* Telefone do cliente (opcional). null = o servidor ainda não respondeu; '' = não informou */
+  const telSalvo = () => { try { const t = JSON.parse(LS.getItem('so_tel') || 'null'); return t && t.c === contaId() ? t.t : null; } catch (_) { return null; } };
+  const telBonito = t => { const n = String(t || '').replace(/\D/g, '').slice(0, 11); return n.length < 3 ? n : '(' + n.slice(0, 2) + ') ' + (n.length > 10 ? n.slice(2, 7) + '-' + n.slice(7) : n.length > 6 ? n.slice(2, 6) + '-' + n.slice(6) : n.slice(2)); };
+  function abrirTelefone(sozinho) {
+    if ($('soBoas')) return;
+    const atual = telSalvo() || '', m = doc.createElement('div'); m.id = 'soBoas';
+    m.innerHTML = '<div class="so-bc"><h2>' + (atual ? 'Seu telefone' : 'Qual é o seu telefone?') + '</h2><p class="so-b1">Usamos só para falar com você sobre a sua conta e ajudar no suporte. Ninguém mais vê.</p><input id="soTelCampo" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="19" placeholder="(11) 98888-7777" aria-label="Telefone com DDD" style="width:100%;box-sizing:border-box;margin:10px 0 4px;padding:14px;border:1px solid #cfe0d5;border-radius:12px;font:700 1.15rem system-ui,Roboto,sans-serif;text-align:center"><p id="soTelMsg" class="so-b1" role="status" style="min-height:1.2em;font-size:.85rem;margin:0 0 8px"></p><button type="button" id="soTelOk">Salvar</button>' + (atual ? '<button type="button" id="soTelTirar" style="background:transparent;color:#b3261e;box-shadow:none;margin-top:6px">Apagar meu telefone</button>' : '') + '<button type="button" id="soSugFechar" style="background:transparent;color:#5c6f64;box-shadow:none;margin-top:6px">' + (sozinho ? 'Agora não' : 'Fechar') + '</button></div>';
+    doc.body.appendChild(m);
+    const campo = $('soTelCampo'), msg = $('soTelMsg'); campo.value = telBonito(atual);
+    campo.oninput = () => { if (campo.selectionStart === campo.value.length) campo.value = telBonito(campo.value.replace(/^\s*\+\s*55/, '')); msg.textContent = ''; };
+    $('soSugFechar').onclick = () => { if (sozinho) LS.setItem('so_tel_dep', String(Date.now() + 7 * 86400000)); m.remove(); };
+    const enviar = async (telefone, aviso) => {
+      msg.textContent = 'Salvando…'; $('soTelOk').disabled = true;
+      try { const j = await api('/conta/telefone', { telefone }); LS.setItem('so_tel', JSON.stringify({ c: contaId(), t: j.telefone })); if (!j.telefone) LS.setItem('so_tel_dep', String(Date.now() + 60 * 86400000)); msg.textContent = aviso; setTimeout(() => m.remove(), 900); }
+      catch (e) { $('soTelOk').disabled = false; msg.textContent = e.message === 'telefone_invalido' ? 'Confira o número: DDD + telefone.' : 'Não consegui salvar agora. Tente de novo com internet.'; }
+    };
+    $('soTelOk').onclick = () => { const n = campo.value.replace(/\D/g, ''); if (n.length < 10) { msg.textContent = 'Digite o DDD e o número.'; campo.focus(); return; } enviar(n, 'Telefone salvo!'); };
+    campo.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); campo.blur(); $('soTelOk').click(); } };
+    if ($('soTelTirar')) $('soTelTirar').onclick = () => enviar('', 'Telefone apagado.');
+  }
+  /* Pede uma vez, com a tela livre (sem rota aberta); "Agora não" só volta a perguntar depois de 7 dias */
+  function pedirTelefone() {
+    if (!sessao() || telSalvo() !== '' || Number(LS.getItem('so_tel_dep') || 0) > Date.now()) return;
+    const ab = $('splashScreenPs2'), rota = $('areaExecucao'), pdf = $('pdfLoadingScreen');
+    if ($('soBoas') || $('soPainel') || $('soSheet') || $('soConf') || $('soPolit') || (ab && getComputedStyle(ab).display !== 'none') || (rota && getComputedStyle(rota).display !== 'none') || (pdf && pdf.classList.contains('active'))) return;
+    abrirTelefone(true);
+  }
   /* Folha "Minha conta": dados, plano e sair */
   function abrirConta() {
     if ($('soSheet') || !sessao()) return;
     const d = dadosConta(), m = doc.createElement('div'); m.id = 'soSheet';
-    m.innerHTML = '<div class="so-sh">' + avatar(d) + '<h3>' + esc(d.nome) + '</h3><div class="so-em">' + esc(d.email) + '</div><span class="so-pill' + (d.fim ? ' so-fim' : '') + '">' + esc(d.longo) + '</span><p class="so-det">' + esc(d.detalhe) + '</p>' + (LS.getItem('so_admin') === '1' ? '<button type="button" class="so-adm">Painel do administrador</button>' : '') + '<button type="button" class="so-sair">Sair da conta</button><button type="button" class="so-fechar">Fechar</button><button type="button" class="so-excluir">Excluir minha conta</button></div>';
+    m.innerHTML = '<div class="so-sh">' + avatar(d) + '<h3>' + esc(d.nome) + '</h3><div class="so-em">' + esc(d.email) + '</div><span class="so-pill' + (d.fim ? ' so-fim' : '') + '">' + esc(d.longo) + '</span><p class="so-det">' + esc(d.detalhe) + '</p>' + (telSalvo() !== null ? '<button type="button" class="so-fechar so-tel">' + (telSalvo() ? 'Telefone: ' + esc(telBonito(telSalvo())) : 'Informar meu telefone') + '</button>' : '') + (LS.getItem('so_admin') === '1' ? '<button type="button" class="so-adm">Painel do administrador</button>' : '') + '<button type="button" class="so-sair">Sair da conta</button><button type="button" class="so-fechar">Fechar</button><button type="button" class="so-excluir">Excluir minha conta</button></div>';
     doc.body.appendChild(m); semFoto(m);
     const fechar = () => m.remove();
     m.onclick = ev => { if (ev.target === m) fechar(); };
-    m.querySelector('.so-fechar').onclick = fechar;
+    m.querySelector('.so-fechar:not(.so-tel)').onclick = fechar;
+    const bt = m.querySelector('.so-tel'); if (bt) bt.onclick = () => { fechar(); abrirTelefone(); };
     const ba = m.querySelector('.so-adm'); if (ba) ba.onclick = () => { fechar(); abrirPainel(); };
     m.querySelector('.so-sair').onclick = () => { fechar(); global.sairDoApp(); };
     m.querySelector('.so-excluir').onclick = () => { fechar(); excluirConta(); };
@@ -918,7 +956,8 @@
     if ($('soBoas') || !sessao()) return;
     const a = lerAcesso(); if (!a.cortesia || a.pago) return;
     const chave = 'so_pres_' + (contaId() || 'x'), marca = String(Math.round(a.expiraEm / 60000));
-    if (LS.getItem(chave) === marca) return; LS.setItem(chave, marca);
+    const vista = Number(LS.getItem(chave) || 0); if (vista === Number(marca)) return; LS.setItem(chave, marca);
+    if (vista > Number(marca)) return; /* tirou dias: não dá parabéns */
     const dias = Math.max(1, Math.ceil((a.expiraEm - Date.now()) / 86400000)), livre = a.expiraEm > Date.now() + 3000 * 86400000;
     const p = perfil(), nome = (p.nome || '').split(' ')[0];
     const m = doc.createElement('div'); m.id = 'soBoas';
@@ -965,6 +1004,7 @@
       plano();
       if (liberado && lerAcesso().cortesia) presente();
       if (liberado) avisoDoDono();
+      if (liberado) pedirTelefone();
       sino();
       if (liberado) { if (tela) tela.style.setProperty('display', 'none', 'important'); e.style.display = 'none'; return; }
       const ab = $('splashScreenPs2'); if (ab && getComputedStyle(ab).display !== 'none') { e.style.display = 'none'; return; } /* deixa a abertura (logo girando) aparecer antes da tela de entrada */

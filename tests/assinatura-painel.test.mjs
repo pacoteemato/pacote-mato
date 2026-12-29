@@ -223,3 +223,26 @@ console.log('backup por cliente ok');
   const volta = await entrar(n, '900000000072', 'saindo@x.com', 'f2'.repeat(32)); const e = await (await chamar(n, '/assinatura/estado', volta)).json();
   assert.equal(e.teste, false, 'entrar de novo no mesmo aparelho não ganha outro teste grátis'); }
 console.log('excluir conta ok');
+
+// 16) telefone do cliente e dias livres (dar qualquer quantidade, tirar alguns)
+{ const n = nuvem(); const admin = await entrar(n, '900000000081', 'dono@exemplo.com', 'a7'.repeat(32));
+  const a = await entrar(n, '900000000082', 'tel@x.com', 'a8'.repeat(32)), b = await entrar(n, '900000000083', 'outro@x.com', 'a9'.repeat(32));
+  const tel = (s, telefone) => chamar(n, '/conta/telefone', s, { metodo: 'POST', corpo: { telefone } }), estado = async s => (await chamar(n, '/assinatura/estado', s)).json();
+  assert.equal((await estado(a)).telefone, '', 'começa sem telefone');
+  for (const ruim of ['123', '(10) 98888-7777', '11 88888-77', '11111111111', 'abc', null, '+1 202 555 0100']) assert.equal((await tel(a, ruim)).status, 400, String(ruim));
+  assert.equal((await tel(a, '+55 (11) 98888-7777')).status, 200); assert.equal((await estado(a)).telefone, '11988887777'); assert.equal((await estado(b)).telefone, '', 'cada um só vê o seu');
+  assert.equal((await tel(b, '(21) 3222-4455')).status, 200, 'fixo também vale');
+  assert.equal((await tel('sessao.errada', '11988887777')).status, 401);
+  assert.equal((await (await chamar(n, '/admin/resumo', admin)).json()).pessoas.find(p => p.email === 'tel@x.com').telefone, '11988887777', 'o dono vê no painel');
+  assert.equal((await tel(b, '')).status, 200); assert.equal((await estado(b)).telefone, '', 'dá para apagar');
+  const dar = corpo => chamar(n, '/admin/conceder', admin, { metodo: 'POST', corpo: { email: 'tel@x.com', ...corpo } }), dias = async () => Math.round(((await estado(a)).validoAte - Date.now()) / DIA);
+  assert.equal((await dar({ tirar: 3 })).status, 409, 'só tem o teste: não há dias dados para tirar');
+  assert.equal((await dar({ dias: 47 })).status, 200); assert.equal(await dias(), 47, 'qualquer quantidade');
+  assert.equal((await dar({ tirar: 12 })).status, 200); assert.equal(await dias(), 35);
+  for (const ruim of [0, -2, 1.5, '4', 9999]) assert.equal((await dar({ tirar: ruim })).status, 400);
+  assert.equal((await chamar(n, '/admin/conceder', a, { metodo: 'POST', corpo: { email: 'tel@x.com', tirar: 1 } })).status, 403, 'só o dono');
+  assert.equal((await dar({ tirar: 100 })).status, 200); assert.equal((await estado(a)).cortesia, false, 'tirar mais do que tem encerra');
+  await dar({ dias: 0 }); assert.equal((await dar({ tirar: 5 })).status, 409, 'sem limite não desconta');
+  assert.equal((await chamar(n, '/conta/excluir', a, { metodo: 'POST', corpo: { confirmar: 'EXCLUIR' } })).status, 200);
+  assert.ok(!JSON.stringify([...(n.docs?.entries?.() || Object.entries(n.docs || {}))]).includes('11988887777'), 'o telefone some com a conta'); }
+console.log('telefone e dias livres ok');
