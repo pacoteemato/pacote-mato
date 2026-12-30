@@ -144,12 +144,19 @@ function camposExtras(c) {
   return { dias, email: txt(c, 'email'), telefone: txt(c, 'telefone'), criadoEm: num(c, 'criadoEm'), ultimaEntradaEm: num(c, 'ultimaEntradaEm'), atualizadoEm: num(c, 'atualizadoEm'), canceladoPor: txt(c, 'canceladoPor'), motivoCancel: txt(c, 'motivoCancel'),
     bipagem_ok: num(c, 'bipagem_ok'), bipagem_erro: num(c, 'bipagem_erro'), pdf_ok: num(c, 'pdf_ok'), pdf_erro: num(c, 'pdf_erro'), camera_erro: num(c, 'camera_erro'), ultimoErro: txt(c, 'ultimoErro'), ultimaAtividade: num(c, 'ultimaAtividade'), ateEm: num(c, 'ateEm') };
 }
+/** Lê uma coleção inteira: o Firestore entrega no máximo 300 por página, então busca as páginas seguintes até o limite. */
+async function paginas(env, col, limite, f) {
+  const t = await tokenDeServico(env, 'https://www.googleapis.com/auth/datastore', f), tudo = []; let token = '';
+  do {
+    const r = await f(caminhoDoc(env, col, '').replace(/\/$/, '') + '?pageSize=' + Math.min(300, limite - tudo.length) + (token ? '&pageToken=' + encodeURIComponent(token) : ''), { headers: { Authorization: 'Bearer ' + t } });
+    if (!r.ok) throw new Error('firestore_lista_falhou');
+    const j = await r.json(); tudo.push(...(j.documents || [])); token = j.nextPageToken || '';
+  } while (token && tudo.length < limite);
+  return tudo;
+}
+const TODAS = 3000; // contas lidas de uma vez (10 páginas)
 async function listarDocs(env, col, tamanho, f) {
-  const t = await tokenDeServico(env, 'https://www.googleapis.com/auth/datastore', f);
-  const r = await f(caminhoDoc(env, col, '').replace(/\/$/, '') + '?pageSize=' + tamanho, { headers: { Authorization: 'Bearer ' + t } });
-  if (!r.ok) throw new Error('firestore_lista_falhou');
-  const j = await r.json();
-  return (j.documents || []).map(d => { const c = d.fields || {}; return { id: decodeURIComponent(String(d.name).split('/').pop()), ativo: !!(c.ativo && c.ativo.booleanValue), expiraEm: num(c, 'expiraEm'), estado: txt(c, 'estado'), testeAteEm: num(c, 'testeAteEm'), purchaseToken: txt(c, 'purchaseToken'), uid: txt(c, 'uid'), ...camposExtras(c), tipo: txt(c, 'tipo'), motivo: txt(c, 'motivo'), em: num(c, 'em') }; });
+  return (await paginas(env, col, tamanho, f)).map(d => { const c = d.fields || {}; return { id: decodeURIComponent(String(d.name).split('/').pop()), ativo: !!(c.ativo && c.ativo.booleanValue), expiraEm: num(c, 'expiraEm'), estado: txt(c, 'estado'), testeAteEm: num(c, 'testeAteEm'), purchaseToken: txt(c, 'purchaseToken'), uid: txt(c, 'uid'), ...camposExtras(c), tipo: txt(c, 'tipo'), motivo: txt(c, 'motivo'), em: num(c, 'em') }; });
 }
 /** Soma contadores sem risco de perder contagem quando duas pessoas bipam ao mesmo tempo. */
 async function somarContadores(env, col, id, soma, texto, f) {
@@ -235,7 +242,7 @@ export function montarPainel(contas, usos, avisos, agora, cortesias = [], bloque
 /** A cada poucas horas o servidor pergunta ao Google Play como estão as assinaturas (renovou, cancelou, venceu) e avisa o administrador. */
 export async function conferirAssinaturas(env, f = fetch, max = 20) {
   const produto = env.PRODUTO || PRODUTO_PADRAO;
-  const contas = (await listarDocs(env, 'contas_google', 300, f)).filter(c => c.purchaseToken).sort((a, b) => a.atualizadoEm - b.atualizadoEm).slice(0, max);
+  const contas = (await listarDocs(env, 'contas_google', TODAS, f)).filter(c => c.purchaseToken).sort((a, b) => a.atualizadoEm - b.atualizadoEm).slice(0, max);
   let n = 0;
   for (const c of contas) {
     const play = await consultarPlay(env, c.purchaseToken, f);
@@ -471,7 +478,7 @@ export async function tratar(req, env, f = fetch) {
       const doc = await lerDoc(env, 'contas_google', uid, f), email = String((doc && doc.email) || '').trim().toLowerCase();
       const t = await tokenDeServico(env, 'https://www.googleapis.com/auth/datastore', f);
       const apagar = async (col, id) => { const r = await f(caminhoDoc(env, col, id), { method: 'DELETE', headers: { Authorization: 'Bearer ' + t } }); if (!r.ok && r.status !== 404) throw new Error('firestore_exclusao_falhou'); };
-      const brutos = async col => { const r = await f(caminhoDoc(env, col, '').replace(/\/$/, '') + '?pageSize=1000', { headers: { Authorization: 'Bearer ' + t } }); if (!r.ok) throw new Error('firestore_lista_falhou'); return ((await r.json()).documents || []).map(d => ({ id: decodeURIComponent(String(d.name).split('/').pop()), c: d.fields || {} })); };
+      const brutos = async col => { return (await paginas(env, col, TODAS, f)).map(d => ({ id: decodeURIComponent(String(d.name).split('/').pop()), c: d.fields || {} })); };
       for (const col of ['contas_google', 'uso', 'backups']) await apagar(col, uid);
       for (const p of await brutosDe(env, 'pdfs_enviados', f)) if (p.uid === uid) await apagarPdf(env, p.id, p.partes, f);
       if (email) { for (const col of ['sugestoes', 'avisos']) for (const d of await brutos(col)) if (txt(d.c, 'email').toLowerCase() === email) await apagar(col, d.id); await apagar('concessoes', await sha256Hex(email)); }
@@ -494,7 +501,7 @@ export async function tratar(req, env, f = fetch) {
     /** Painel do administrador: só abre para o e-mail configurado em ADMIN_EMAIL. */
     if (req.method === 'GET' && url.pathname === '/admin/resumo') {
       if (!(await ehAdmin(env, uid, f))) return json({ erro: 'sem_permissao' }, 403, cors);
-      const [contas, usos, avisos, cortesias, bloqueios] = await Promise.all([listarDocs(env, 'contas_google', 300, f), listarDocs(env, 'uso', 300, f), listarDocs(env, 'avisos', 40, f), listarDocs(env, 'concessoes', 200, f), listarDocs(env, 'bloqueios', 200, f)]);
+      const [contas, usos, avisos, cortesias, bloqueios] = await Promise.all([listarDocs(env, 'contas_google', TODAS, f), listarDocs(env, 'uso', TODAS, f), listarDocs(env, 'avisos', 40, f), listarDocs(env, 'concessoes', 900, f), listarDocs(env, 'bloqueios', 900, f)]);
       const sugestoes = (await listarDocs(env, 'sugestoes', 40, f).catch(() => [])).map(x => ({ email: x.email, texto: x.motivo, em: x.em })).sort((a, b) => b.em - a.em);
       const pdfsEnviados = (await brutosDe(env, 'pdfs_enviados', f).catch(() => [])).filter(p => p.partes && p.recebidas === p.partes && p.em > Date.now() - PDF_DIAS * 86400000).sort((a, b) => b.em - a.em).map(({ id, email, nome, erro, versao, partes, tam, em }) => ({ id, email, nome, erro, versao, partes, tam, em }));
       return json({ ...montarPainel(contas, usos, avisos, Date.now(), cortesias, bloqueios), avisoApp: await avisoAtual(env, f), sugestoes, pdfsEnviados }, 200, cors);
@@ -537,7 +544,7 @@ export async function tratar(req, env, f = fetch) {
       const { email } = await req.json().catch(() => ({}));
       if (!emailOk(email)) return json({ erro: 'email_invalido' }, 400, cors);
       const mail = email.trim().toLowerCase();
-      const conta = (await listarDocs(env, 'contas_google', 300, f)).find(c => String(c.email).toLowerCase() === mail && c.purchaseToken);
+      const conta = (await listarDocs(env, 'contas_google', TODAS, f)).find(c => String(c.email).toLowerCase() === mail && c.purchaseToken);
       if (!conta) return json({ erro: 'sem_assinatura' }, 404, cors);
       if (!(await cancelarNoPlay(env, conta.purchaseToken, f))) return json({ erro: 'play_recusou_cancelamento' }, 502, cors);
       const play = await consultarPlay(env, conta.purchaseToken, f);

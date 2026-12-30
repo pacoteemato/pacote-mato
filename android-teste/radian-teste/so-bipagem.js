@@ -118,67 +118,37 @@
     .so-av span{color:#fff!important;position:relative}
     .so-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
     .so-av img + span{visibility:hidden}
-    #soPainel{position:fixed;inset:0;z-index:2147483200;background:#f4f8f5;overflow-y:auto;font-family:system-ui,Roboto,sans-serif;color:#10241a}
-    #soPainel .so-pn{max-width:560px;margin:0 auto;padding:0 14px 40px}
-    #soPainel .so-pt{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:16px 2px 12px;background:#f4f8f5;font-size:1.1rem}
-    #soPainel .so-pt button{width:38px;height:38px;border-radius:50%;border:0;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.12);font-size:1.4rem;line-height:1}
-    #soPainel .so-pg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-    #soPainel .so-pc{background:#fff;border:1px solid #dcebe2;border-radius:14px;padding:12px 8px;text-align:center}
-    #soPainel .so-pc b{display:block;font:900 1.5rem/1.1 system-ui,Roboto,sans-serif}
-    #soPainel .so-pc span{display:block;margin-top:4px;font:600 .66rem/1.2 system-ui,Roboto,sans-serif;color:#5c6f64}
-    #soPainel .so-pc.so-ok b{color:#05803a}#soPainel .so-pc.so-ruim b{color:#b3261e}
-    #soPainel h4{margin:20px 0 8px;font:800 .95rem system-ui,Roboto,sans-serif}
-    #soPainel .so-pl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-    #soPainel .so-pl li{background:#fff;border:1px solid #dcebe2;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;font:500 .8rem/1.35 system-ui,Roboto,sans-serif}
-    #soPainel .so-l1{display:flex;justify-content:space-between;gap:8px;align-items:center}#soPainel .so-l1 b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    #soPainel .so-st{flex:none;font:800 .66rem system-ui,Roboto,sans-serif;background:#eef7f1;color:#05803a;border-radius:999px;padding:3px 8px}
-    #soPainel small{color:#5c6f64;font-size:.72rem}#soPainel small.so-vm{color:#b3261e;font-weight:700}
-    #soPainel em{font-style:normal;color:#5c6f64;font-size:.7rem}
-    #soPainel .so-av-cancelou b,#soPainel .so-av-venceu b{color:#b3261e}#soPainel .so-av-assinou b{color:#05803a}
-    #soPainel input{width:100%;box-sizing:border-box;margin:0 0 8px;padding:11px 12px;border:1px solid #cfe0d5;border-radius:12px;font:500 .9rem system-ui,Roboto,sans-serif}
-    #soPainel .so-pvazio{color:#5c6f64;font:500 .8rem system-ui,Roboto,sans-serif;text-align:center;margin:14px 0}
-    #soPainel .so-cort{display:flex;flex-direction:column;gap:8px;background:#fff;border:1px solid #dcebe2;border-radius:12px;padding:12px;margin-bottom:8px}
-    #soPainel .so-cort select{padding:11px 12px;border:1px solid #cfe0d5;border-radius:12px;font:500 .9rem system-ui,Roboto,sans-serif;background:#fff}
-    #soPainel .so-cort button,#soPainel .so-rm{border:0;border-radius:12px;background:#05803a;color:#fff;font:800 .9rem system-ui,Roboto,sans-serif;padding:12px}
-    #soPainel .so-rm{background:#fdecea;color:#b3261e;padding:6px 10px;font-size:.72rem;border-radius:999px}
-    #soPainel .so-abas{display:flex;gap:6px;overflow-x:auto;margin:0 0 8px}
-    #soPainel .so-abas button{flex:none;border:1px solid #cfe0d5;background:#fff;color:#2c4036;border-radius:999px;padding:7px 12px;font:700 .74rem system-ui,Roboto,sans-serif}
-    #soPainel .so-abas button.on{background:#05803a;border-color:#05803a;color:#fff}
-    #soPainel textarea{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #cfe0d5;border-radius:12px;font:500 .9rem system-ui,Roboto,sans-serif;resize:vertical}
-    #soPainel .so-clk{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:box-shadow .15s,border-color .15s}
-    #soPainel .so-clk:active{transform:scale(.98)}#soPainel .so-clk.on{border-color:#05803a;box-shadow:0 0 0 2px #bfe0cd}
-    #soPainel .so-filtro{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#eef7f1;border:1px solid #bfe0cd;border-radius:12px;padding:8px 12px;margin:0 0 8px;font:600 .8rem system-ui,Roboto,sans-serif;color:#10241a}
-    #soPainel .so-filtro[hidden]{display:none}
-    #soPainel .so-filtro button{border:0;background:#05803a;color:#fff;border-radius:999px;padding:6px 12px;font:800 .72rem system-ui,Roboto,sans-serif}
-    #soPainel li.so-cli{cursor:pointer;position:relative}#soPainel li.so-cli.aberto{border-color:#05803a}
-    #soPainel li.so-cli .so-l1 b::after{content:'';display:inline-block;width:7px;height:7px;margin-left:8px;border-right:2px solid #8aa496;border-bottom:2px solid #8aa496;transform:rotate(45deg) translateY(-3px);transition:transform .15s}
-    #soPainel li.so-cli.aberto .so-l1 b::after{transform:rotate(-135deg) translateY(-1px)}
-    #soPainel .so-det{margin:6px 0 2px;padding:8px;background:#f6fbf8;border-radius:10px}
-    #soPainel .so-tb{width:100%;border-collapse:collapse;font:600 .74rem system-ui,Roboto,sans-serif;color:#10241a}
-    #soPainel .so-tb th{text-align:left;color:#5c6f64;font-weight:800;padding:4px 6px;border-bottom:1px solid #dcebe2}#soPainel .so-tb td{padding:5px 6px;border-bottom:1px solid #eef5f0}
-    #soPainel .so-acoes{display:flex;gap:8px;margin-top:6px}
-    #soPainel .so-ac{border:1px solid #f0c9c5;background:#fff;color:#b3261e;border-radius:999px;font:700 .72rem system-ui,Roboto,sans-serif;padding:7px 12px}
-    #soPainel .so-lb{font:700 .8rem system-ui,Roboto,sans-serif;color:#5c6f64;margin:2px 0 -4px}#soPainel .so-atalhos{display:flex;flex-wrap:wrap;gap:6px}#soPainel .so-cort .so-atalhos button{width:auto;flex:1 0 auto;background:#f1f6f3;color:#05803a;border:1px solid #bfe0cd;border-radius:999px;padding:8px 11px;font:700 .78rem system-ui,Roboto,sans-serif;box-shadow:none}#soPainel .so-duplo{display:flex;gap:8px}#soPainel .so-cort .so-duplo button{flex:1;background:#fff;color:#05803a;border:1px solid #bfe0cd;box-shadow:none}#soPainel .so-cort #soCortTirar{color:#b3261e;border-color:#f0c9c5}
-    #soPainel .so-acoes{flex-wrap:wrap}#soPainel .so-ac{white-space:nowrap}#soPainel .so-rm.so-mexer{background:#e8f6ed;color:#05803a}
-    #soPainel .so-ac.so-ok{border-color:#bfe0cd;color:#05803a}
-    #soPainel .so-topo{position:sticky;top:0;z-index:2;background:#f4f8f5;padding-bottom:10px}#soPainel .so-topo .so-pt{position:static}
+    #soPainel{position:fixed;inset:0;z-index:2147483200;background:#dfe3e0;color:#111;overflow-y:auto;font:400 15px/1.4 Roboto,system-ui,sans-serif}
+    #soPainel *{box-sizing:border-box;letter-spacing:0!important}#soPainel button,#soPainel input,#soPainel select,#soPainel textarea{border-radius:4px!important;box-shadow:none!important}#soPainel .pa-linha,#soPainel header button,#soPainel .pa-quem{border-radius:0!important}#soPainel [hidden]{display:none!important}
+    #soPainel header{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:4px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px 16px;background:#0b3d22;color:#fff}
+    #soPainel h1{flex:1;min-width:0;margin:0;font:500 18px/1.2 Roboto,system-ui,sans-serif!important;color:#fff!important}
+    #soPainel header button{min-height:44px;padding:0 10px;border:0;background:none;color:#fff;font:500 14px Roboto,system-ui,sans-serif}#soPainel header button:disabled{opacity:.5}#soPainel #paV{margin-left:-10px;border-right:1px solid #3f6b52;margin-right:8px}
+    #soPainel #paM{position:sticky;top:56px;z-index:2;margin:0;padding:12px 16px;background:#111;color:#fff}#soPainel #paM.ruim{background:#a3211a}
+    #soPainel main{max-width:640px;margin:0 auto;padding:10px 10px 40px}
+    #soPainel section{background:#fff;border:1px solid #b9c1bc;border-radius:4px;padding:12px 14px 14px;margin-bottom:10px}
+    #soPainel h2{display:flex;align-items:center;gap:8px;min-height:32px;margin:0 0 6px;font:700 17px/1.2 Roboto,system-ui,sans-serif;color:#111}#soPainel h2 span{font-weight:400;color:#555}
+    #soPainel h2 button{margin-left:auto}
+    #soPainel h3{margin:16px 0 8px;font:500 13px Roboto,system-ui,sans-serif;color:#555}
+    #soPainel p{margin:4px 0;overflow-wrap:anywhere;white-space:pre-line}#soPainel small,#soPainel .pa-nota{font-size:13px;color:#555}#soPainel .pa-nada{color:#555;padding:8px 0;margin:0}#soPainel main>.pa-nada{padding:8px 16px}
+    #soPainel dl{display:grid;grid-template-columns:1fr auto;margin:0}#soPainel dt,#soPainel dd{margin:0;padding:8px 0;border-top:1px solid #e3e3e3}#soPainel dl dt:first-child,#soPainel dl dd:nth-child(2){border-top:0}#soPainel dt{color:#444;padding-right:12px}#soPainel dd{font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+    #soPainel .pa-item{padding:12px 0;border-top:1px solid #e3e3e3}#soPainel h2+.pa-item,#soPainel section>.pa-item:first-child{border-top:0;padding-top:2px}#soPainel .pa-item>b{display:block;overflow-wrap:anywhere}
+    #soPainel .pa-quem{display:block;max-width:100%;min-height:28px;padding:0;border:0;background:none;color:#0b5c33;font:400 14px Roboto,system-ui,sans-serif;text-align:left;text-decoration:underline;overflow-wrap:anywhere}
+    #soPainel .pa-bt{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#soPainel .pa-bt:empty{display:none}
+    #soPainel .pa-bt button,#soPainel h2 button,#soPainel .pa-dias button{min-height:40px;padding:0 14px;border:1px solid #111;border-radius:4px;background:#fff;color:#111;font:500 14px Roboto,system-ui,sans-serif}
+    #soPainel h2 button{min-height:34px;padding:0 10px;border-color:#bbb}
+    #soPainel button.cheio{background:#0b5c33!important;border-color:#0b5c33!important;color:#fff!important}#soPainel button.perigo{border-color:#a3211a!important;color:#a3211a!important}#soPainel button.leve{border-color:#bbb!important}#soPainel main button:active{background:#eee}#soPainel main button:disabled{opacity:.55}
+    #soPainel .pa-linha{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 0;border:0;border-top:1px solid #e3e3e3;background:none;color:#111;text-align:left;font:400 15px/1.3 Roboto,system-ui,sans-serif}#soPainel h2+.pa-linha,#soPainel section>.pa-linha:first-child{border-top:0}
+    #soPainel .pa-linha b{font-weight:500;overflow-wrap:anywhere}#soPainel .pa-linha span{min-width:0}#soPainel .pa-linha span small{display:block}#soPainel .pa-linha>small{flex:none;max-width:42%;text-align:right}
+    #soPainel .pa-tres{display:grid;grid-template-columns:repeat(3,1fr);font-size:13px;color:#555}#soPainel .pa-tres>div+div{border-left:1px solid #e3e3e3;padding-left:12px}#soPainel .pa-tres b{display:block;font:700 26px/1.2 Roboto,system-ui,sans-serif;color:#111;font-variant-numeric:tabular-nums}
+    #soPainel .pa-barras{display:grid;grid-template-columns:repeat(14,1fr);gap:3px;align-items:end}#soPainel .pa-barras i{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-style:normal;min-width:0}#soPainel .pa-barras u{display:block;width:100%;background:#0b5c33}#soPainel .pa-barras em{font:400 10px/1.4 Roboto,system-ui,sans-serif;color:#444}#soPainel .pa-barras small{font-size:11px}
+    #soPainel input,#soPainel select,#soPainel textarea{display:block;width:100%;min-height:46px;margin:0 0 8px;padding:10px 12px;border:1px solid #888;border-radius:4px;background:#fff;color:#111;font:400 16px Roboto,system-ui,sans-serif}
+    #soPainel .pa-dias{display:flex;align-items:center;gap:8px}#soPainel .pa-dias input{width:96px;margin:0}#soPainel .pa-dias button{min-height:46px;flex:1}
+    #soPainel .pa-ficha h2{overflow-wrap:anywhere;display:block}#soPainel .pa-sit{font-weight:500;color:#0b5c33}#soPainel .pa-sit.ruim{color:#a3211a}
     #soEnvPdf{display:none;width:100%;box-sizing:border-box;margin:14px 0 0;padding:14px;border:0;border-radius:14px;background:#05803a;color:#fff;font:800 .95rem system-ui,Roboto,sans-serif}#pdfLoadingScreen.error #soEnvPdf{display:block}#soEnvPdf:disabled{background:#e8f6ed;color:#05803a}
     #soVerPdf{position:fixed;inset:0;z-index:2147483300;background:#dfe6e2;display:flex;flex-direction:column;font-family:system-ui,Roboto,sans-serif}
     #soVerPdf .so-vt{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 12px 12px;background:#fff}#soVerPdf .so-vt b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     #soVerPdf button{border:0;border-radius:999px;background:#e8f6ed;color:#05803a;font:800 .9rem system-ui,Roboto,sans-serif;padding:0 16px;height:40px}#soVerPdf .so-vx{width:40px;padding:0;font-size:1.4rem}#soVerPdf button[hidden]{display:none}
     #soVerPdf .so-vp{flex:1;overflow:auto;padding:10px}#soVerPdf canvas{display:block;width:100%;margin:0 0 10px;background:#fff}#soVerPdf p{text-align:center;color:#2c4036;padding:30px 16px}
-    #soPainel .so-quadros{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
-    #soPainel .so-q{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:140px;min-width:0;padding:14px;border:1px solid #dcebe2;border-radius:18px;background:#fff;color:#10241a;cursor:pointer;-webkit-tap-highlight-color:transparent}
-    #soPainel .so-q:active{transform:scale(.98);border-color:#05803a}
-    #soPainel .so-q svg{box-sizing:border-box;width:40px;height:40px;padding:8px;border-radius:12px;background:#e8f6ed;fill:none;stroke:#05803a;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-    #soPainel .so-q span{margin-top:10px;font:700 .84rem/1.2 system-ui,Roboto,sans-serif;color:#2c4036}
-    #soPainel .so-q b{margin-top:auto;padding-top:6px;font:900 1.45rem/1.1 system-ui,Roboto,sans-serif}
-    #soPainel .so-q small{margin-top:3px;font-size:.74rem}
-    #soPainel .so-q.so-alerta small{color:#b3261e;font-weight:800}
-    #soPainel #soPnV{margin-right:10px}#soPainel #soPnV[hidden]{display:none}#soPainel #soPnT{flex:1}
-    #soPainel .so-aba[hidden]{display:none}#soPainel .so-aba h4:first-child{margin-top:8px}
-    #soPainel .so-st.s-ruim{background:#fdecea;color:#b3261e}#soPainel .so-st.s-aviso{background:#fff0c4;color:#5f3d00}#soPainel .so-st.s-neutro{background:#edf0ee;color:#40554a}
-    #soPainel .so-din{background:#fff;border:1px solid #dcebe2;border-radius:14px;padding:14px;margin-bottom:8px}#soPainel .so-din span{display:block;font:600 .8rem system-ui,Roboto,sans-serif;color:#40554a}#soPainel .so-din b{display:block;font:900 1.9rem/1.2 system-ui,Roboto,sans-serif;color:#05803a}
     #soSheet .so-adm{border:1.5px solid #bfe0cd;background:#eef7f1;color:#05803a;margin-bottom:10px}
     #soChip{display:none;align-items:center;gap:9px;margin-left:auto;max-width:60%;padding:4px 13px 4px 4px;border:1px solid #cfe7d8;border-radius:999px;background:#fff;color:#10241a;text-align:left;box-shadow:0 2px 8px rgba(16,36,26,.08);font-family:system-ui,Roboto,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
     #soChip .so-cn{display:flex;flex-direction:column;min-width:0;line-height:1.15}
@@ -806,11 +776,6 @@
   }
   /* ===== Painel do administrador (só abre para o e-mail do dono, conferido pelo servidor) ===== */
   const dataCurta = t => t ? new Date(t).toLocaleDateString('pt-BR') + ' ' + new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '—';
-  function historicoDias(x) {
-    const d = x.dias || {}, chaves = Object.keys(d).sort().reverse().slice(0, 14);
-    if (!chaves.length) return '<small>Sem histórico por dia ainda. Os dias aparecem a partir da versão 2.0.17.</small>';
-    return '<table class="so-tb"><tr><th>Dia</th><th>Bipagens</th><th>Erros</th><th>PDFs</th></tr>' + chaves.map(k => '<tr><td>' + k.slice(6) + '/' + k.slice(4, 6) + '</td><td>' + (d[k].bipagem_ok || 0) + '</td><td>' + (d[k].bipagem_erro || 0) + '</td><td>' + (d[k].pdf_ok || 0) + (d[k].pdf_erro ? ' <b style="color:#b3261e">(' + d[k].pdf_erro + ' erro)</b>' : '') + '</td></tr>').join('') + '</table>';
-  }
   async function baixarPdfEnviado(x) {
     const u = []; for (let i = 0; i < x.partes; i++) u.push(deB64((await api('/admin/pdf?id=' + encodeURIComponent(x.id) + '&parte=' + i)).dados));
     const t = new Uint8Array(u.reduce((n, a) => n + a.length, 0)); let o = 0; u.forEach(a => { t.set(a, o); o += a.length; }); return t;
@@ -830,101 +795,144 @@
       }
     } catch (e) { area.innerHTML = '<p>' + (e.message === 'pdf_apagado' ? 'Este PDF já foi apagado.' : e.name === 'PasswordException' ? 'Este PDF tem senha. Toque em Salvar para guardar o arquivo.' : 'Não consegui mostrar este PDF' + (v.querySelector('.so-vb:not([hidden])') ? ', o arquivo pode estar com defeito. Toque em Salvar para guardar.' : ' agora.')) + '</p>'; }
   }
-  let abaPainel = 'inicio';
-  async function abrirPainel(manter) {
-    if (manter !== true) abaPainel = 'inicio';
+  /* Tela única, desenhada a partir dos dados do servidor. Cada tela é uma função; "pilha" guarda o caminho para o botão Voltar. */
+  async function abrirPainel() {
     if ($('soPainel')) return;
     const p = doc.createElement('div'); p.id = 'soPainel';
-    p.innerHTML = '<div class="so-pn"><div class="so-topo"><div class="so-pt"><button type="button" id="soPnV" aria-label="Voltar aos quadrados" hidden>‹</button><b id="soPnT">Painel do administrador</b><button type="button" id="soPnX" aria-label="Fechar">×</button></div></div><div id="soPnC" class="so-pcorpo"><p class="so-pvazio">Carregando…</p></div></div>';
-    doc.body.appendChild(p); $('soPnX').onclick = () => p.remove();
-    try {
-      const j = await api('/admin/resumo'), t = j.total;
-      const card = (n, r, cl, fk) => '<div class="so-pc so-clk ' + (cl || '') + '" data-f="' + (fk || '') + '" role="button"><b>' + n + '</b><span>' + r + '</span></div>';
-      const avisos = j.avisos.length ? j.avisos.map(a => '<li class="so-av-' + esc(a.tipo) + '"><b>' + ({ assinou: 'Assinou', cancelou: 'Cancelou', venceu: 'Venceu', cortesia: 'Acesso liberado', cortesia_removida: 'Acesso removido', bloqueado: 'Bloqueado', desbloqueado: 'Desbloqueado' }[a.tipo] || esc(a.tipo)) + '</b> ' + esc(a.email) + (a.motivo ? '<small>' + esc(a.motivo) + '</small>' : '') + '<em>' + dataCurta(a.em) + '</em></li>').join('') : '<li class="so-pvazio">Nenhum aviso ainda.</li>';
-      const grupo = x => /^(Pagando|Cancelou|Assinatura vencida)/.test(x.situacao) ? 'ass' : /^(No teste|Teste acabou|Sem teste)/.test(x.situacao) ? 'teste' : /^Acesso liberado/.test(x.situacao) ? 'lib' : 'outro';
-      const cnt = { ass: 0, teste: 0, lib: 0 }; j.pessoas.forEach(x => { const g = grupo(x); if (cnt[g] !== undefined) cnt[g]++; });
-      const cor = x => /^(Cancelou|Assinatura vencida|Bloqueado)|problema/.test(x) ? ' s-ruim' : /^No teste/.test(x) ? ' s-aviso' : /^(Teste acabou|Sem teste)/.test(x) ? ' s-neutro' : '';
-      const agora = Date.now(), reais = n => 'R$ ' + (n * 9.99).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-      const acabando = j.pessoas.filter(x => x.validoAte > agora && x.validoAte < agora + 3 * 86400000 && /^(No teste|Cancelou|Acesso liberado)/.test(x.situacao)).sort((a, b) => a.validoAte - b.validoAte);
-      const falta = ms => { const d = Math.floor((new Date(ms).setHours(0, 0, 0, 0) - new Date(agora).setHours(0, 0, 0, 0)) / 86400000 + .5); return d <= 0 ? 'Acaba hoje' : d === 1 ? 'Acaba amanhã' : 'Acaba em ' + d + ' dias'; };
-      const lista = j.pessoas.map(x => '<li class="so-cli" data-g="' + grupo(x) + '" data-sit="' + esc(x.situacao) + '" data-pe="' + (x.pdfErro || 0) + '" data-ua="' + (x.ultimaAtividade || 0) + '" data-b="' + esc((x.email + ' ' + x.situacao).toLowerCase()) + '"><div class="so-l1"><b>' + esc(x.email) + '</b><span class="so-st' + cor(x.situacao) + '">' + esc(x.situacao) + '</span></div>' +
-        '<small>Válido até ' + (x.validoAte ? dataCurta(x.validoAte) : '—') + ' · Entrou em ' + dataCurta(x.criadoEm) + ' · Última atividade ' + dataCurta(x.ultimaAtividade) + '</small>' +
-        '<small>Bipagens: <b>' + x.bipagens + '</b> certas, <b>' + x.bipagensErro + '</b> com erro · PDFs: <b>' + x.pdf + '</b> abertos, <b>' + x.pdfErro + '</b> com erro' + (x.cameraErro ? ' · Câmera com erro: <b>' + x.cameraErro + '</b>' : '') + '</small>' +
-        (x.cancelamento ? '<small class="so-vm">' + esc(x.cancelamento) + '</small>' : '') + (x.ultimoErro ? '<small class="so-vm">Último erro: ' + esc(x.ultimoErro) + '</small>' : '') + '<div class="so-det" hidden>' + historicoDias(x) + '</div><div class="so-acoes">' + (x.telefone ? '<button type="button" class="so-ac so-ok" data-w="' + esc(x.telefone) + '">WhatsApp ' + esc(telBonito(x.telefone)) + '</button>' : '') + '<button type="button" class="so-ac so-ok" data-dias="' + esc(x.email) + '">Dias</button>' + (/^Pagando/.test(x.situacao) ? '<button type="button" class="so-ac" data-a="cancelar" data-e="' + esc(x.email) + '">Cancelar assinatura</button>' : '') + (x.situacao === 'Bloqueado' ? '<button type="button" class="so-ac so-ok" data-a="desbloquear" data-e="' + esc(x.email) + '">Desbloquear</button>' : '<button type="button" class="so-ac" data-a="bloquear" data-e="' + esc(x.email) + '">Bloquear</button>') + '</div></li>').join('');
-      const secResumo = '<div class="so-din"><span>Entra por mês (valor cheio)</span><b>' + reais(t.pagando) + '</b><small>' + t.pagando + (t.pagando === 1 ? ' pessoa pagando' : ' pessoas pagando') + ' × R$ 9,99. A Google desconta a parte dela.</small></div><div class="so-pg">' + card(t.pagando, 'Pagando', 'so-ok', 'pag') + card(t.noTeste, 'No teste grátis', '', 'teste') + card(t.cancelaramComAcesso, 'Cancelaram (ainda com acesso)', 'so-ruim', 'canc') + card(t.assinaturaVencida, 'Assinatura vencida', 'so-ruim', 'venc') + card(t.testeAcabou, 'Teste acabou, não assinou', '', 'acabou') + card(t.ativos7dias, 'Usaram nos últimos 7 dias', '', 'ativos') + '</div><h4>Acabando nos próximos 3 dias</h4><ul class="so-pl">' + (acabando.length ? acabando.map(x => '<li><div class="so-l1"><b>' + esc(x.email) + '</b><span class="so-st s-aviso">' + falta(x.validoAte) + '</span></div><small>' + esc(x.situacao) + '</small></li>').join('') : '<li class="so-pvazio">Ninguém por enquanto.</li>') + '</ul>';
-      const secAcesso = '<h4>Dar acesso grátis</h4><div class="so-cort"><input id="soCortEmail" type="email" placeholder="E-mail Google da pessoa" autocomplete="off" autocapitalize="none"><label class="so-lb" for="soCortDias">Quantos dias?</label><input id="soCortDias" type="number" inputmode="numeric" min="1" max="3650" value="30"><div class="so-atalhos">' + [7, 15, 30, 90, 365].map(d => '<button type="button" data-d="' + d + '">' + (d === 365 ? '1 ano' : d + ' dias') + '</button>').join('') + '</div><button type="button" id="soCortOk">Dar dias</button><div class="so-duplo"><button type="button" id="soCortTirar">Tirar dias</button><button type="button" id="soCortLivre">Sem limite</button></div><p id="soCortMsg" class="so-pvazio"></p></div>' + (j.cortesias && j.cortesias.length ? '<ul class="so-pl">' + j.cortesias.map(c => '<li><div class="so-l1"><b>' + esc(c.email) + '</b><span><button type="button" class="so-rm so-mexer" data-m="' + esc(c.email) + '">Mudar dias</button> <button type="button" class="so-rm" data-e="' + esc(c.email) + '">Remover</button></span></div><small>' + (c.ateEm > Date.now() + 3000 * 86400000 ? 'Sem limite' : 'Até ' + dataCurta(c.ateEm)) + '</small></li>').join('') + '</ul>' : '');
-      const secEntrou = '<h4>Quem assinou e quem saiu</h4><ul class="so-pl">' + avisos + '</ul>';
-      const secSug = '<h4>Sugestões dos clientes (' + ((j.sugestoes || []).length) + ')</h4><ul class="so-pl">' + ((j.sugestoes || []).length ? j.sugestoes.map(x => '<li><div class="so-l1"><b>' + esc(x.email) + '</b><em>' + dataCurta(x.em) + '</em></div><small style="white-space:pre-line;color:#10241a;font-size:.82rem">' + esc(x.texto) + '</small></li>').join('') : '<li class="so-pvazio">Nenhuma sugestão ainda.</li>') + '</ul>';
-      const secAviso = '<h4>Aviso para todos no app</h4><div class="so-cort"><input id="soAvT" maxlength="60" placeholder="Título (opcional)" autocomplete="off"><textarea id="soAvX" maxlength="600" rows="3" placeholder="Mensagem que aparece uma vez para cada pessoa"></textarea><button type="button" id="soAvOk">Publicar aviso</button>' + (j.avisoApp ? '<button type="button" class="so-rm" id="soAvOff" style="padding:10px">Tirar o aviso atual do ar</button><p class="so-pvazio" style="margin:4px 0">No ar agora: ' + esc((j.avisoApp.titulo ? j.avisoApp.titulo + ' — ' : '') + j.avisoApp.texto) + '</p>' : '<p class="so-pvazio" style="margin:4px 0">Nenhum aviso no ar.</p>') + '<p id="soAvMsg" class="so-pvazio" style="margin:4px 0"></p></div>';
-      const secPessoas = '<h4>Pessoas (' + t.contas + ')</h4><div id="soFiltro" class="so-filtro" hidden></div><div class="so-abas" id="soAbas"><button type="button" data-g="todos" class="on">Todos</button><button type="button" data-g="ass">Assinantes (' + cnt.ass + ')</button><button type="button" data-g="teste">Teste grátis (' + cnt.teste + ')</button><button type="button" data-g="lib">Liberados (' + cnt.lib + ')</button></div><input id="soPnB" type="search" placeholder="Buscar por e-mail ou situação" autocomplete="off"><ul class="so-pl" id="soPnL">' + lista + '</ul>';
-      const rodape = '<p class="so-pvazio">Atualizado em ' + dataCurta(j.geradoEm) + '. O Google Play informa cancelamentos a cada poucas horas.</p>';
-      /* PDFs e bipagens por pessoa (só contagens: o arquivo do cliente não sai do celular dele) */
-      const semana = tipo => { let n = 0; const lim = new Date(agora - 7 * 86400000 - 3 * 3600000).toISOString().slice(0, 10).replace(/-/g, ''); j.pessoas.forEach(x => Object.entries(x.dias || {}).forEach(([d, v]) => { if (d > lim) n += v[tipo] || 0; })); return n; };
-      const totPdf = j.pessoas.reduce((n, x) => n + (x.pdf || 0), 0), num = (n, r, cl) => '<div class="so-pc ' + (cl || '') + '"><b>' + n + '</b><span>' + r + '</span></div>';
-      const zap = x => x.telefone ? '<div class="so-acoes"><button type="button" class="so-ac so-ok" data-w="' + esc(x.telefone) + '">WhatsApp ' + esc(telBonito(x.telefone)) + '</button></div>' : '';
-      const comPdf = j.pessoas.filter(x => x.pdf || x.pdfErro), comErroPdf = comPdf.filter(x => x.pdfErro).sort((a, b) => b.pdfErro - a.pdfErro);
-      const linhaPdf = x => '<li><div class="so-l1"><b>' + esc(x.email) + '</b><span class="so-st' + (x.pdfErro ? ' s-ruim' : '') + '">' + (x.pdfErro ? x.pdfErro + ' com erro' : 'Tudo certo') + '</span></div><small>Abriu <b>' + x.pdf + '</b>' + (x.pdf === 1 ? ' PDF' : ' PDFs') + ' · Última atividade ' + dataCurta(x.ultimaAtividade) + '</small>' + (x.pdfErro && x.ultimoErro ? '<small class="so-vm">Último erro: ' + esc(x.ultimoErro) + '</small>' : '') + (x.pdfErro ? zap(x) : '') + '</li>';
-      const recebidos = j.pdfsEnviados || [], telDe = e => (j.pessoas.find(x => x.email === e) || {}).telefone;
-      const listaReceb = '<h4>PDFs que os clientes enviaram (' + recebidos.length + ')</h4><ul class="so-pl">' + (recebidos.length ? recebidos.map((x, i) => '<li><div class="so-l1"><b>' + esc(x.nome) + '</b><em>' + dataCurta(x.em) + '</em></div><small>' + esc(x.email) + (x.versao ? ' · Radian ' + esc(x.versao) : '') + '</small>' + (x.erro ? '<small class="so-vm">' + esc(x.erro) + '</small>' : '') + '<div class="so-acoes"><button type="button" class="so-ac so-ok" data-vp="' + i + '">Abrir PDF</button>' + (telDe(x.email) ? '<button type="button" class="so-ac so-ok" data-w="' + esc(telDe(x.email)) + '">WhatsApp</button>' : '') + '<button type="button" class="so-ac" data-xp="' + i + '">Apagar</button></div></li>').join('') : '<li class="so-pvazio">Nenhum por enquanto. Quando um PDF der erro, o cliente pode enviar e ele aparece aqui.</li>') + '</ul>';
-      const secPdf = '<div class="so-pg">' + num(totPdf, 'PDFs abertos', 'so-ok') + num(t.pdfErro, 'PDFs com erro', t.pdfErro ? 'so-ruim' : '') + num(semana('pdf_ok'), 'Abertos em 7 dias') + '</div>' + listaReceb + '<h4>Quem teve erro (' + comErroPdf.length + ')</h4><ul class="so-pl">' + (comErroPdf.length ? comErroPdf.map(linhaPdf).join('') : '<li class="so-pvazio">Nenhum PDF deu erro.</li>') + '</ul><h4>Quem abriu sem erro</h4><ul class="so-pl">' + (comPdf.filter(x => !x.pdfErro).sort((a, b) => b.pdf - a.pdf).map(linhaPdf).join('') || '<li class="so-pvazio">Ninguém ainda.</li>') + '</ul>';
-      const comBip = j.pessoas.filter(x => x.bipagens || x.bipagensErro || x.cameraErro).sort((a, b) => b.bipagens - a.bipagens);
-      const secBip = '<div class="so-pg">' + num(t.bipagens, 'Bipagens certas', 'so-ok') + num(t.bipagensErro, 'Com erro', t.bipagensErro ? 'so-ruim' : '') + num(semana('bipagem_ok'), 'Certas em 7 dias') + '</div><h4>Quem mais bipou</h4><ul class="so-pl">' + (comBip.map((x, i) => '<li><div class="so-l1"><b>' + (i + 1) + '. ' + esc(x.email) + '</b><span class="so-st">' + x.bipagens + '</span></div><small>' + x.bipagensErro + ' com erro' + (x.cameraErro ? ' · Câmera com erro: ' + x.cameraErro : '') + ' · Última atividade ' + dataCurta(x.ultimaAtividade) + '</small></li>').join('') || '<li class="so-pvazio">Ninguém bipou ainda.</li>') + '</ul>';
-      const nSug = (j.sugestoes || []).length, nLib = (j.cortesias || []).length;
-      /* [chave, título, conteúdo, número, legenda, ícone, alerta] */
-      const abas = [
-        ['resumo', 'Assinaturas', secResumo, reais(t.pagando), t.pagando + (t.pagando === 1 ? ' pagando' : ' pagando') + (acabando.length ? ' · ' + acabando.length + ' acabando' : ''), 'M3 7h18v11H3zM3 11h18M7 15h3'],
-        ['pessoas', 'Pessoas', secPessoas, t.contas, t.ativos7dias + ' usaram em 7 dias', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5c2.200.8 3.5 2.800 3.5 5.5'],
-        ['pdf', 'PDFs', secPdf, totPdf, recebidos.length ? recebidos.length + (recebidos.length === 1 ? ' recebido' : ' recebidos') : t.pdfErro ? t.pdfErro + ' com erro' : 'Nenhum erro', 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6', recebidos.length > 0 || t.pdfErro > 0],
-        ['bip', 'Bipagens', secBip, t.bipagens, t.bipagensErro + ' com erro', 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 8v8M12 8v8M16 8v8'],
-        ['dias', 'Dar ou tirar dias', secAcesso, nLib, nLib === 1 ? 'pessoa liberada' : 'pessoas liberadas', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M12 12.5v5M9.5 15h5'],
-        ['entrou', 'Entrou e saiu', secEntrou, j.avisos.length, j.avisos.length ? 'último: ' + dataCurta(j.avisos[0].em).slice(0, 5) : 'nada ainda', 'M4 9h13l-3-3M20 15H7l3 3'],
-        ['avisos', 'Avisar todos', secAviso, j.avisoApp ? 'No ar' : 'Nenhum', j.avisoApp ? 'toque para ver' : 'mensagem no app', 'M4 10v4h3l7 4V6L7 10zM17.5 9a4 4 0 0 1 0 6'],
-        ['sug', 'Sugestões', secSug, nSug, nSug === 1 ? 'mensagem' : 'mensagens', 'M4 5h16v11H10l-4 4v-4H4z']
-      ];
-      const quadros = '<div class="so-quadros">' + abas.map(a => '<button type="button" class="so-q' + (a[6] ? ' so-alerta' : '') + '" data-ir="' + a[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + a[5] + '"/></svg><span>' + a[1] + '</span><b>' + a[3] + '</b><small>' + esc(a[4]) + '</small></button>').join('') + '</div>';
-      $('soPnC').innerHTML = '<div class="so-aba" data-aba="inicio">' + quadros + rodape + '</div>' + abas.map(a => '<div class="so-aba" data-aba="' + a[0] + '" hidden>' + a[2] + '</div>').join('');
-      let rolagem = 0;
-      const irAba = k => { if (abaPainel === 'inicio') rolagem = p.scrollTop; abaPainel = k; const a = abas.find(x => x[0] === k); doc.querySelectorAll('#soPainel .so-aba').forEach(x => { x.hidden = x.dataset.aba !== k; }); $('soPnT').textContent = a ? a[1] : 'Painel do administrador'; $('soPnV').hidden = !a; p.scrollTop = a ? 0 : rolagem; };
-      p.voltar = () => { if (abaPainel === 'inicio') return false; irAba('inicio'); return true; };
-      $('soPnV').onclick = () => p.voltar();
-      doc.querySelectorAll('#soPainel .so-q').forEach(b => { b.onclick = () => irAba(b.dataset.ir); });
-      irAba(abaPainel);
-      const enviarCort = async (corpo, msg) => { const m = $('soCortMsg'); m.textContent = 'Enviando…'; try { await api('/admin/conceder', corpo); m.textContent = msg; setTimeout(() => { const p = $('soPainel'); if (p) p.remove(); abrirPainel(true); }, 900); } catch (e) { m.textContent = e.message === 'email_invalido' ? 'E-mail inválido.' : e.message === 'sem_dias' ? 'Essa pessoa não tem dias dados por você. O teste grátis e a assinatura paga não mudam por aqui.' : e.message === 'sem_limite' ? 'Essa pessoa está sem limite. Toque em Remover e depois dê os dias que quiser.' : 'Não consegui agora (' + e.message + ').'; } };
-      const quantos = () => { const d = Number($('soCortDias').value); if (!Number.isInteger(d) || d < 1 || d > 3650) { $('soCortMsg').textContent = 'Digite de 1 a 3650 dias.'; return 0; } if (!$('soCortEmail').value.trim()) { $('soCortMsg').textContent = 'Digite o e-mail da pessoa.'; return 0; } return d; }, nd = d => d + (d === 1 ? ' dia' : ' dias');
-      $('soCortOk').onclick = () => { const d = quantos(); if (d) enviarCort({ email: $('soCortEmail').value.trim(), dias: d }, 'Pronto: mais ' + nd(d) + '!'); };
-      $('soCortTirar').onclick = async () => { const d = quantos(), email = $('soCortEmail').value.trim(); if (d && await perguntar({ titulo: 'Tirar ' + nd(d) + '?', texto: email, nao: 'Cancelar', sim: 'Tirar dias' })) enviarCort({ email, tirar: d }, 'Pronto: menos ' + nd(d) + '.'); };
-      $('soCortLivre').onclick = async () => { const email = $('soCortEmail').value.trim(); if (!email) { $('soCortMsg').textContent = 'Digite o e-mail da pessoa.'; return; } if (await perguntar({ titulo: 'Dar acesso sem limite?', texto: email, nao: 'Cancelar', sim: 'Sem limite' })) enviarCort({ email, dias: 0 }, 'Acesso sem limite!'); };
-      doc.querySelectorAll('#soPainel .so-atalhos button').forEach(b => { b.onclick = () => { $('soCortDias').value = b.dataset.d; }; });
-      const mexer = email => { $('soCortEmail').value = email; $('soCortMsg').textContent = 'Escolha os dias e toque em Dar ou Tirar.'; $('soCortEmail').scrollIntoView({ block: 'center' }); $('soCortDias').select(); };
-      doc.querySelectorAll('#soPainel .so-mexer').forEach(b => { b.onclick = () => mexer(b.dataset.m); });
-      doc.querySelectorAll('#soPainel .so-rm[data-e]').forEach(b => { b.onclick = () => enviarCort({ email: b.dataset.e, remover: true }, 'Acesso removido.'); });
-      doc.querySelectorAll('#soPainel .so-ac[data-w]').forEach(b => { b.onclick = () => { const a = doc.createElement('a'); a.href = 'https://wa.me/55' + b.dataset.w; a.target = '_self'; doc.body.appendChild(a); a.click(); a.remove(); }; });
-      doc.querySelectorAll('#soPainel .so-ac[data-vp]').forEach(b => { b.onclick = () => verPdf(recebidos[b.dataset.vp]); });
-      doc.querySelectorAll('#soPainel .so-ac[data-xp]').forEach(b => { b.onclick = async () => {
-        const x = recebidos[b.dataset.xp]; if (!await perguntar({ perigo: true, lixo: true, titulo: 'Apagar este PDF?', texto: x.nome + '. Não dá para desfazer.', nao: 'Manter', sim: 'Apagar' })) return;
-        b.disabled = true; b.textContent = 'Apagando…'; try { await api('/admin/pdf/apagar', { id: x.id }); const p = $('soPainel'); if (p) p.remove(); abrirPainel(true); } catch (er) { b.disabled = false; b.textContent = 'Não deu. Tentar de novo'; }
-      }; });
-      doc.querySelectorAll('#soPainel .so-ac[data-dias]').forEach(b => { b.onclick = () => { irAba('dias'); mexer(b.dataset.dias); }; });
-      doc.querySelectorAll('#soPainel .so-ac[data-a]').forEach(b => { b.onclick = async () => {
-        const e = b.dataset.e, a = b.dataset.a;
-        const txt = { cancelar: 'Cancelar a assinatura de ' + e + '? A cobrança para; a pessoa mantém o acesso até o fim do período já pago.', bloquear: 'Bloquear ' + e + '? Ela perde o acesso ao app na hora, mesmo se estiver pagando.', desbloquear: 'Desbloquear ' + e + '?' }[a];
-        if (!await perguntar({ perigo: a !== 'desbloquear', titulo: { cancelar: 'Cancelar assinatura?', bloquear: 'Bloquear pessoa?', desbloquear: 'Desbloquear pessoa?' }[a], texto: txt, nao: 'Voltar', sim: { cancelar: 'Cancelar assinatura', bloquear: 'Bloquear', desbloquear: 'Desbloquear' }[a] })) return;
-        b.disabled = true; b.textContent = 'Aguarde…';
-        try { if (a === 'cancelar') await api('/admin/cancelar', { email: e }); else await api('/admin/bloquear', { email: e, desbloquear: a === 'desbloquear' }); const p = $('soPainel'); if (p) p.remove(); abrirPainel(true); }
-        catch (er) { b.disabled = false; b.textContent = 'Não deu (' + er.message + ')'; }
-      }; });
-      let grupoSel = 'todos', cardSel = '';
-      const testes = { pag: li => /^Pagando/.test(li.dataset.sit), teste: li => /^No teste/.test(li.dataset.sit), canc: li => /^Cancelou/.test(li.dataset.sit), venc: li => /^Assinatura vencida/.test(li.dataset.sit), acabou: li => /^Teste acabou/.test(li.dataset.sit), ativos: li => Number(li.dataset.ua) > Date.now() - 7 * 86400000, pdferro: li => Number(li.dataset.pe) > 0 };
-      const filtrar = () => { const q = ($('soPnB').value || '').toLowerCase().trim(); let n = 0; doc.querySelectorAll('#soPnL li').forEach(li => { const ok = (grupoSel === 'todos' || li.dataset.g === grupoSel) && (!cardSel || testes[cardSel](li)) && (!q || li.dataset.b.includes(q)); li.style.display = ok ? '' : 'none'; if (ok) n++; });
-        const fl = $('soFiltro'); if (cardSel) { const c = doc.querySelector('#soPainel .so-clk[data-f="' + cardSel + '"] span'); fl.hidden = false; fl.innerHTML = '<span>Mostrando: <b>' + esc(c ? c.textContent : '') + '</b> (' + n + ')</span><button type="button" id="soFiltroX">Limpar</button>'; $('soFiltroX').onclick = () => { cardSel = ''; doc.querySelectorAll('#soPainel .so-clk').forEach(x => x.classList.remove('on')); filtrar(); }; } else fl.hidden = true; };
-      doc.querySelectorAll('#soPainel .so-clk').forEach(c => { c.onclick = () => { cardSel = cardSel === c.dataset.f ? '' : c.dataset.f; grupoSel = 'todos'; doc.querySelectorAll('#soAbas button').forEach(x => x.classList.toggle('on', x.dataset.g === 'todos')); doc.querySelectorAll('#soPainel .so-clk').forEach(x => x.classList.toggle('on', x === c && !!cardSel)); filtrar(); if (cardSel) irAba('pessoas'); }; });
-      doc.querySelectorAll('#soPnL li.so-cli').forEach(li => { li.onclick = e => { if (e.target.closest('button')) return; const d = li.querySelector('.so-det'); d.hidden = !d.hidden; li.classList.toggle('aberto', !d.hidden); }; });
-      $('soPnB').oninput = filtrar;
-      doc.querySelectorAll('#soAbas button').forEach(b => { b.onclick = () => { grupoSel = b.dataset.g; doc.querySelectorAll('#soAbas button').forEach(x => x.classList.toggle('on', x === b)); filtrar(); }; });
-      const enviarAviso = async (corpo, msg) => { const m = $('soAvMsg'); m.textContent = 'Enviando…'; try { await api('/admin/aviso-app', corpo); m.textContent = msg; setTimeout(() => { const p = $('soPainel'); if (p) p.remove(); abrirPainel(true); }, 900); } catch (e) { m.textContent = e.message === 'texto_invalido' ? 'Escreva a mensagem (de 3 a 600 letras).' : 'Não consegui agora (' + e.message + ').'; } };
-      $('soAvOk').onclick = () => enviarAviso({ titulo: $('soAvT').value, texto: $('soAvX').value }, 'Aviso publicado! Cada pessoa vê uma vez ao abrir o app.');
-      if ($('soAvOff')) $('soAvOff').onclick = () => enviarAviso({ desligar: true }, 'Aviso tirado do ar.');
-    } catch (e) { $('soPnC').innerHTML = '<p class="so-pvazio">Não consegui abrir o painel agora (' + esc(e.message) + ').</p>'; }
+    p.innerHTML = '<header><button type="button" id="paV" hidden>Voltar</button><h1 id="paT">Administração</h1><button type="button" id="paR">Atualizar</button><button type="button" id="paX">Fechar</button></header><p id="paM" role="status" hidden></p><main id="paC"><p class="pa-nada">Carregando…</p></main>';
+    doc.body.appendChild(p); $('paX').onclick = () => p.remove();
+    const DIA = 86400000, corpo = $('paC'), pilha = [];
+    let j = null, tempoMsg = 0, busca = '', filtro = 'todos';
+    const dizer = (t, ruim) => { const m = $('paM'); if (!m) return; m.textContent = t; m.className = ruim ? 'ruim' : ''; m.hidden = false; clearTimeout(tempoMsg); tempoMsg = setTimeout(() => { m.hidden = true; }, 5000); };
+    const plural = (n, um, varios) => n + ' ' + (n === 1 ? um : varios), mil = n => Number(n || 0).toLocaleString('pt-BR'), reais = n => (n * 9.99).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const diaBr = t => new Date(t - 3 * 3600000).toISOString().slice(0, 10).replace(/-/g, ''), dias = n => Array.from({ length: n }, (_, i) => diaBr(Date.now() - (n - 1 - i) * DIA));
+    const faltam = t => { const d = Math.round((new Date(t).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / DIA); return d <= 0 ? 'hoje' : d === 1 ? 'amanhã' : 'em ' + d + ' dias'; };
+    const ha = t => { if (!t) return 'nunca usou'; const d = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / DIA); return d <= 0 ? 'usou hoje' : d === 1 ? 'usou ontem' : 'usou há ' + d + ' dias'; };
+    const pessoa = e => j.pessoas.find(x => x.email.toLowerCase() === String(e).toLowerCase()), soma = (x, tipo, ds) => ds.reduce((n, d) => n + (((x.dias || {})[d] || {})[tipo] || 0), 0);
+    const curta = s => s.replace(/ \(.*/, '').replace('Acesso liberado por você', 'Liberado por você');
+    const semLimite = t => t > Date.now() + 3000 * DIA, eu = String(perfil().email || '').toLowerCase();
+    const botao = (acao, texto, valor, cl) => '<button type="button" class="' + (cl || '') + '" data-ac="' + acao + '" data-v="' + esc(valor == null ? '' : valor) + '">' + texto + '</button>';
+    const caixa = (titulo, dentro, acao) => '<section><h2>' + titulo + (acao || '') + '</h2>' + dentro + '</section>', nada = t => '<p class="pa-nada">' + t + '</p>';
+    /* Fala com o cliente: WhatsApp quando ele deu o telefone, senão e-mail. A mensagem já vai escrita; quem envia é o dono. */
+    const textos = {
+      acaba: 'Olá! Aqui é do Radian. Seu teste grátis está acabando. Deu tudo certo com as bipagens? Se ficou alguma dúvida, me responda por aqui.',
+      pdf: 'Olá! Aqui é do Radian. Vi que um PDF seu deu erro no aplicativo. Já estou olhando. Quer me mandar o arquivo por aqui?',
+      recebi: 'Olá! Aqui é do Radian. Recebi o PDF que deu erro e já estou vendo. Aviso você assim que resolver.',
+      sumiu: 'Olá! Aqui é do Radian. Vi que faz uns dias que você não usa o aplicativo. Aconteceu algum problema? Posso ajudar.',
+      saiu: 'Olá! Aqui é do Radian. Vi que você cancelou. Pode me contar o que faltou? Quero melhorar o aplicativo.',
+      sug: 'Olá! Aqui é do Radian. Li a sua mensagem no aplicativo. Obrigado!', geral: 'Olá! Aqui é do Radian.'
+    };
+    const falar = (email, tipo) => { const x = pessoa(email); return botao('falar', x && x.telefone ? 'WhatsApp' : 'E-mail', email + '|' + (tipo || 'geral')); };
+    const barras = (valores, ds) => { const max = Math.max(1, ...valores); return '<div class="pa-barras" role="img" aria-label="Bipagens por dia: ' + valores.join(', ') + '">' + valores.map((v, i) => '<i><em>' + (v || '') + '</em><u style="height:' + (v ? Math.max(3, Math.round(v / max * 54)) : 1) + 'px"></u><small>' + ds[i].slice(6) + '</small></i>').join('') + '</div>'; };
+    const linhaPessoa = x => '<button type="button" class="pa-linha" data-ac="pessoa" data-v="' + esc(x.email) + '"><span><b>' + esc(x.email) + '</b><small>' + esc(curta(x.situacao)) + (x.validoAte > Date.now() && !semLimite(x.validoAte) ? ', até ' + new Date(x.validoAte).toLocaleDateString('pt-BR').slice(0, 5) : '') + '</small></span><small>' + ha(x.ultimaAtividade) + '</small></button>';
+
+    /* O que precisa do dono agora. Cada item some ao tocar em "Feito" (guardado neste celular) ou quando o motivo acaba. */
+    const lerFeitos = () => { try { return JSON.parse(LS.getItem('so_adm_feito') || '{}') || {}; } catch (_) { return {}; } };
+    function pendencias() {
+      const agora = Date.now(), l = [], ult3 = dias(3), enviaram = new Set((j.pdfsEnviados || []).map(x => x.email));
+      (j.pdfsEnviados || []).forEach(x => l.push({ k: 'pdf:' + x.id, t: 'Mandou um PDF que deu erro', e: x.email, d: x.erro, b: botao('verpdf', 'Abrir PDF', x.id, 'cheio') + falar(x.email, 'recebi') }));
+      j.pessoas.filter(x => x.email.toLowerCase() !== eu && x.situacao !== 'Bloqueado').forEach(x => {
+        const usou = (x.bipagens || 0) + (x.pdf || 0) > 0, erros = soma(x, 'pdf_erro', ult3);
+        if (/problema/.test(x.situacao)) l.push({ k: 'pag:' + x.email + ':' + x.validoAte, t: 'Pagamento com problema', e: x.email, d: 'O Google não conseguiu cobrar e está tentando de novo.', b: falar(x.email) });
+        if (erros && !enviaram.has(x.email)) l.push({ k: 'erro:' + x.email + ':' + Object.keys(x.dias || {}).filter(d => x.dias[d].pdf_erro).sort().pop(), t: plural(erros, 'PDF deu erro', 'PDFs deram erro') + ' nos últimos 3 dias', e: x.email, d: x.ultimoErro, b: falar(x.email, 'pdf') });
+        if (/^No teste/.test(x.situacao) && x.validoAte < agora + 2 * DIA) l.push({ k: 'teste:' + x.email, t: 'Teste acaba ' + faltam(x.validoAte), e: x.email, d: usou ? mil(x.bipagens) + ' bipagens até agora' : 'Ainda não bipou nada', b: falar(x.email, 'acaba') + botao('dar7', 'Dar mais 7 dias', x.email) });
+        if (/^Pagando/.test(x.situacao) && x.ultimaAtividade && x.ultimaAtividade < agora - 5 * DIA) l.push({ k: 'sumiu:' + x.email + ':' + x.ultimaAtividade, t: 'Paga, mas parou de usar', e: x.email, d: ha(x.ultimaAtividade), b: falar(x.email, 'sumiu') });
+      });
+      j.avisos.filter(a => a.tipo === 'cancelou' && a.em > agora - 7 * DIA).forEach(a => l.push({ k: 'saiu:' + a.email + ':' + a.em, t: 'Cancelou a assinatura', e: a.email, d: a.motivo, b: falar(a.email, 'saiu') }));
+      (j.sugestoes || []).filter(x => x.em > agora - 30 * DIA).forEach(x => l.push({ k: 'sug:' + x.em + ':' + x.email, t: 'Escreveu para você', e: x.email, d: x.texto, b: falar(x.email, 'sug') }));
+      const f = lerFeitos(); return l.filter(x => !f[x.k]);
+    }
+
+    const telas = {
+      inicio() {
+        const ds = dias(14), hoje = [ds[13]], tot = (tipo, d) => j.pessoas.reduce((n, x) => n + soma(x, tipo, d), 0), usaram = j.pessoas.filter(x => (x.dias || {})[ds[13]]).length, pen = pendencias();
+        const ass = j.pessoas.filter(x => /^(Pagando|Cancelou|Assinatura vencida)/.test(x.situacao)).length, fim = ass + j.total.testeAcabou, novos = j.pessoas.filter(x => x.criadoEm > Date.now() - 7 * DIA).length, env = j.pdfsEnviados || [];
+        return ['Administração',
+          caixa('Para resolver <span>' + pen.length + '</span>', pen.length ? pen.slice(0, 20).map(x => '<div class="pa-item"><b>' + x.t + '</b><button type="button" class="pa-quem" data-ac="pessoa" data-v="' + esc(x.e) + '">' + esc(x.e) + '</button>' + (x.d ? '<p>' + esc(x.d) + '</p>' : '') + '<div class="pa-bt">' + x.b + botao('feito', 'Feito', x.k, 'leve') + '</div></div>').join('') : nada('Nada pendente agora.')) +
+          caixa('Uso', '<div class="pa-tres"><div><b>' + usaram + '</b>usaram hoje</div><div><b>' + mil(tot('bipagem_ok', hoje)) + '</b>bipagens hoje</div><div><b>' + mil(tot('pdf_ok', hoje)) + '</b>PDFs hoje</div></div><h3>Bipagens nos últimos 14 dias</h3>' + barras(ds.map(d => tot('bipagem_ok', [d])), ds)) +
+          caixa('Dinheiro', '<dl><dt>Assinando agora</dt><dd>' + j.total.pagando + '</dd><dt>Por mês, antes da parte do Google</dt><dd>' + reais(j.total.pagando) + '</dd><dt>No teste grátis</dt><dd>' + j.total.noTeste + '</dd><dt>Dos que acabaram o teste, assinaram</dt><dd>' + (fim ? ass + ' de ' + fim : 'ninguém acabou ainda') + '</dd></dl>', botao('ir', 'Quem entrou e saiu', 'movimento')) +
+          caixa('Pessoas <span>' + j.pessoas.length + '</span>', '<p class="pa-nota">' + plural(novos, 'pessoa nova', 'pessoas novas') + ' nos últimos 7 dias</p>' + j.pessoas.slice(0, 5).map(linhaPessoa).join(''), botao('ir', 'Ver todas', 'pessoas')) +
+          caixa('PDFs', '<dl><dt>Abertos sem erro</dt><dd>' + mil(j.pessoas.reduce((n, x) => n + (x.pdf || 0), 0)) + '</dd><dt>Com erro</dt><dd>' + mil(j.total.pdfErro) + '</dd><dt>Enviados pelos clientes</dt><dd>' + env.length + '</dd></dl>', botao('ir', 'Ver PDFs', 'pdfs')) +
+          caixa('Ferramentas', '<button type="button" class="pa-linha" data-ac="ir" data-v="dias"><b>Dar dias por e-mail</b><small>' + plural((j.cortesias || []).length, 'pessoa liberada', 'pessoas liberadas') + '</small></button><button type="button" class="pa-linha" data-ac="ir" data-v="aviso"><b>Aviso para todos</b><small>' + (j.avisoApp ? 'um no ar' : 'nenhum no ar') + '</small></button><button type="button" class="pa-linha" data-ac="ir" data-v="mensagens"><b>Mensagens dos clientes</b><small>' + (j.sugestoes || []).length + '</small></button>') +
+          '<p class="pa-nada">Dados de ' + dataCurta(j.geradoEm) + '</p>'];
+      },
+      pessoas() {
+        const ops = [['todos', 'Todas'], ['pag', 'Pagando'], ['teste', 'No teste grátis'], ['acabou', 'Teste acabou e não assinou'], ['canc', 'Cancelou ou venceu'], ['lib', 'Liberadas por você'], ['bloq', 'Bloqueadas'], ['sumiu', 'Sem usar há 7 dias'], ['pdf', 'Tiveram erro de PDF']];
+        const ok = { todos: () => true, pag: x => /^Pagando/.test(x.situacao), teste: x => /^No teste/.test(x.situacao), acabou: x => /^(Teste acabou|Sem teste)/.test(x.situacao), canc: x => /^(Cancelou|Assinatura vencida)/.test(x.situacao), lib: x => /^Acesso liberado/.test(x.situacao), bloq: x => x.situacao === 'Bloqueado', sumiu: x => (x.ultimaAtividade || x.criadoEm) < Date.now() - 7 * DIA, pdf: x => x.pdfErro > 0 };
+        return ['Pessoas', '<section><input id="paB" type="search" placeholder="Buscar por e-mail ou telefone" autocomplete="off" autocapitalize="none" value="' + esc(busca) + '"><select id="paF" aria-label="Mostrar">' + ops.map(o => '<option value="' + o[0] + '"' + (o[0] === filtro ? ' selected' : '') + '>' + o[1] + ' (' + j.pessoas.filter(ok[o[0]]).length + ')</option>').join('') + '</select><div id="paL"></div></section>', () => {
+          const listar = () => { const q = busca.toLowerCase().trim(), n = q.replace(/\D/g, ''), l = j.pessoas.filter(x => ok[filtro](x) && (!q || x.email.toLowerCase().includes(q) || (n.length > 3 && (x.telefone || '').includes(n)))); $('paL').innerHTML = l.slice(0, 200).map(linhaPessoa).join('') + (l.length > 200 ? nada('Mostrando 200 de ' + l.length + '. Use a busca.') : '') || nada('Ninguém aqui.'); };
+          $('paB').oninput = () => { busca = $('paB').value; listar(); }; $('paF').onchange = () => { filtro = $('paF').value; listar(); }; listar();
+        }];
+      },
+      pessoa(email) {
+        const x = pessoa(email), env = (j.pdfsEnviados || []).filter(a => a.email === email), c = (j.cortesias || []).find(a => a.email.toLowerCase() === email.toLowerCase());
+        if (!x) return ['Pessoa', '<section><p>' + esc(email) + '</p>' + nada('Esta pessoa ainda não entrou no aplicativo, ou apagou a conta.') + '</section>'];
+        const ds = dias(14), bloq = x.situacao === 'Bloqueado';
+        return ['Pessoa',
+          '<section class="pa-ficha"><h2>' + esc(x.email) + '</h2><p class="pa-sit' + (/^(Bloqueado|Assinatura vencida|Cancelou)|problema/.test(x.situacao) ? ' ruim' : '') + '">' + esc(x.situacao) + '</p><dl><dt>Acesso até</dt><dd>' + (!x.validoAte ? 'sem acesso' : semLimite(x.validoAte) ? 'sem limite' : new Date(x.validoAte).toLocaleDateString('pt-BR')) + '</dd><dt>Entrou em</dt><dd>' + (x.criadoEm ? new Date(x.criadoEm).toLocaleDateString('pt-BR') : 'não sei') + '</dd><dt>Última vez</dt><dd>' + (x.ultimaAtividade ? dataCurta(x.ultimaAtividade) : 'nunca usou') + '</dd><dt>Telefone</dt><dd>' + (x.telefone ? esc(telBonito(x.telefone)) : 'não informou') + '</dd>' + (x.cancelamento ? '<dt>Motivo da saída</dt><dd>' + esc(x.cancelamento) + '</dd>' : '') + '</dl><div class="pa-bt">' + falar(x.email) + '</div></section>' +
+          caixa('Uso', '<dl><dt>Bipagens certas</dt><dd>' + mil(x.bipagens) + '</dd><dt>Bipagens com erro</dt><dd>' + mil(x.bipagensErro) + '</dd><dt>PDFs abertos</dt><dd>' + mil(x.pdf) + '</dd><dt>PDFs com erro</dt><dd>' + mil(x.pdfErro) + '</dd>' + (x.cameraErro ? '<dt>Erros da câmera</dt><dd>' + mil(x.cameraErro) + '</dd>' : '') + '</dl>' + (x.ultimoErro ? '<p class="pa-nota">Último erro: ' + esc(x.ultimoErro) + '</p>' : '') + '<h3>Bipagens nos últimos 14 dias</h3>' + barras(ds.map(d => soma(x, 'bipagem_ok', [d])), ds)) +
+          (env.length ? caixa('PDFs que mandou', env.map(linhaPdf).join('')) : '') +
+          caixa('Dias grátis', '<p class="pa-nota">' + (c ? (semLimite(c.ateEm) ? 'Você liberou sem limite.' : 'Você liberou até ' + new Date(c.ateEm).toLocaleDateString('pt-BR') + '.') : 'Você ainda não deu dias para esta pessoa. Os dias contam a partir de hoje.') + '</p>' + formDias(x.email, c)) +
+          caixa('Acesso', '<div class="pa-bt">' + (/^Pagando/.test(x.situacao) ? botao('cancelar', 'Cancelar assinatura', x.email, 'perigo') : '') + (bloq ? botao('desbloquear', 'Desbloquear', x.email) : botao('bloquear', 'Bloquear', x.email, 'perigo')) + '</div>')];
+      },
+      pdfs() {
+        const env = j.pdfsEnviados || [], err = j.pessoas.filter(x => x.pdfErro).sort((a, b) => b.pdfErro - a.pdfErro);
+        return ['PDFs', caixa('Enviados pelos clientes <span>' + env.length + '</span>', env.length ? env.map(linhaPdf).join('') : nada('Nenhum. Quando um PDF der erro, o cliente pode enviar por um botão, e ele aparece aqui.')) +
+          caixa('Quem teve erro <span>' + err.length + '</span>', err.length ? err.map(x => '<button type="button" class="pa-linha" data-ac="pessoa" data-v="' + esc(x.email) + '"><span><b>' + esc(x.email) + '</b><small>' + esc(x.ultimoErro || '') + '</small></span><small>' + x.pdfErro + ' de ' + (x.pdf + x.pdfErro) + '</small></button>').join('') : nada('Nenhum PDF deu erro.'))];
+      },
+      dias() {
+        return ['Dar dias', '<section><input id="paE" type="email" placeholder="E-mail Google da pessoa" autocomplete="off" autocapitalize="none">' + formDias('') + '<p class="pa-nota">Funciona mesmo se a pessoa ainda não entrou no aplicativo.</p></section>' + caixa('Liberadas por você', (j.cortesias || []).map(c => '<button type="button" class="pa-linha" data-ac="' + (pessoa(c.email) ? 'pessoa' : 'preencher') + '" data-v="' + esc(c.email) + '"><b>' + esc(c.email) + '</b><small>' + (semLimite(c.ateEm) ? 'sem limite' : 'até ' + new Date(c.ateEm).toLocaleDateString('pt-BR')) + '</small></button>').join('') || nada('Ninguém ainda.'))];
+      },
+      aviso() {
+        const a = j.avisoApp;
+        return ['Aviso para todos', (a ? caixa('No ar agora', '<p><b>' + esc(a.titulo) + '</b></p><p>' + esc(a.texto) + '</p><div class="pa-bt">' + botao('tiraraviso', 'Tirar do ar', '', 'perigo') + '</div>') : '') + caixa('Novo aviso', '<input id="paAT" maxlength="60" placeholder="Título (pode deixar vazio)" autocomplete="off"><textarea id="paAX" maxlength="600" rows="4" placeholder="Mensagem"></textarea><p class="pa-nota">Cada pessoa vê uma vez ao abrir o aplicativo.' + (a ? ' Ele entra no lugar do que está no ar.' : '') + '</p><div class="pa-bt">' + botao('publicar', 'Publicar', '', 'cheio') + '</div>')];
+      },
+      mensagens() { return ['Mensagens', (j.sugestoes || []).map(x => '<section><div class="pa-item"><button type="button" class="pa-quem" data-ac="pessoa" data-v="' + esc(x.email) + '">' + esc(x.email) + '</button><p>' + esc(x.texto) + '</p><small>' + dataCurta(x.em) + '</small><div class="pa-bt">' + falar(x.email, 'sug') + '</div></div></section>').join('') || '<section>' + nada('Nenhuma mensagem ainda.') + '</section>']; },
+      movimento() {
+        const n = { assinou: 'Assinou', cancelou: 'Cancelou', venceu: 'Venceu', cortesia: 'Você liberou', cortesia_removida: 'Você tirou dias', bloqueado: 'Você bloqueou', desbloqueado: 'Você desbloqueou' };
+        return ['Quem entrou e saiu', '<section>' + (j.avisos.map(a => '<button type="button" class="pa-linha" data-ac="pessoa" data-v="' + esc(a.email) + '"><span><b>' + (n[a.tipo] || esc(a.tipo)) + '</b><small>' + esc(a.email) + (a.motivo ? '. ' + esc(a.motivo) : '') + '</small></span><small>' + dataCurta(a.em) + '</small></button>').join('') || nada('Nada ainda.')) + '</section>'];
+      }
+    };
+    const linhaPdf = x => '<div class="pa-item"><b>' + esc(x.nome) + '</b><button type="button" class="pa-quem" data-ac="pessoa" data-v="' + esc(x.email) + '">' + esc(x.email) + '</button>' + (x.erro ? '<p>' + esc(x.erro) + '</p>' : '') + '<small>' + dataCurta(x.em) + (x.versao ? ', Radian ' + esc(x.versao) : '') + '</small><div class="pa-bt">' + botao('verpdf', 'Abrir PDF', x.id, 'cheio') + falar(x.email, 'recebi') + botao('apagarpdf', 'Apagar', x.id, 'perigo') + '</div></div>';
+    const formDias = (email, c) => '<div class="pa-dias"><label for="paD">Dias</label><input id="paD" type="number" inputmode="numeric" min="1" max="3650" value="30">' + botao('dar', 'Dar', email, 'cheio') + (c && semLimite(c.ateEm) ? '' : botao('tirar', 'Tirar', email)) + '</div><div class="pa-bt">' + (c && semLimite(c.ateEm) ? '' : botao('livre', 'Liberar sem limite', email, 'leve')) + (c || !email ? botao('encerrar', 'Encerrar dias grátis', email, 'perigo') : '') + '</div>';
+
+    function mostrar(topo) {
+      const [nome, valor] = pilha[pilha.length - 1], [titulo, html, depois] = telas[nome](valor), y = p.scrollTop;
+      $('paT').textContent = titulo; $('paV').hidden = pilha.length < 2; corpo.innerHTML = html; if (depois) depois(); p.scrollTop = topo ? 0 : y;
+    }
+    const ir = (nome, valor) => { $('paM').hidden = true; pilha[pilha.length - 1][2] = p.scrollTop; pilha.push([nome, valor]); mostrar(true); };
+    p.voltar = () => { if (pilha.length < 2) return false; $('paM').hidden = true; pilha.pop(); mostrar(true); p.scrollTop = pilha[pilha.length - 1][2] || 0; return true; };
+    $('paV').onclick = () => p.voltar();
+    const carregar = async () => { j = await api('/admin/resumo'); };
+    /* Faz a ação no servidor, busca os dados de novo e só então diz que deu certo */
+    const erros = { email_invalido: 'E-mail inválido.', sem_dias: 'Esta pessoa não tem dias dados por você. O teste grátis e a assinatura não mudam por aqui.', sem_limite: 'Está sem limite. Encerre os dias grátis primeiro e depois dê os dias que quiser.', texto_invalido: 'Escreva a mensagem, de 3 a 600 letras.', sem_assinatura: 'Não achei assinatura ativa desta pessoa.', sessaoexpirada: 'Sua entrada venceu. Feche e entre de novo.' };
+    async function fazer(b, caminho, dados, feito) {
+      const antes = b.textContent; b.disabled = true; b.textContent = 'Aguarde…';
+      try { await api(caminho, dados); await carregar(); if (!p.isConnected) return; mostrar(false); dizer(feito); }
+      catch (e) { b.disabled = false; b.textContent = antes; dizer(erros[e.message] || (/fetch|network/i.test(e.message) ? 'Sem internet. Tente de novo.' : 'Não deu certo (' + e.message + '). Tente de novo.'), true); }
+    }
+    const quem = v => v || ($('paE') ? $('paE').value.trim() : ''), semEmail = e => { if (e) return false; dizer('Digite o e-mail da pessoa.', true); return true; };
+    const quantos = () => { const d = Number($('paD').value); if (Number.isInteger(d) && d >= 1 && d <= 3650) return d; dizer('Digite de 1 a 3650 dias.', true); return 0; }, nd = d => plural(d, 'dia', 'dias');
+    const acoes = {
+      ir: v => ir(v), pessoa: v => ir('pessoa', v), preencher: v => { $('paE').value = v; $('paD').focus(); },
+      falar: v => { const [email, tipo] = v.split('|'), x = pessoa(email), t = encodeURIComponent(textos[tipo] || textos.geral), a = doc.createElement('a'); a.href = x && x.telefone ? 'https://wa.me/55' + x.telefone + '?text=' + t : 'mailto:' + encodeURIComponent(email) + '?subject=Radian&body=' + t; a.target = '_self'; doc.body.appendChild(a); a.click(); a.remove(); },
+      feito: v => { const f = lerFeitos(), lim = Date.now() - 90 * DIA; Object.keys(f).forEach(k => { if (f[k] < lim) delete f[k]; }); f[v] = Date.now(); LS.setItem('so_adm_feito', JSON.stringify(f)); mostrar(false); },
+      verpdf: v => { const x = (j.pdfsEnviados || []).find(a => a.id === v); if (x) verPdf(x); },
+      apagarpdf: async (v, b) => { if (await perguntar({ perigo: true, lixo: true, titulo: 'Apagar este PDF?', texto: 'Não dá para desfazer.', nao: 'Manter', sim: 'Apagar' })) fazer(b, '/admin/pdf/apagar', { id: v }, 'PDF apagado.'); },
+      dar7: async (v, b) => { if (await perguntar({ titulo: 'Dar 7 dias grátis?', texto: v, nao: 'Cancelar', sim: 'Dar 7 dias' })) { const x = pessoa(v), falta = x ? Math.max(0, Math.ceil((x.validoAte - Date.now()) / DIA)) : 0; fazer(b, '/admin/conceder', { email: v, dias: 7 + falta }, 'Pronto, mais 7 dias para ' + v + '.'); } },
+      dar: (v, b) => { const e = quem(v), d = !semEmail(e) && quantos(); if (d) fazer(b, '/admin/conceder', { email: e, dias: d }, 'Pronto, ' + nd(d) + ' para ' + e + '.'); },
+      tirar: async (v, b) => { const e = quem(v), d = !semEmail(e) && quantos(); if (d && await perguntar({ titulo: 'Tirar ' + nd(d) + '?', texto: e, nao: 'Cancelar', sim: 'Tirar' })) fazer(b, '/admin/conceder', { email: e, tirar: d }, 'Pronto, tirou ' + nd(d) + ' de ' + e + '.'); },
+      livre: async (v, b) => { const e = quem(v); if (!semEmail(e) && await perguntar({ titulo: 'Liberar sem limite?', texto: e, nao: 'Cancelar', sim: 'Liberar' })) fazer(b, '/admin/conceder', { email: e, dias: 0 }, e + ' está sem limite.'); },
+      encerrar: async (v, b) => { const e = quem(v); if (!semEmail(e) && await perguntar({ perigo: true, titulo: 'Encerrar os dias grátis?', texto: e + ' perde os dias que você deu. O teste e a assinatura não mudam.', nao: 'Cancelar', sim: 'Encerrar' })) fazer(b, '/admin/conceder', { email: e, remover: true }, 'Dias grátis encerrados.'); },
+      cancelar: async (v, b) => { if (await perguntar({ perigo: true, titulo: 'Cancelar a assinatura?', texto: v + ': a cobrança para e o acesso segue até o fim do período pago.', nao: 'Voltar', sim: 'Cancelar assinatura' })) fazer(b, '/admin/cancelar', { email: v }, 'Assinatura cancelada.'); },
+      bloquear: async (v, b) => { if (await perguntar({ perigo: true, titulo: 'Bloquear esta pessoa?', texto: v + ' perde o acesso na hora, mesmo se estiver pagando.', nao: 'Voltar', sim: 'Bloquear' })) fazer(b, '/admin/bloquear', { email: v }, 'Pessoa bloqueada.'); },
+      desbloquear: async (v, b) => { if (await perguntar({ titulo: 'Desbloquear?', texto: v, nao: 'Voltar', sim: 'Desbloquear' })) fazer(b, '/admin/bloquear', { email: v, desbloquear: true }, 'Pessoa desbloqueada.'); },
+      publicar: async (v, b) => { const titulo = $('paAT').value.trim(), texto = $('paAX').value.trim(); if (texto.length < 3) return dizer(erros.texto_invalido, true); if (await perguntar({ titulo: 'Publicar para todos?', texto: (titulo ? titulo + ': ' : '') + texto, nao: 'Voltar', sim: 'Publicar' })) fazer(b, '/admin/aviso-app', { titulo, texto }, 'Aviso no ar.'); },
+      tiraraviso: (v, b) => fazer(b, '/admin/aviso-app', { desligar: true }, 'Aviso tirado do ar.')
+    };
+    corpo.onclick = e => { const b = e.target.closest('[data-ac]'); if (b && !b.disabled && j) acoes[b.dataset.ac](b.dataset.v, b); };
+    const abrir = async () => { $('paR').disabled = true; try { await carregar(); if (!p.isConnected) return; if (!pilha.length) pilha.push(['inicio']); mostrar(false); } catch (e) { if (!p.isConnected) return; if (j) dizer('Não consegui atualizar agora.', true); else corpo.innerHTML = nada('Não consegui abrir agora. Confira a internet e toque em Atualizar.'); } if ($('paR')) $('paR').disabled = false; };
+    $('paR').onclick = abrir; abrir();
   }
   /* Dados da conta Google para o topo da tela e para a folha "Minha conta" */
   function dadosConta() {

@@ -274,3 +274,11 @@ console.log('telefone e dias livres ok');
   await mandar(a, {}); await mandar(b, {}); assert.equal((await chamar(n, '/conta/excluir', a, { metodo: 'POST', corpo: { confirmar: 'EXCLUIR' } })).status, 200);
   assert.equal(restam().length, 2, 'excluir a conta apaga os PDFs dela e não mexe nos dos outros'); assert.equal((await lista())[0].email, 'vizinho@x.com'); }
 console.log('pdf para o suporte ok');
+
+// 18) mais de 300 contas: o Firestore entrega em páginas e o painel precisa ver todas
+{ const n = nuvem(); const admin = await entrar(n, '900000000095', 'dono@exemplo.com', 'c1'.repeat(32));
+  for (let i = 0; i < 700; i++) n.docs['contas_google/1' + String(i).padStart(11, '0')] = { uid: campo('1' + String(i).padStart(11, '0')), email: campo('p' + i + '@x.com') };
+  const base = n.f; let pedidos = 0;
+  n.f = async (url, op) => { const r = await base(url, op), u = String(url); if (!u.includes('/documents/') || !u.includes('pageSize=')) return r; const q = new URL(u).searchParams, t = (await r.json()).documents, i = Number(q.get('pageToken') || 0), m = Math.min(300, Number(q.get('pageSize'))); if (u.includes('/contas_google')) pedidos++; return { ok: true, status: 200, json: async () => ({ documents: t.slice(i, i + m), ...(i + m < t.length ? { nextPageToken: String(i + m) } : {}) }) }; };
+  const j = await (await chamar(n, '/admin/resumo', admin)).json(); assert.equal(j.pessoas.length, 701, 'ninguém some do painel'); assert.equal(j.total.contas, 701); assert.equal(pedidos, 3); }
+console.log('mais de 300 contas ok');
