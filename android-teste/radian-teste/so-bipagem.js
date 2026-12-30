@@ -162,9 +162,20 @@
     #soPainel .so-acoes{flex-wrap:wrap}#soPainel .so-ac{white-space:nowrap}#soPainel .so-rm.so-mexer{background:#e8f6ed;color:#05803a}
     #soPainel .so-ac.so-ok{border-color:#bfe0cd;color:#05803a}
     #soPainel .so-topo{position:sticky;top:0;z-index:2;background:#f4f8f5;padding-bottom:10px}#soPainel .so-topo .so-pt{position:static}
-    #soPainel .so-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#e4efe8;border-radius:14px;padding:4px}
-    #soPainel .so-nav button{border:0;background:transparent;color:#2c4036;border-radius:11px;min-height:44px;padding:4px 2px;font:700 .8rem system-ui,Roboto,sans-serif}
-    #soPainel .so-nav button.on{background:#fff;color:#05803a;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+    #soEnvPdf{display:none;width:100%;box-sizing:border-box;margin:14px 0 0;padding:14px;border:0;border-radius:14px;background:#05803a;color:#fff;font:800 .95rem system-ui,Roboto,sans-serif}#pdfLoadingScreen.error #soEnvPdf{display:block}#soEnvPdf:disabled{background:#e8f6ed;color:#05803a}
+    #soVerPdf{position:fixed;inset:0;z-index:2147483300;background:#dfe6e2;display:flex;flex-direction:column;font-family:system-ui,Roboto,sans-serif}
+    #soVerPdf .so-vt{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 12px 12px;background:#fff}#soVerPdf .so-vt b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    #soVerPdf button{border:0;border-radius:999px;background:#e8f6ed;color:#05803a;font:800 .9rem system-ui,Roboto,sans-serif;padding:0 16px;height:40px}#soVerPdf .so-vx{width:40px;padding:0;font-size:1.4rem}#soVerPdf button[hidden]{display:none}
+    #soVerPdf .so-vp{flex:1;overflow:auto;padding:10px}#soVerPdf canvas{display:block;width:100%;margin:0 0 10px;background:#fff}#soVerPdf p{text-align:center;color:#2c4036;padding:30px 16px}
+    #soPainel .so-quadros{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
+    #soPainel .so-q{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:140px;min-width:0;padding:14px;border:1px solid #dcebe2;border-radius:18px;background:#fff;color:#10241a;cursor:pointer;-webkit-tap-highlight-color:transparent}
+    #soPainel .so-q:active{transform:scale(.98);border-color:#05803a}
+    #soPainel .so-q svg{box-sizing:border-box;width:40px;height:40px;padding:8px;border-radius:12px;background:#e8f6ed;fill:none;stroke:#05803a;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    #soPainel .so-q span{margin-top:10px;font:700 .84rem/1.2 system-ui,Roboto,sans-serif;color:#2c4036}
+    #soPainel .so-q b{margin-top:auto;padding-top:6px;font:900 1.45rem/1.1 system-ui,Roboto,sans-serif}
+    #soPainel .so-q small{margin-top:3px;font-size:.74rem}
+    #soPainel .so-q.so-alerta small{color:#b3261e;font-weight:800}
+    #soPainel #soPnV{margin-right:10px}#soPainel #soPnV[hidden]{display:none}#soPainel #soPnT{flex:1}
     #soPainel .so-aba[hidden]{display:none}#soPainel .so-aba h4:first-child{margin-top:8px}
     #soPainel .so-st.s-ruim{background:#fdecea;color:#b3261e}#soPainel .so-st.s-aviso{background:#fff0c4;color:#5f3d00}#soPainel .so-st.s-neutro{background:#edf0ee;color:#40554a}
     #soPainel .so-din{background:#fff;border:1px solid #dcebe2;border-radius:14px;padding:14px;margin-bottom:8px}#soPainel .so-din span{display:block;font:600 .8rem system-ui,Roboto,sans-serif;color:#40554a}#soPainel .so-din b{display:block;font:900 1.9rem/1.2 system-ui,Roboto,sans-serif;color:#05803a}
@@ -184,7 +195,7 @@
     #soSheet .so-excluir{display:block;width:100%;margin:12px 0 0;padding:6px;border:0;background:none;color:#8a1c14;font:600 .8rem system-ui,Roboto,sans-serif;text-decoration:underline}
     #soSheet .so-sair{border:1.5px solid #e7c4c0;background:#fff;color:#b3261e;margin-bottom:10px}
     #soSheet .so-fechar{border:0;background:#05803a;color:#fff}
-    #soConf{position:fixed;inset:0;z-index:2147483060;display:flex;align-items:flex-end;justify-content:center;background:rgba(16,36,26,.55);font-family:system-ui,Roboto,sans-serif;animation:so-cf .18s ease-out}
+    #soConf{position:fixed;inset:0;z-index:2147483400;display:flex;align-items:flex-end;justify-content:center;background:rgba(16,36,26,.55);font-family:system-ui,Roboto,sans-serif;animation:so-cf .18s ease-out}
     #soConf .so-cx{width:100%;max-width:440px;max-height:92vh;overflow-y:auto;box-sizing:border-box;background:#fff;color:#10241a;border-radius:26px 26px 0 0;padding:24px 22px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgba(0,0,0,.25);animation:so-cs .24s cubic-bezier(.2,.8,.3,1)}
     #soConf .so-ic{width:60px;height:60px;margin:0 auto 12px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#eef7f1;color:#05803a}
     #soConf .so-ic svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -270,7 +281,7 @@
       nav.appendChild(b);
     });
     const aj = modelo.cloneNode(true); aj.removeAttribute('data-pemato-nav'); aj.classList.remove('active'); aj.id = 'soMenuZap';
-    aj.querySelector('strong').textContent = 'Ajuda pelo WhatsApp'; aj.querySelector('small').textContent = 'Fale com o suporte'; aj.querySelector('path').setAttribute('d', 'M4 20l1.3-4A8 8 0 1 1 8 18.7L4 20zM9 9.5c0 3 2.5 5.5 5.500 5.500');
+    aj.querySelector('strong').textContent = 'Ajuda pelo WhatsApp'; aj.querySelector('small').textContent = 'Fale com o suporte'; aj.querySelector('path').setAttribute('d', 'M4 20l1.3-4A8 8 0 1 1 8 18.7L4 20zM9 9.5c0 3 2.5 5.5 5.5 5.5');
     aj.onclick = () => { if ($('sidebar').classList.contains('active')) global.toggleSidebar?.(); abrirZap(); };
     nav.appendChild(aj);
     nav.querySelector('[data-so=scanner]').classList.add('active');
@@ -281,9 +292,11 @@
     const vis = id => { const e = $(id); return e && getComputedStyle(e).display !== 'none' ? e : null; };
     let e;
     if ((e = $('soConf'))) { e.fim(false); return 'ok'; }
+    if ((e = $('soVerPdf'))) { e.remove(); return 'ok'; }
     if ((e = $('soPolit'))) { e.remove(); return 'ok'; }
     if ((e = $('soBoas'))) { const b = $('soSugFechar') || $('soBoasOk'); if (b) b.click(); else e.remove(); return 'ok'; }
-    if ((e = $('soPainel')) || (e = $('soSheet'))) { e.remove(); return 'ok'; }
+    if ((e = $('soPainel'))) { if (e.voltar && e.voltar()) return 'ok'; e.remove(); return 'ok'; }
+    if ((e = $('soSheet'))) { e.remove(); return 'ok'; }
     if (vis('soEntrar') || vis('splashScreenPs2')) return 'sair';
     if ((e = vis('pdfLoadingScreen'))) { if (e.classList.contains('error')) e.querySelector('button.pdf-loading-back')?.click(); return 'ok'; } // lendo o PDF: espera terminar
     if (vis('modalVisualizarRota')) { global.fecharModalRota(); return 'ok'; }
@@ -467,7 +480,7 @@
   }
   async function excluirConta() {
     if (!await perguntar({ perigo: true, lixo: true, titulo: 'Excluir sua conta?', texto: 'Veja o que acontece antes de continuar.', nao: 'Manter minha conta', sim: 'Continuar',
-      corpo: '<div class="so-bl"><b>O que será apagado</b><ul><li>Seu e-mail, telefone e identificador</li><li>Datas de entrada e do teste</li><li>Contadores de uso</li><li>Backup do histórico e sugestões</li><li>As rotas guardadas neste aparelho</li></ul></div><div class="so-bl"><b>O que fica guardado</b><ul><li>Que este aparelho já usou o teste grátis (sem e-mail)</li><li>Registro mínimo da compra, exigido por lei</li></ul></div><div class="so-nt">Isso não cancela a assinatura. Cancele também na Google Play.</div>' })) return;
+      corpo: '<div class="so-bl"><b>O que será apagado</b><ul><li>Seu e-mail, telefone e identificador</li><li>Datas de entrada e do teste</li><li>Contadores de uso</li><li>Backup do histórico, sugestões e PDFs enviados ao suporte</li><li>As rotas guardadas neste aparelho</li></ul></div><div class="so-bl"><b>O que fica guardado</b><ul><li>Que este aparelho já usou o teste grátis (sem e-mail)</li><li>Registro mínimo da compra, exigido por lei</li></ul></div><div class="so-nt">Isso não cancela a assinatura. Cancele também na Google Play.</div>' })) return;
     if (!await perguntar({ perigo: true, lixo: true, titulo: 'Tem certeza?', texto: 'Depois de excluir, não dá para desfazer.', nao: 'Não, manter minha conta', sim: 'Sim, excluir para sempre' })) return;
     try { await api('/conta/excluir', { confirmar: 'EXCLUIR' }); } catch (e) { aviso('Não consegui excluir agora. Tente de novo com internet.'); return; }
     try { await global.apagarRotasDaContaRadian(contaId()); } catch (_) {}
@@ -762,7 +775,34 @@
     envolver('playBeepErro', () => global.radianEvento('bipagem_erro'));
     envolver('concluirTelaCarregamentoPdf', () => global.radianEvento('pdf_ok'));
     const pronto = global.concluirTelaCarregamentoPdf; if (typeof pronto === 'function') global.concluirTelaCarregamentoPdf = function () { const r = pronto.apply(this, arguments); setTimeout(avisoSemCodigo, 700); return r; };
-    envolver('mostrarErroTelaCarregamentoPdf', m => global.radianEvento('pdf_erro', m));
+    envolver('mostrarErroTelaCarregamentoPdf', m => { global.radianEvento('pdf_erro', m); botaoEnviarPdf(m); });
+  }
+  /* ===== PDF que deu erro: o cliente decide se manda o arquivo para o suporte (nada sai do celular sem o toque dele) ===== */
+  let pdfAtual = null;
+  doc.addEventListener('change', e => { if (e.target && e.target.id === 'pdfInput' && e.target.files && e.target.files[0]) { pdfAtual = { arquivo: e.target.files[0], erro: '', enviado: false }; const b = $('soEnvPdf'); if (b) b.remove(); } }, true);
+  const PARTE_BYTES = 660000, PDF_MAX = PARTE_BYTES * 6; // múltiplo de 3: cada pedaço vira base64 sem sobra
+  async function mandarPdf(p, andamento) {
+    const u8 = new Uint8Array(await p.arquivo.arrayBuffer()), partes = Math.ceil(u8.length / PARTE_BYTES), versao = nativo('versaoDoApp') ? String(global.Android.versaoDoApp()) : '';
+    let id;
+    for (let i = 0; i < partes; i++) {
+      const j = await api('/pdf-erro', { nome: p.arquivo.name, erro: p.erro, versao, partes, parte: i, id, dados: b64(u8.subarray(i * PARTE_BYTES, (i + 1) * PARTE_BYTES)) });
+      id = j.id; andamento(Math.round((i + 1) / partes * 100));
+    }
+  }
+  function botaoEnviarPdf(mensagem) {
+    const tela = $('pdfLoadingScreen'); if (!tela || !pdfAtual || !ASSINATURA_URL || !sessao()) return;
+    pdfAtual.erro = String(mensagem || '').slice(0, 300);
+    let b = $('soEnvPdf'); if (b) b.remove();
+    if (!pdfAtual.arquivo.size || pdfAtual.arquivo.size > PDF_MAX) return;
+    b = doc.createElement('button'); b.type = 'button'; b.id = 'soEnvPdf'; b.textContent = 'Enviar este PDF para o suporte';
+    b.onclick = async () => {
+      const p = pdfAtual; if (!p || p.enviado || b.disabled) return;
+      if (!await perguntar({ titulo: 'Enviar este PDF para o suporte?', texto: 'O arquivo tem nomes e endereços das suas entregas. Só o suporte do Radian abre, para consertar a leitura. Ele se apaga sozinho em 30 dias.', nao: 'Não enviar', sim: 'Enviar PDF' })) return;
+      b.disabled = true; b.textContent = 'Enviando…';
+      try { await mandarPdf(p, n => { b.textContent = 'Enviando… ' + n + '%'; }); p.enviado = true; b.textContent = 'PDF enviado. Obrigado!'; }
+      catch (er) { b.disabled = false; b.textContent = er.message === 'muitos_hoje' ? 'Limite de 5 PDFs por dia. Tente amanhã.' : er.message === 'cheio' ? 'O suporte está cheio agora. Tente mais tarde.' : 'Não foi. Toque para tentar de novo'; }
+    };
+    tela.querySelector('.pdf-loading-back').before(b);
   }
   /* ===== Painel do administrador (só abre para o e-mail do dono, conferido pelo servidor) ===== */
   const dataCurta = t => t ? new Date(t).toLocaleDateString('pt-BR') + ' ' + new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '—';
@@ -771,12 +811,31 @@
     if (!chaves.length) return '<small>Sem histórico por dia ainda. Os dias aparecem a partir da versão 2.0.17.</small>';
     return '<table class="so-tb"><tr><th>Dia</th><th>Bipagens</th><th>Erros</th><th>PDFs</th></tr>' + chaves.map(k => '<tr><td>' + k.slice(6) + '/' + k.slice(4, 6) + '</td><td>' + (d[k].bipagem_ok || 0) + '</td><td>' + (d[k].bipagem_erro || 0) + '</td><td>' + (d[k].pdf_ok || 0) + (d[k].pdf_erro ? ' <b style="color:#b3261e">(' + d[k].pdf_erro + ' erro)</b>' : '') + '</td></tr>').join('') + '</table>';
   }
-  let abaPainel = 'resumo';
+  async function baixarPdfEnviado(x) {
+    const u = []; for (let i = 0; i < x.partes; i++) u.push(deB64((await api('/admin/pdf?id=' + encodeURIComponent(x.id) + '&parte=' + i)).dados));
+    const t = new Uint8Array(u.reduce((n, a) => n + a.length, 0)); let o = 0; u.forEach(a => { t.set(a, o); o += a.length; }); return t;
+  }
+  /* Mostra as páginas do PDF por cima do painel, sem depender de outro aplicativo */
+  async function verPdf(x) {
+    const v = doc.createElement('div'); v.id = 'soVerPdf';
+    v.innerHTML = '<div class="so-vt"><button type="button" class="so-vx" aria-label="Fechar">‹</button><b>' + esc(x.nome) + '</b>' + (nativo('salvarPdfBase64') ? '<button type="button" class="so-vb" hidden>Salvar</button>' : '') + '</div><div class="so-vp"><p>Abrindo…</p></div>';
+    doc.body.appendChild(v); v.querySelector('.so-vx').onclick = () => v.remove(); const area = v.querySelector('.so-vp');
+    try {
+      const bytes = await baixarPdfEnviado(x), bs = v.querySelector('.so-vb');
+      if (bs) { const copia = b64(bytes); bs.hidden = false; bs.onclick = () => global.Android.salvarPdfBase64(x.nome, copia); }
+      const pdf = await global.pdfjsLib.getDocument(bytes).promise; area.innerHTML = '';
+      for (let i = 1; i <= Math.min(pdf.numPages, 40) && v.isConnected; i++) {
+        const pg = await pdf.getPage(i), b1 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: Math.min(1600, area.clientWidth * 2) / b1.width }), c = doc.createElement('canvas');
+        c.width = vp.width; c.height = vp.height; area.appendChild(c); await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+      }
+    } catch (e) { area.innerHTML = '<p>' + (e.message === 'pdf_apagado' ? 'Este PDF já foi apagado.' : e.name === 'PasswordException' ? 'Este PDF tem senha. Toque em Salvar para guardar o arquivo.' : 'Não consegui mostrar este PDF' + (v.querySelector('.so-vb:not([hidden])') ? ', o arquivo pode estar com defeito. Toque em Salvar para guardar.' : ' agora.')) + '</p>'; }
+  }
+  let abaPainel = 'inicio';
   async function abrirPainel(manter) {
-    if (manter !== true) abaPainel = 'resumo';
+    if (manter !== true) abaPainel = 'inicio';
     if ($('soPainel')) return;
     const p = doc.createElement('div'); p.id = 'soPainel';
-    p.innerHTML = '<div class="so-pn"><div class="so-topo"><div class="so-pt"><b>Painel do administrador</b><button type="button" id="soPnX" aria-label="Fechar">×</button></div><div class="so-nav" id="soNav" hidden></div></div><div id="soPnC" class="so-pcorpo"><p class="so-pvazio">Carregando…</p></div></div>';
+    p.innerHTML = '<div class="so-pn"><div class="so-topo"><div class="so-pt"><button type="button" id="soPnV" aria-label="Voltar aos quadrados" hidden>‹</button><b id="soPnT">Painel do administrador</b><button type="button" id="soPnX" aria-label="Fechar">×</button></div></div><div id="soPnC" class="so-pcorpo"><p class="so-pvazio">Carregando…</p></div></div>';
     doc.body.appendChild(p); $('soPnX').onclick = () => p.remove();
     try {
       const j = await api('/admin/resumo'), t = j.total;
@@ -792,18 +851,43 @@
         '<small>Válido até ' + (x.validoAte ? dataCurta(x.validoAte) : '—') + ' · Entrou em ' + dataCurta(x.criadoEm) + ' · Última atividade ' + dataCurta(x.ultimaAtividade) + '</small>' +
         '<small>Bipagens: <b>' + x.bipagens + '</b> certas, <b>' + x.bipagensErro + '</b> com erro · PDFs: <b>' + x.pdf + '</b> abertos, <b>' + x.pdfErro + '</b> com erro' + (x.cameraErro ? ' · Câmera com erro: <b>' + x.cameraErro + '</b>' : '') + '</small>' +
         (x.cancelamento ? '<small class="so-vm">' + esc(x.cancelamento) + '</small>' : '') + (x.ultimoErro ? '<small class="so-vm">Último erro: ' + esc(x.ultimoErro) + '</small>' : '') + '<div class="so-det" hidden>' + historicoDias(x) + '</div><div class="so-acoes">' + (x.telefone ? '<button type="button" class="so-ac so-ok" data-w="' + esc(x.telefone) + '">WhatsApp ' + esc(telBonito(x.telefone)) + '</button>' : '') + '<button type="button" class="so-ac so-ok" data-dias="' + esc(x.email) + '">Dias</button>' + (/^Pagando/.test(x.situacao) ? '<button type="button" class="so-ac" data-a="cancelar" data-e="' + esc(x.email) + '">Cancelar assinatura</button>' : '') + (x.situacao === 'Bloqueado' ? '<button type="button" class="so-ac so-ok" data-a="desbloquear" data-e="' + esc(x.email) + '">Desbloquear</button>' : '<button type="button" class="so-ac" data-a="bloquear" data-e="' + esc(x.email) + '">Bloquear</button>') + '</div></li>').join('');
-      const secResumo = '<div class="so-din"><span>Entra por mês (valor cheio)</span><b>' + reais(t.pagando) + '</b><small>' + t.pagando + (t.pagando === 1 ? ' pessoa pagando' : ' pessoas pagando') + ' × R$ 9,99. A Google desconta a parte dela.</small></div><div class="so-pg">' + card(t.pagando, 'Pagando', 'so-ok', 'pag') + card(t.noTeste, 'No teste grátis', '', 'teste') + card(t.cancelaramComAcesso, 'Cancelaram (ainda com acesso)', 'so-ruim', 'canc') + card(t.assinaturaVencida, 'Assinatura vencida', 'so-ruim', 'venc') + card(t.testeAcabou, 'Teste acabou, não assinou', '', 'acabou') + card(t.ativos7dias, 'Usaram nos últimos 7 dias', '', 'ativos') + card(t.bipagens, 'Bipagens certas') + card(t.bipagensErro, 'Bipagens com erro') + card(t.pdfErro, 'PDFs com erro', '', 'pdferro') + '</div><h4>Acabando nos próximos 3 dias</h4><ul class="so-pl">' + (acabando.length ? acabando.map(x => '<li><div class="so-l1"><b>' + esc(x.email) + '</b><span class="so-st s-aviso">' + falta(x.validoAte) + '</span></div><small>' + esc(x.situacao) + '</small></li>').join('') : '<li class="so-pvazio">Ninguém por enquanto.</li>') + '</ul>';
+      const secResumo = '<div class="so-din"><span>Entra por mês (valor cheio)</span><b>' + reais(t.pagando) + '</b><small>' + t.pagando + (t.pagando === 1 ? ' pessoa pagando' : ' pessoas pagando') + ' × R$ 9,99. A Google desconta a parte dela.</small></div><div class="so-pg">' + card(t.pagando, 'Pagando', 'so-ok', 'pag') + card(t.noTeste, 'No teste grátis', '', 'teste') + card(t.cancelaramComAcesso, 'Cancelaram (ainda com acesso)', 'so-ruim', 'canc') + card(t.assinaturaVencida, 'Assinatura vencida', 'so-ruim', 'venc') + card(t.testeAcabou, 'Teste acabou, não assinou', '', 'acabou') + card(t.ativos7dias, 'Usaram nos últimos 7 dias', '', 'ativos') + '</div><h4>Acabando nos próximos 3 dias</h4><ul class="so-pl">' + (acabando.length ? acabando.map(x => '<li><div class="so-l1"><b>' + esc(x.email) + '</b><span class="so-st s-aviso">' + falta(x.validoAte) + '</span></div><small>' + esc(x.situacao) + '</small></li>').join('') : '<li class="so-pvazio">Ninguém por enquanto.</li>') + '</ul>';
       const secAcesso = '<h4>Dar acesso grátis</h4><div class="so-cort"><input id="soCortEmail" type="email" placeholder="E-mail Google da pessoa" autocomplete="off" autocapitalize="none"><label class="so-lb" for="soCortDias">Quantos dias?</label><input id="soCortDias" type="number" inputmode="numeric" min="1" max="3650" value="30"><div class="so-atalhos">' + [7, 15, 30, 90, 365].map(d => '<button type="button" data-d="' + d + '">' + (d === 365 ? '1 ano' : d + ' dias') + '</button>').join('') + '</div><button type="button" id="soCortOk">Dar dias</button><div class="so-duplo"><button type="button" id="soCortTirar">Tirar dias</button><button type="button" id="soCortLivre">Sem limite</button></div><p id="soCortMsg" class="so-pvazio"></p></div>' + (j.cortesias && j.cortesias.length ? '<ul class="so-pl">' + j.cortesias.map(c => '<li><div class="so-l1"><b>' + esc(c.email) + '</b><span><button type="button" class="so-rm so-mexer" data-m="' + esc(c.email) + '">Mudar dias</button> <button type="button" class="so-rm" data-e="' + esc(c.email) + '">Remover</button></span></div><small>' + (c.ateEm > Date.now() + 3000 * 86400000 ? 'Sem limite' : 'Até ' + dataCurta(c.ateEm)) + '</small></li>').join('') + '</ul>' : '');
       const secEntrou = '<h4>Quem assinou e quem saiu</h4><ul class="so-pl">' + avisos + '</ul>';
       const secSug = '<h4>Sugestões dos clientes (' + ((j.sugestoes || []).length) + ')</h4><ul class="so-pl">' + ((j.sugestoes || []).length ? j.sugestoes.map(x => '<li><div class="so-l1"><b>' + esc(x.email) + '</b><em>' + dataCurta(x.em) + '</em></div><small style="white-space:pre-line;color:#10241a;font-size:.82rem">' + esc(x.texto) + '</small></li>').join('') : '<li class="so-pvazio">Nenhuma sugestão ainda.</li>') + '</ul>';
       const secAviso = '<h4>Aviso para todos no app</h4><div class="so-cort"><input id="soAvT" maxlength="60" placeholder="Título (opcional)" autocomplete="off"><textarea id="soAvX" maxlength="600" rows="3" placeholder="Mensagem que aparece uma vez para cada pessoa"></textarea><button type="button" id="soAvOk">Publicar aviso</button>' + (j.avisoApp ? '<button type="button" class="so-rm" id="soAvOff" style="padding:10px">Tirar o aviso atual do ar</button><p class="so-pvazio" style="margin:4px 0">No ar agora: ' + esc((j.avisoApp.titulo ? j.avisoApp.titulo + ' — ' : '') + j.avisoApp.texto) + '</p>' : '<p class="so-pvazio" style="margin:4px 0">Nenhum aviso no ar.</p>') + '<p id="soAvMsg" class="so-pvazio" style="margin:4px 0"></p></div>';
       const secPessoas = '<h4>Pessoas (' + t.contas + ')</h4><div id="soFiltro" class="so-filtro" hidden></div><div class="so-abas" id="soAbas"><button type="button" data-g="todos" class="on">Todos</button><button type="button" data-g="ass">Assinantes (' + cnt.ass + ')</button><button type="button" data-g="teste">Teste grátis (' + cnt.teste + ')</button><button type="button" data-g="lib">Liberados (' + cnt.lib + ')</button></div><input id="soPnB" type="search" placeholder="Buscar por e-mail ou situação" autocomplete="off"><ul class="so-pl" id="soPnL">' + lista + '</ul>';
       const rodape = '<p class="so-pvazio">Atualizado em ' + dataCurta(j.geradoEm) + '. O Google Play informa cancelamentos a cada poucas horas.</p>';
-      const abas = [['resumo', 'Resumo', secResumo], ['pessoas', 'Pessoas', secPessoas + secAcesso], ['avisos', 'Avisos', secAviso + secEntrou], ['sug', 'Sugestões', secSug]];
-      $('soPnC').innerHTML = abas.map(a => '<div class="so-aba" data-aba="' + a[0] + '">' + a[2] + '</div>').join('') + rodape;
-      $('soNav').hidden = false; $('soNav').innerHTML = abas.map(a => '<button type="button" data-aba="' + a[0] + '">' + a[1] + '</button>').join('');
-      const irAba = k => { abaPainel = k; doc.querySelectorAll('#soPainel .so-aba').forEach(x => { x.hidden = x.dataset.aba !== k; }); doc.querySelectorAll('#soNav button').forEach(x => { x.classList.toggle('on', x.dataset.aba === k); x.setAttribute('aria-pressed', String(x.dataset.aba === k)); }); p.scrollTop = 0; };
-      doc.querySelectorAll('#soNav button').forEach(b => { b.onclick = () => irAba(b.dataset.aba); });
+      /* PDFs e bipagens por pessoa (só contagens: o arquivo do cliente não sai do celular dele) */
+      const semana = tipo => { let n = 0; const lim = new Date(agora - 7 * 86400000 - 3 * 3600000).toISOString().slice(0, 10).replace(/-/g, ''); j.pessoas.forEach(x => Object.entries(x.dias || {}).forEach(([d, v]) => { if (d > lim) n += v[tipo] || 0; })); return n; };
+      const totPdf = j.pessoas.reduce((n, x) => n + (x.pdf || 0), 0), num = (n, r, cl) => '<div class="so-pc ' + (cl || '') + '"><b>' + n + '</b><span>' + r + '</span></div>';
+      const zap = x => x.telefone ? '<div class="so-acoes"><button type="button" class="so-ac so-ok" data-w="' + esc(x.telefone) + '">WhatsApp ' + esc(telBonito(x.telefone)) + '</button></div>' : '';
+      const comPdf = j.pessoas.filter(x => x.pdf || x.pdfErro), comErroPdf = comPdf.filter(x => x.pdfErro).sort((a, b) => b.pdfErro - a.pdfErro);
+      const linhaPdf = x => '<li><div class="so-l1"><b>' + esc(x.email) + '</b><span class="so-st' + (x.pdfErro ? ' s-ruim' : '') + '">' + (x.pdfErro ? x.pdfErro + ' com erro' : 'Tudo certo') + '</span></div><small>Abriu <b>' + x.pdf + '</b>' + (x.pdf === 1 ? ' PDF' : ' PDFs') + ' · Última atividade ' + dataCurta(x.ultimaAtividade) + '</small>' + (x.pdfErro && x.ultimoErro ? '<small class="so-vm">Último erro: ' + esc(x.ultimoErro) + '</small>' : '') + (x.pdfErro ? zap(x) : '') + '</li>';
+      const recebidos = j.pdfsEnviados || [], telDe = e => (j.pessoas.find(x => x.email === e) || {}).telefone;
+      const listaReceb = '<h4>PDFs que os clientes enviaram (' + recebidos.length + ')</h4><ul class="so-pl">' + (recebidos.length ? recebidos.map((x, i) => '<li><div class="so-l1"><b>' + esc(x.nome) + '</b><em>' + dataCurta(x.em) + '</em></div><small>' + esc(x.email) + (x.versao ? ' · Radian ' + esc(x.versao) : '') + '</small>' + (x.erro ? '<small class="so-vm">' + esc(x.erro) + '</small>' : '') + '<div class="so-acoes"><button type="button" class="so-ac so-ok" data-vp="' + i + '">Abrir PDF</button>' + (telDe(x.email) ? '<button type="button" class="so-ac so-ok" data-w="' + esc(telDe(x.email)) + '">WhatsApp</button>' : '') + '<button type="button" class="so-ac" data-xp="' + i + '">Apagar</button></div></li>').join('') : '<li class="so-pvazio">Nenhum por enquanto. Quando um PDF der erro, o cliente pode enviar e ele aparece aqui.</li>') + '</ul>';
+      const secPdf = '<div class="so-pg">' + num(totPdf, 'PDFs abertos', 'so-ok') + num(t.pdfErro, 'PDFs com erro', t.pdfErro ? 'so-ruim' : '') + num(semana('pdf_ok'), 'Abertos em 7 dias') + '</div>' + listaReceb + '<h4>Quem teve erro (' + comErroPdf.length + ')</h4><ul class="so-pl">' + (comErroPdf.length ? comErroPdf.map(linhaPdf).join('') : '<li class="so-pvazio">Nenhum PDF deu erro.</li>') + '</ul><h4>Quem abriu sem erro</h4><ul class="so-pl">' + (comPdf.filter(x => !x.pdfErro).sort((a, b) => b.pdf - a.pdf).map(linhaPdf).join('') || '<li class="so-pvazio">Ninguém ainda.</li>') + '</ul>';
+      const comBip = j.pessoas.filter(x => x.bipagens || x.bipagensErro || x.cameraErro).sort((a, b) => b.bipagens - a.bipagens);
+      const secBip = '<div class="so-pg">' + num(t.bipagens, 'Bipagens certas', 'so-ok') + num(t.bipagensErro, 'Com erro', t.bipagensErro ? 'so-ruim' : '') + num(semana('bipagem_ok'), 'Certas em 7 dias') + '</div><h4>Quem mais bipou</h4><ul class="so-pl">' + (comBip.map((x, i) => '<li><div class="so-l1"><b>' + (i + 1) + '. ' + esc(x.email) + '</b><span class="so-st">' + x.bipagens + '</span></div><small>' + x.bipagensErro + ' com erro' + (x.cameraErro ? ' · Câmera com erro: ' + x.cameraErro : '') + ' · Última atividade ' + dataCurta(x.ultimaAtividade) + '</small></li>').join('') || '<li class="so-pvazio">Ninguém bipou ainda.</li>') + '</ul>';
+      const nSug = (j.sugestoes || []).length, nLib = (j.cortesias || []).length;
+      /* [chave, título, conteúdo, número, legenda, ícone, alerta] */
+      const abas = [
+        ['resumo', 'Assinaturas', secResumo, reais(t.pagando), t.pagando + (t.pagando === 1 ? ' pagando' : ' pagando') + (acabando.length ? ' · ' + acabando.length + ' acabando' : ''), 'M3 7h18v11H3zM3 11h18M7 15h3'],
+        ['pessoas', 'Pessoas', secPessoas, t.contas, t.ativos7dias + ' usaram em 7 dias', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5c2.200.8 3.5 2.800 3.5 5.5'],
+        ['pdf', 'PDFs', secPdf, totPdf, recebidos.length ? recebidos.length + (recebidos.length === 1 ? ' recebido' : ' recebidos') : t.pdfErro ? t.pdfErro + ' com erro' : 'Nenhum erro', 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6', recebidos.length > 0 || t.pdfErro > 0],
+        ['bip', 'Bipagens', secBip, t.bipagens, t.bipagensErro + ' com erro', 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 8v8M12 8v8M16 8v8'],
+        ['dias', 'Dar ou tirar dias', secAcesso, nLib, nLib === 1 ? 'pessoa liberada' : 'pessoas liberadas', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M12 12.5v5M9.5 15h5'],
+        ['entrou', 'Entrou e saiu', secEntrou, j.avisos.length, j.avisos.length ? 'último: ' + dataCurta(j.avisos[0].em).slice(0, 5) : 'nada ainda', 'M4 9h13l-3-3M20 15H7l3 3'],
+        ['avisos', 'Avisar todos', secAviso, j.avisoApp ? 'No ar' : 'Nenhum', j.avisoApp ? 'toque para ver' : 'mensagem no app', 'M4 10v4h3l7 4V6L7 10zM17.5 9a4 4 0 0 1 0 6'],
+        ['sug', 'Sugestões', secSug, nSug, nSug === 1 ? 'mensagem' : 'mensagens', 'M4 5h16v11H10l-4 4v-4H4z']
+      ];
+      const quadros = '<div class="so-quadros">' + abas.map(a => '<button type="button" class="so-q' + (a[6] ? ' so-alerta' : '') + '" data-ir="' + a[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + a[5] + '"/></svg><span>' + a[1] + '</span><b>' + a[3] + '</b><small>' + esc(a[4]) + '</small></button>').join('') + '</div>';
+      $('soPnC').innerHTML = '<div class="so-aba" data-aba="inicio">' + quadros + rodape + '</div>' + abas.map(a => '<div class="so-aba" data-aba="' + a[0] + '" hidden>' + a[2] + '</div>').join('');
+      let rolagem = 0;
+      const irAba = k => { if (abaPainel === 'inicio') rolagem = p.scrollTop; abaPainel = k; const a = abas.find(x => x[0] === k); doc.querySelectorAll('#soPainel .so-aba').forEach(x => { x.hidden = x.dataset.aba !== k; }); $('soPnT').textContent = a ? a[1] : 'Painel do administrador'; $('soPnV').hidden = !a; p.scrollTop = a ? 0 : rolagem; };
+      p.voltar = () => { if (abaPainel === 'inicio') return false; irAba('inicio'); return true; };
+      $('soPnV').onclick = () => p.voltar();
+      doc.querySelectorAll('#soPainel .so-q').forEach(b => { b.onclick = () => irAba(b.dataset.ir); });
       irAba(abaPainel);
       const enviarCort = async (corpo, msg) => { const m = $('soCortMsg'); m.textContent = 'Enviando…'; try { await api('/admin/conceder', corpo); m.textContent = msg; setTimeout(() => { const p = $('soPainel'); if (p) p.remove(); abrirPainel(true); }, 900); } catch (e) { m.textContent = e.message === 'email_invalido' ? 'E-mail inválido.' : e.message === 'sem_dias' ? 'Essa pessoa não tem dias dados por você. O teste grátis e a assinatura paga não mudam por aqui.' : e.message === 'sem_limite' ? 'Essa pessoa está sem limite. Toque em Remover e depois dê os dias que quiser.' : 'Não consegui agora (' + e.message + ').'; } };
       const quantos = () => { const d = Number($('soCortDias').value); if (!Number.isInteger(d) || d < 1 || d > 3650) { $('soCortMsg').textContent = 'Digite de 1 a 3650 dias.'; return 0; } if (!$('soCortEmail').value.trim()) { $('soCortMsg').textContent = 'Digite o e-mail da pessoa.'; return 0; } return d; }, nd = d => d + (d === 1 ? ' dia' : ' dias');
@@ -815,7 +899,12 @@
       doc.querySelectorAll('#soPainel .so-mexer').forEach(b => { b.onclick = () => mexer(b.dataset.m); });
       doc.querySelectorAll('#soPainel .so-rm[data-e]').forEach(b => { b.onclick = () => enviarCort({ email: b.dataset.e, remover: true }, 'Acesso removido.'); });
       doc.querySelectorAll('#soPainel .so-ac[data-w]').forEach(b => { b.onclick = () => { const a = doc.createElement('a'); a.href = 'https://wa.me/55' + b.dataset.w; a.target = '_self'; doc.body.appendChild(a); a.click(); a.remove(); }; });
-      doc.querySelectorAll('#soPainel .so-ac[data-dias]').forEach(b => { b.onclick = () => { irAba('pessoas'); mexer(b.dataset.dias); }; });
+      doc.querySelectorAll('#soPainel .so-ac[data-vp]').forEach(b => { b.onclick = () => verPdf(recebidos[b.dataset.vp]); });
+      doc.querySelectorAll('#soPainel .so-ac[data-xp]').forEach(b => { b.onclick = async () => {
+        const x = recebidos[b.dataset.xp]; if (!await perguntar({ perigo: true, lixo: true, titulo: 'Apagar este PDF?', texto: x.nome + '. Não dá para desfazer.', nao: 'Manter', sim: 'Apagar' })) return;
+        b.disabled = true; b.textContent = 'Apagando…'; try { await api('/admin/pdf/apagar', { id: x.id }); const p = $('soPainel'); if (p) p.remove(); abrirPainel(true); } catch (er) { b.disabled = false; b.textContent = 'Não deu. Tentar de novo'; }
+      }; });
+      doc.querySelectorAll('#soPainel .so-ac[data-dias]').forEach(b => { b.onclick = () => { irAba('dias'); mexer(b.dataset.dias); }; });
       doc.querySelectorAll('#soPainel .so-ac[data-a]').forEach(b => { b.onclick = async () => {
         const e = b.dataset.e, a = b.dataset.a;
         const txt = { cancelar: 'Cancelar a assinatura de ' + e + '? A cobrança para; a pessoa mantém o acesso até o fim do período já pago.', bloquear: 'Bloquear ' + e + '? Ela perde o acesso ao app na hora, mesmo se estiver pagando.', desbloquear: 'Desbloquear ' + e + '?' }[a];

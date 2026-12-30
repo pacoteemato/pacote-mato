@@ -275,6 +275,34 @@ async function cancelarNoPlay(env, purchaseToken, f) {
 async function avisoAtual(env, f) {
   try { const d = (await listarDocs(env, 'avisos_app', 5, f)).find(x => x.id === 'atual'); return d && d.ativo && d.motivo ? { id: String(d.em), titulo: d.tipo || '', texto: d.motivo } : null; } catch (_) { return null; }
 }
+/* PDFs que o próprio cliente decidiu mandar para o suporte porque deram erro. Ficam trancados (só o administrador abre) e se apagam sozinhos em 30 dias.
+ * pdfs_enviados/{id} = ficha; pdfs_partes/{id}-{n} = pedaços do arquivo (o Firestore aceita até 1 MB por documento). */
+const PDF_DIAS = 30, PDF_PARTE_MAX = 900000, PDF_PARTES_MAX = 6, PDF_POR_DIA = 5, PDF_TOTAL_MAX = 150;
+const PDF_ID = /^\d{13}-[0-9a-f]{12}$/;
+async function brutosDe(env, col, f) {
+  const t = await tokenDeServico(env, 'https://www.googleapis.com/auth/datastore', f);
+  const r = await f(caminhoDoc(env, col, '').replace(/\/$/, '') + '?pageSize=300', { headers: { Authorization: 'Bearer ' + t } });
+  if (!r.ok) throw new Error('firestore_lista_falhou');
+  return ((await r.json()).documents || []).map(d => { const c = d.fields || {}; return { id: decodeURIComponent(String(d.name).split('/').pop()), uid: txt(c, 'uid'), email: txt(c, 'email'), nome: txt(c, 'nome'), erro: txt(c, 'erro'), versao: txt(c, 'versao'), partes: num(c, 'partes'), recebidas: num(c, 'recebidas'), tam: num(c, 'tam'), em: num(c, 'em') }; });
+}
+async function apagarDoc(env, col, id, f) {
+  const t = await tokenDeServico(env, 'https://www.googleapis.com/auth/datastore', f);
+  const r = await f(caminhoDoc(env, col, id), { method: 'DELETE', headers: { Authorization: 'Bearer ' + t } });
+  if (!r.ok && r.status !== 404) throw new Error('firestore_exclusao_falhou');
+}
+/** Apaga primeiro os pedaços e só depois a ficha: se falhar no meio, a ficha continua lá e a próxima limpeza termina. */
+async function apagarPdf(env, id, partes, f) {
+  for (let i = 0; i < Math.max(1, Math.min(partes || PDF_PARTES_MAX, PDF_PARTES_MAX)); i++) await apagarDoc(env, 'pdfs_partes', id + '-' + i, f);
+  await apagarDoc(env, 'pdfs_enviados', id, f);
+}
+/** Roda a cada poucas horas: apaga o que passou de 30 dias e o envio que ficou pela metade há mais de 1 dia. */
+export async function limparPdfs(env, f = fetch, agora = Date.now()) {
+  let n = 0;
+  const velhos = (await brutosDe(env, 'pdfs_enviados', f)).filter(p => p.em < agora - PDF_DIAS * 86400000 || (p.recebidas < p.partes && p.em < agora - 86400000)).sort((a, b) => a.em - b.em).slice(0, 5); // poucos por vez: o plano grátis limita as chamadas
+  for (const p of velhos) { await apagarPdf(env, p.id, p.partes, f); n++; }
+  return n;
+}
+
 const EVENTOS_OK = new Set(['bipagem_ok', 'bipagem_erro', 'pdf_ok', 'pdf_erro', 'camera_erro']);
 const ehAdmin = async (env, uid, f) => { const d = await lerDoc(env, 'contas_google', uid, f); return !!(d && env.ADMIN_EMAIL && d.email.toLowerCase() === String(env.ADMIN_EMAIL).toLowerCase()); };
 
@@ -377,7 +405,7 @@ export async function tratar(req, env, f = fetch) {
       const soma = {};
       for (const [k, n] of Object.entries(contagens && typeof contagens === 'object' ? contagens : {})) if (EVENTOS_OK.has(k) && Number.isInteger(n) && n > 0 && n <= 500) soma[k] = n;
       if (!Object.keys(soma).length) return json({ ok: true }, 200, cors);
-      const texto = typeof erro === 'string' ? erro.replace(/[^\w .:-]/g, '').slice(0, 60) : '';
+      const texto = typeof erro === 'string' ? erro.replace(/[^\p{L}\w .:-]/gu, '').slice(0, 60) : '';
       const dia = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10).replace(/-/g, ''); // dia no horário de Brasília
       const somaComDia = { ...soma }; for (const [k, n] of Object.entries(soma)) somaComDia['d_' + dia + '_' + k] = n;
       await somarContadores(env, 'uso', uid, somaComDia, texto, f);
@@ -409,8 +437,33 @@ export async function tratar(req, env, f = fetch) {
       }
     }
 
+    /** O cliente tocou em "Enviar este PDF para o suporte": { nome, erro, versao, partes, parte, dados, id? }. O arquivo vem em pedaços base64; o primeiro devolve o id. */
+    if (req.method === 'POST' && url.pathname === '/pdf-erro') {
+      const c = await req.json().catch(() => ({})), agora = Date.now();
+      const { dados, parte, partes } = c;
+      if (typeof dados !== 'string' || dados.length < 4 || dados.length > PDF_PARTE_MAX || !/^[A-Za-z0-9+/=]+$/.test(dados) || !Number.isInteger(partes) || partes < 1 || partes > PDF_PARTES_MAX || !Number.isInteger(parte) || parte < 0 || parte >= partes) return json({ erro: 'pdf_invalido' }, 400, cors);
+      const todos = await brutosDe(env, 'pdfs_enviados', f);
+      if (parte > 0) {
+        const p = todos.find(x => x.id === c.id && x.uid === uid);
+        if (!p || p.partes !== partes || p.recebidas !== parte) return json({ erro: 'pdf_invalido' }, 409, cors);
+        await gravarDoc(env, 'pdfs_partes', p.id + '-' + parte, { uid, dados, em: agora }, f);
+        await gravarDoc(env, 'pdfs_enviados', p.id, { recebidas: parte + 1, tam: p.tam + Math.floor(dados.length * 3 / 4) }, f);
+        return json({ ok: true, id: p.id }, 200, cors);
+      }
+      if (todos.filter(x => x.uid === uid && x.em > agora - 86400000).length >= PDF_POR_DIA) return json({ erro: 'muitos_hoje' }, 429, cors);
+      if (todos.length >= PDF_TOTAL_MAX) return json({ erro: 'cheio' }, 503, cors);
+      const doc = await lerDoc(env, 'contas_google', uid, f);
+      if (!doc) return json({ erro: 'nao_autenticado' }, 401, cors);
+      const limpo = (v, n) => String(v || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, n);
+      const id = String(9999999999999 - agora).padStart(13, '0') + '-' + (await sha256Hex(uid + ':' + crypto.randomUUID())).slice(0, 12);
+      await gravarDoc(env, 'pdfs_enviados', id, { uid, email: doc.email, nome: limpo(c.nome, 100) || 'rota.pdf', erro: limpo(c.erro, 300), versao: limpo(c.versao, 20), partes, recebidas: 0, tam: 0, em: agora }, f);
+      await gravarDoc(env, 'pdfs_partes', id + '-0', { uid, dados, em: agora }, f);
+      await gravarDoc(env, 'pdfs_enviados', id, { recebidas: 1, tam: Math.floor(dados.length * 3 / 4) }, f);
+      return json({ ok: true, id }, 200, cors);
+    }
+
     /** Excluir a conta (pedido pelo próprio cliente no app). Segue a página "Excluir conta e dados":
-     * apaga conta, contadores de uso, backup, sugestões, avisos e benefícios ligados ao e-mail; o registro do aparelho que já usou o teste fica, sem a conta;
+     * apaga conta, contadores de uso, backup, PDFs enviados ao suporte, sugestões, avisos e benefícios ligados ao e-mail; o registro do aparelho que já usou o teste fica, sem a conta;
      * o registro mínimo da compra na Google Play fica (lei fiscal). Bloqueio por abuso, se houver, continua. Não cancela a assinatura na Play. */
     if (req.method === 'POST' && url.pathname === '/conta/excluir') {
       const { confirmar } = await req.json().catch(() => ({}));
@@ -420,6 +473,7 @@ export async function tratar(req, env, f = fetch) {
       const apagar = async (col, id) => { const r = await f(caminhoDoc(env, col, id), { method: 'DELETE', headers: { Authorization: 'Bearer ' + t } }); if (!r.ok && r.status !== 404) throw new Error('firestore_exclusao_falhou'); };
       const brutos = async col => { const r = await f(caminhoDoc(env, col, '').replace(/\/$/, '') + '?pageSize=1000', { headers: { Authorization: 'Bearer ' + t } }); if (!r.ok) throw new Error('firestore_lista_falhou'); return ((await r.json()).documents || []).map(d => ({ id: decodeURIComponent(String(d.name).split('/').pop()), c: d.fields || {} })); };
       for (const col of ['contas_google', 'uso', 'backups']) await apagar(col, uid);
+      for (const p of await brutosDe(env, 'pdfs_enviados', f)) if (p.uid === uid) await apagarPdf(env, p.id, p.partes, f);
       if (email) { for (const col of ['sugestoes', 'avisos']) for (const d of await brutos(col)) if (txt(d.c, 'email').toLowerCase() === email) await apagar(col, d.id); await apagar('concessoes', await sha256Hex(email)); }
       for (const d of await brutos('dispositivos')) if (txt(d.c, 'uid') === uid) await gravarDoc(env, 'dispositivos', d.id, { uid: '', excluidoEm: Date.now() }, f); // aparelho continua marcado como "já usou o teste", sem a conta
       return json({ ok: true }, 200, cors);
@@ -442,7 +496,27 @@ export async function tratar(req, env, f = fetch) {
       if (!(await ehAdmin(env, uid, f))) return json({ erro: 'sem_permissao' }, 403, cors);
       const [contas, usos, avisos, cortesias, bloqueios] = await Promise.all([listarDocs(env, 'contas_google', 300, f), listarDocs(env, 'uso', 300, f), listarDocs(env, 'avisos', 40, f), listarDocs(env, 'concessoes', 200, f), listarDocs(env, 'bloqueios', 200, f)]);
       const sugestoes = (await listarDocs(env, 'sugestoes', 40, f).catch(() => [])).map(x => ({ email: x.email, texto: x.motivo, em: x.em })).sort((a, b) => b.em - a.em);
-      return json({ ...montarPainel(contas, usos, avisos, Date.now(), cortesias, bloqueios), avisoApp: await avisoAtual(env, f), sugestoes }, 200, cors);
+      const pdfsEnviados = (await brutosDe(env, 'pdfs_enviados', f).catch(() => [])).filter(p => p.partes && p.recebidas === p.partes && p.em > Date.now() - PDF_DIAS * 86400000).sort((a, b) => b.em - a.em).map(({ id, email, nome, erro, versao, partes, tam, em }) => ({ id, email, nome, erro, versao, partes, tam, em }));
+      return json({ ...montarPainel(contas, usos, avisos, Date.now(), cortesias, bloqueios), avisoApp: await avisoAtual(env, f), sugestoes, pdfsEnviados }, 200, cors);
+    }
+
+    /** Um pedaço do PDF que o cliente mandou: /admin/pdf?id=…&parte=0. */
+    if (req.method === 'GET' && url.pathname === '/admin/pdf') {
+      if (!(await ehAdmin(env, uid, f))) return json({ erro: 'sem_permissao' }, 403, cors);
+      const id = url.searchParams.get('id') || '', parte = Number(url.searchParams.get('parte') || 0);
+      if (!PDF_ID.test(id) || !Number.isInteger(parte) || parte < 0 || parte >= PDF_PARTES_MAX) return json({ erro: 'pdf_invalido' }, 400, cors);
+      const t = await tokenDeServico(env, 'https://www.googleapis.com/auth/datastore', f);
+      const r = await f(caminhoDoc(env, 'pdfs_partes', id + '-' + parte), { headers: { Authorization: 'Bearer ' + t } });
+      if (r.status === 404) return json({ erro: 'pdf_apagado' }, 404, cors);
+      if (!r.ok) return json({ erro: 'falha' }, 502, cors);
+      return json({ dados: txt((await r.json()).fields || {}, 'dados') }, 200, cors);
+    }
+    if (req.method === 'POST' && url.pathname === '/admin/pdf/apagar') {
+      if (!(await ehAdmin(env, uid, f))) return json({ erro: 'sem_permissao' }, 403, cors);
+      const { id } = await req.json().catch(() => ({}));
+      if (!PDF_ID.test(String(id || ''))) return json({ erro: 'pdf_invalido' }, 400, cors);
+      await apagarPdf(env, id, 0, f);
+      return json({ ok: true }, 200, cors);
     }
 
     /** Bloquear (ou desbloquear) uma pessoa: { email, desbloquear? }. Bloqueada perde o acesso mesmo se estiver pagando. */
@@ -511,4 +585,4 @@ export async function tratar(req, env, f = fetch) {
   }
 }
 
-export default { fetch: (req, env) => tratar(req, env), scheduled: (_ev, env, ctx) => ctx.waitUntil(conferirAssinaturas(env)) };
+export default { fetch: (req, env) => tratar(req, env), scheduled: (_ev, env, ctx) => ctx.waitUntil(limparPdfs(env).catch(() => 0).then(() => conferirAssinaturas(env))) };

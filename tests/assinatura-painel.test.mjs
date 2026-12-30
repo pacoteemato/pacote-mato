@@ -1,7 +1,7 @@
 // Painel do administrador, avisos, contadores de uso e contagem de dias. Google e Firestore SIMULADOS.
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, createHash } from 'node:crypto';
-import { tratar, avaliarCompra, motivoEmPortugues, montarPainel, conferirAssinaturas } from '../cloudflare/radian-assinatura-worker.js';
+import { tratar, avaliarCompra, motivoEmPortugues, montarPainel, conferirAssinaturas, limparPdfs } from '../cloudflare/radian-assinatura-worker.js';
 
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const env = { GOOGLE_CLIENT_ID: 'cli', SESSAO_SEGREDO: 'segredo-de-teste-bem-longo', FIREBASE_PROJECT_ID: 'proj', SA_EMAIL: 'sa@x.iam', SA_PRIVATE_KEY: privateKey.export({ type: 'pkcs8', format: 'pem' }), ADMIN_EMAIL: 'dono@exemplo.com' };
@@ -246,3 +246,31 @@ console.log('excluir conta ok');
   assert.equal((await chamar(n, '/conta/excluir', a, { metodo: 'POST', corpo: { confirmar: 'EXCLUIR' } })).status, 200);
   assert.ok(!JSON.stringify([...(n.docs?.entries?.() || Object.entries(n.docs || {}))]).includes('11988887777'), 'o telefone some com a conta'); }
 console.log('telefone e dias livres ok');
+
+// 17) PDF com erro que o cliente manda para o suporte: pedaços, limites, só o dono abre, apaga sozinho em 30 dias
+{ const n = nuvem(); const admin = await entrar(n, '900000000091', 'dono@exemplo.com', 'b1'.repeat(32));
+  const a = await entrar(n, '900000000092', 'pdf@x.com', 'b2'.repeat(32)), b = await entrar(n, '900000000093', 'vizinho@x.com', 'b3'.repeat(32));
+  const mandar = (s, corpo) => chamar(n, '/pdf-erro', s, { metodo: 'POST', corpo: { nome: 'rota <b>1</b>.pdf', erro: 'PDF sem endereço', versao: '2.0.32', partes: 1, parte: 0, dados: 'JVBERi0x', ...corpo } });
+  const lista = async () => (await (await chamar(n, '/admin/resumo', admin)).json()).pdfsEnviados;
+  for (const ruim of [{ dados: '' }, { dados: 'não é base64' }, { dados: 'A'.repeat(900001) }, { partes: 7 }, { partes: 0 }, { parte: 1 }, { parte: -1 }, { partes: 1.5 }]) assert.equal((await mandar(a, ruim)).status, 400, JSON.stringify(ruim).slice(0, 60));
+  assert.equal((await mandar('sessao.errada', {})).status, 401);
+  const j = await (await mandar(a, { partes: 2, dados: 'AAAA' })).json(); assert.ok(j.id);
+  assert.equal((await lista()).length, 0, 'pela metade não aparece');
+  assert.equal((await mandar(b, { partes: 2, parte: 1, id: j.id, dados: 'BBBB' })).status, 409, 'outra pessoa não completa o envio');
+  assert.equal((await mandar(a, { partes: 2, parte: 1, id: j.id, dados: 'BBBB' })).status, 200);
+  assert.equal((await mandar(a, { partes: 2, parte: 1, id: j.id, dados: 'CCCC' })).status, 409, 'não regrava pedaço');
+  const [p] = await lista(); assert.equal(p.email, 'pdf@x.com'); assert.equal(p.erro, 'PDF sem endereço'); assert.ok(!/[<>]/.test(p.nome)); assert.equal(p.partes, 2); assert.equal(p.tam, 6); assert.ok(!('uid' in p));
+  const abrir = (s, id, parte) => chamar(n, '/admin/pdf?id=' + id + '&parte=' + parte, s);
+  assert.equal((await (await abrir(admin, p.id, 0)).json()).dados + (await (await abrir(admin, p.id, 1)).json()).dados, 'AAAABBBB');
+  assert.equal((await abrir(a, p.id, 0)).status, 403, 'nem quem enviou abre: só o dono'); assert.equal((await abrir(b, p.id, 0)).status, 403);
+  for (const ruim of ['../contas_google/1', 'x', '']) assert.equal((await abrir(admin, encodeURIComponent(ruim), 0)).status, 400);
+  assert.equal((await chamar(n, '/admin/pdf/apagar', a, { metodo: 'POST', corpo: { id: p.id } })).status, 403);
+  assert.equal((await chamar(n, '/admin/pdf/apagar', admin, { metodo: 'POST', corpo: { id: p.id } })).status, 200);
+  const restam = () => Object.keys(n.docs).filter(k => k.startsWith('pdfs_')); assert.equal(restam().length, 0, 'apaga a ficha e todos os pedaços'); assert.equal((await abrir(admin, p.id, 0)).status, 404);
+  for (let i = 0; i < 5; i++) assert.equal((await mandar(a, {})).status, 200); assert.equal((await mandar(a, {})).status, 429, 'no máximo 5 por dia'); assert.equal((await mandar(b, {})).status, 200, 'o limite é por pessoa');
+  assert.equal(await limparPdfs(env, n.f), 0, 'novo não é apagado'); assert.equal(await limparPdfs(env, n.f, Date.now() + 29 * DIA), 0);
+  assert.equal(await limparPdfs(env, n.f, Date.now() + 31 * DIA), 5); assert.equal(await limparPdfs(env, n.f, Date.now() + 31 * DIA), 1); assert.equal(restam().length, 0, 'depois de 30 dias some tudo');
+  await mandar(b, { partes: 3 }); assert.equal(await limparPdfs(env, n.f, Date.now() + 2 * DIA), 1, 'envio pela metade some em 1 dia'); assert.equal(restam().length, 0);
+  await mandar(a, {}); await mandar(b, {}); assert.equal((await chamar(n, '/conta/excluir', a, { metodo: 'POST', corpo: { confirmar: 'EXCLUIR' } })).status, 200);
+  assert.equal(restam().length, 2, 'excluir a conta apaga os PDFs dela e não mexe nos dos outros'); assert.equal((await lista())[0].email, 'vizinho@x.com'); }
+console.log('pdf para o suporte ok');
